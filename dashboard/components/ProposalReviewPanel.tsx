@@ -10,8 +10,8 @@ type Review = {
   slides: Array<{ id: string; title: string; body: string[]; editable: boolean }>;
   email: { subject: string; text: string; warnings: string[] };
 };
-export default function ProposalReviewPanel({ proposalId, token, generationStamp, generationRunning, onSaved }: {
-  proposalId: string; token: string; generationStamp: string; generationRunning: boolean; onSaved: () => Promise<void>;
+export default function ProposalReviewPanel({ proposalId, generationStamp, generationRunning, onSaved }: {
+  proposalId: string; generationStamp: string; generationRunning: boolean; onSaved: () => Promise<void>;
 }) {
   const [report, setReport] = useState<Review | null>(null);
   const [edit, setEdit] = useState<{ slideId: string; title: string; body: string; version: string; key: string } | null>(null);
@@ -23,13 +23,13 @@ export default function ProposalReviewPanel({ proposalId, token, generationStamp
   useEffect(() => { controller.current = new AbortController(); return () => controller.current?.abort(); }, []);
   const request = useCallback(async (body?: object) => {
     const r = await fetch(body ? "/api/proposals/review" : `/api/proposals/review?proposalId=${proposalId}`, {
-      method: body ? "POST" : "GET", headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
+      method: body ? "POST" : "GET", credentials: "same-origin", headers: body ? { "content-type": "application/json" } : {},
       ...(body ? { body: JSON.stringify(body) } : {}), cache: "no-store", signal: controller.current?.signal,
     });
     const result = await r.json();
     if (!r.ok) throw Error(result.code === "NOT_CONFIGURED" ? "Review service is not configured." : result.code === "CONTENT_NOT_READY" ? "Review will be available when content is ready." : `Review unavailable (${result.code ?? r.status}). Refresh before retrying.`);
     return result;
-  }, [proposalId, token]);
+  }, [proposalId]);
   const refresh = useCallback(async () => { const sequence = ++loadSequence.current; setReport(null); const next: Review = await request(); if (sequence === loadSequence.current) setReport(next); }, [request]);
   useEffect(() => {
     let active = true;

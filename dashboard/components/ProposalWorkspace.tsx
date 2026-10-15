@@ -16,7 +16,7 @@ type Detail = { proposal: Proposal; generation: Generation | null };
 const initial: ProposalRequest = { schemaVersion: 1, title: "", clientName: "", bidderName: "OliveSoft", language: "en", desiredSlideCount: 12, templateVersion: "olivesoft-corporate@1.0.0", instructions: "", rfpArtifactId: null };
 const messages: Record<string, string> = {
   NOT_CONFIGURED: "Proposal services are not configured. Complete the deployment steps before generating.",
-  UNAUTHORIZED: "Your individual session is invalid or expired. Disconnect and enter a current access token.",
+  UNAUTHORIZED: "Your session has expired. Sign out and sign in again.",
   NOT_FOUND: "This proposal or file is unavailable to your account.",
   WORKFLOW_UNAVAILABLE_REFRESH_STATUS: "The request could not be confirmed. Refresh status before retrying; the backend may still be working.",
   RFP_OR_TEMPLATE_NOT_READY: "Upload and analyze a supported RFP before generating with this template.",
@@ -31,17 +31,46 @@ async function jsonResponse(response: Response) {
 }
 
 export default function ProposalWorkspace({ configured }: { configured: boolean }) {
-  const [token, setToken] = useState("");
-  const [session, setSession] = useState("");
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checking, setChecking] = useState(configured);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!configured) return;
+    const controller = new AbortController();
+    fetch("/api/proposals/session", { credentials: "same-origin", cache: "no-store", signal: controller.signal })
+      .then(jsonResponse).then(body => setAuthenticated(body.authenticated === true))
+      .catch(() => { if (!controller.signal.aborted) setError("Sign-in is currently unavailable. Please try again."); })
+      .finally(() => { if (!controller.signal.aborted) setChecking(false); });
+    return () => controller.abort();
+  }, [configured]);
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/proposals/session", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email.trim(), password }) });
+      const body = await response.json();
+      if (!response.ok) throw Error(body.code === "INVALID_SIGN_IN" ? "Email or password is incorrect, or the account is not confirmed." : body.code === "TOO_MANY_ATTEMPTS" ? "Too many attempts. Please try again later." : "Sign-in is currently unavailable. Please try again.");
+      setPassword(""); setAuthenticated(body.authenticated === true);
+    } catch (cause) { setError(problem(cause)); } finally { setBusy(false); }
+  }
+  async function signOut() {
+    if (busy) return; setBusy(true); setError("");
+    try { await jsonResponse(await fetch("/api/proposals/session", { method: "DELETE", credentials: "same-origin" })); setAuthenticated(false); }
+    catch { setError("Could not sign out. Please try again."); } finally { setBusy(false); }
+  }
   return <main className="proposal-workspace">
     <header><Link href="/">← Intelligence workspace</Link><span>OliveSoft / Proposals</span></header>
     <h1>From RFP to editable proposal</h1>
     <p>Create a private proposal, follow its saved progress and download the PowerPoint for review.</p>
-    {!configured ? <section className="proposal-panel" role="status"><h2>Generation is not configured</h2><p>The owner-scoped proposal, ingestion and delivery services must be deployed before this workspace can generate files.</p><button disabled>Generate Proposal</button></section> : !session ? <section className="proposal-panel"><h2>Individual account access</h2><p>Use a current access token from your signed-in Supabase account. It stays in memory until you disconnect or reload. The shared workspace password cannot access private proposals.</p><form onSubmit={event => { event.preventDefault(); setSession(token.trim()); setToken(""); }}><label>Supabase access token<input type="password" autoComplete="off" value={token} onChange={event => setToken(event.target.value)} required minLength={20} maxLength={8192} /></label><button type="submit">Connect account</button></form></section> : <><button className="proposal-secondary" onClick={() => setSession("")}>Disconnect account</button><ConnectedWorkspace key={session} token={session} /></>}
+    {error && <p className="proposal-error" role="alert">{error}</p>}
+    {!configured ? <section className="proposal-panel" role="status"><h2>Generation is not configured</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Generate Proposal</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel"><h2>Sign in</h2><p>Sign in with your account to access your private proposals.</p><form onSubmit={signIn}><label>Email<input type="email" autoComplete="username" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <><button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button><ConnectedWorkspace /></>}
   </main>;
 }
 
-function ConnectedWorkspace({ token }: { token: string }) {
+function ConnectedWorkspace() {
   const [form, setForm] = useState<ProposalRequest>(initial);
   const [file, setFile] = useState<File | null>(null);
   const [items, setItems] = useState<Proposal[]>([]);
@@ -57,8 +86,8 @@ function ConnectedWorkspace({ token }: { token: string }) {
   selection.current = selected;
   useEffect(() => { const controller = new AbortController(); abort.current = controller; return () => controller.abort(); }, []);
   const api = useCallback(async (url: string, init: RequestInit = {}) => {
-    return fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${token}` }, cache: "no-store", signal: abort.current?.signal });
-  }, [token]);
+    return fetch(url, { ...init, credentials: "same-origin", cache: "no-store", signal: abort.current?.signal });
+  }, []);
   const history = useCallback(async () => {
     const body = await jsonResponse(await api(`/api/proposals?limit=20&offset=${offset}`));
     setItems(body.items);
@@ -141,7 +170,7 @@ function ConnectedWorkspace({ token }: { token: string }) {
       </section>
       <div><section className="proposal-panel"><div className="proposal-row"><h2>Proposal history</h2><button disabled={busy} onClick={() => void action(history)}>Refresh history</button></div>
         <ul className="proposal-history">{items.map(item => <li key={item.id}><button disabled={busy} aria-pressed={selected === item.id} onClick={() => { setDetail(null); setSelected(item.id); setError(""); setNotice(""); }}><strong>{item.request.title}</strong><small>{item.request.clientName} · {new Date(item.createdAt).toLocaleString()}</small></button></li>)}</ul>
-        {!items.length && <p>No proposals on this page. Connect with an individual account to see its saved work.</p>}
+        {!items.length && <p>No proposals on this page. Sign in to see your saved work.</p>}
         <div className="proposal-row"><button disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button><span>Page {offset / 20 + 1}</span><button disabled={busy || items.length < 20} onClick={() => setOffset(offset + 20)}>Next</button></div>
       </section>
       {selected && <section className="proposal-panel" aria-busy={!detail}><div className="proposal-row"><h2>{p?.request.title ?? "Loading proposal…"}</h2><button disabled={busy} onClick={() => void action(async () => { await refresh(selected); })}>Refresh status</button></div>
@@ -152,7 +181,7 @@ function ConnectedWorkspace({ token }: { token: string }) {
           {!g && p.rfpIngestion?.status === "analyzed" && <button disabled={busy} onClick={() => void action(() => generate(p.id))}>Generate Proposal</button>}
           {g?.retryAllowed && <button disabled={busy} onClick={() => void action(() => generate(p.id, true, g.idempotencyKey))}>Retry failed or expired generation</button>}
           {g?.state === "ready" && <><p>PowerPoint available with structural checks. Visual rendering and approval have not been performed.</p>{p.artifacts.filter(a => a.kind === "pptx" && (!g.artifactId || a.id === g.artifactId)).map(a => <button key={a.id} disabled={busy} onClick={() => void action(() => download(p.id, a.id))}>Download PPTX ({Math.ceil(a.sizeBytes / 1024)} KiB)</button>)}</>}
-          <ProposalReviewPanel key={p.id} proposalId={p.id} token={token} generationStamp={g?.updatedAt ?? "none"} generationRunning={g?.state === "running"} onSaved={async () => { await refresh(p.id); }} />
+          <ProposalReviewPanel key={p.id} proposalId={p.id} generationStamp={g?.updatedAt ?? "none"} generationRunning={g?.state === "running"} onSaved={async () => { await refresh(p.id); }} />
           {g?.qa && <details><summary>Saved validation report</summary><pre>{JSON.stringify(g.qa, null, 2)}</pre></details>}
           <p>Slide previews are unavailable from the current renderer.</p><button disabled title="Canva integration is not configured">Canva — not configured</button>
           {g?.state === "ready" && <div><p>To edit in Canva manually, download the PPTX above, sign in to your Canva account and upload the file as a new design. Your PowerPoint remains available independently.</p><p>Review the imported slides: fonts, layouts and editable elements may change. This workspace cannot verify a manual import.</p></div>}

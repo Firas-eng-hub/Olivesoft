@@ -11,12 +11,18 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
  await page.getByRole('heading',{name:'Generation is not configured'}).waitFor();assert.equal(await page.getByRole('button',{name:'Generate Proposal'}).isDisabled(),true);
  const unauth=await page.request.get('http://localhost:3107/api/proposals/workflow?proposalId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');assert.equal(unauth.status(),401);
  const pid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',aid='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now=new Date().toISOString();
- let proposals=[],proposal=null,generation=null,generates=0,retries=0,uploads=0,creates=0;
+ let proposals=[],proposal=null,generation=null,generates=0,retries=0,uploads=0,creates=0,signedIn=false;
  const pptx=fs.readFileSync(path.join(__dirname,'../../docs/proposal-generator/phase7/delivered.pptx'));
  await page.route('**/api/proposals**',async route=>{
   const request=route.request(),url=new URL(request.url());
-  assert.equal(request.headers().authorization,'Bearer '+'x'.repeat(40));assert.equal(request.headers()['api-key'],undefined);
+  assert.equal(request.headers().authorization,undefined,'Browser never forwards a raw token');assert.equal(request.headers()['api-key'],undefined);
   const respond=body=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+  if(url.pathname==='/api/proposals/session'){
+   if(request.method()==='POST'){assert.deepEqual(request.postDataJSON(),{email:'browser@example.test',password:'synthetic-password'});signedIn=true;}
+   if(request.method()==='DELETE')signedIn=false;
+   return respond({authenticated:signedIn});
+  }
+  if(url.pathname==='/api/proposals/review')return respond(JSON.parse(fs.readFileSync(path.join(__dirname,'../../docs/proposal-generator/phase9/review.sample.json'))));
   if(url.pathname==='/api/proposals'&&request.method()==='GET')return respond({items:proposals});
   if(url.pathname==='/api/proposals'&&request.method()==='POST'){
    creates++;const body=request.postDataJSON();assert.equal(body.operation,'create');assert.equal(body.input.request.title,'Browser fixture proposal');
@@ -41,7 +47,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
   throw Error('Unexpected browser request '+request.url());
  });
  await page.goto('http://localhost:3107/proposals');
- await page.getByLabel('Supabase access token').fill('x'.repeat(40));await page.getByRole('button',{name:'Connect account'}).click();
+ await page.getByLabel('Email',{exact:true}).fill('browser@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();
  await page.getByLabel('Proposal title',{exact:true}).fill('Browser fixture proposal');await page.getByLabel('Target client',{exact:true}).fill('Synthetic Buyer');
  await page.getByLabel('RFP document (.txt, UTF-8, max 256 KiB)').setInputFiles(path.join(__dirname,'../../n8n/tests/fixtures/rfp/representative.txt'));
  await page.getByRole('button',{name:'Generate Proposal',exact:true}).click();
@@ -60,8 +66,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
  await page.screenshot({path:'/tmp/olivesoft-phase7-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'Mobile page has no horizontal overflow');
  await page.screenshot({path:'/tmp/olivesoft-phase7-mobile.png',fullPage:true});
- await page.getByRole('button',{name:'Disconnect account'}).click();await page.getByRole('heading',{name:'Individual account access'}).waitFor();assert.equal(await page.getByRole('heading',{name:'Browser fixture proposal'}).count(),0,'Disconnect clears private UI');
+ await page.getByRole('button',{name:'Sign out'}).click();await page.getByRole('heading',{name:'Sign in'}).waitFor();assert.equal(await page.getByRole('heading',{name:'Browser fixture proposal'}).count(),0,'Disconnect clears private UI');
  assert.deepEqual(errors,[]);
- console.log('Browser passed: unconfigured state, unauthenticated route, create/upload/generate, genuine fixture states, warnings, explicit retry, PPTX download, new-version safety, disconnect and mobile layout. UI APIs mocked.');
+ console.log('Browser passed: unconfigured state, unauthenticated route, create/upload/generate, genuine fixture states, warnings, explicit retry, PPTX download, new-version safety, cookie sign-in/sign-out and mobile layout. UI APIs mocked.');
  } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
