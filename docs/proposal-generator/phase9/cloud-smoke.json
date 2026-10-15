@@ -1,0 +1,8 @@
+{
+  "path": "/webhook/olivesoft/v1/proposals/review",
+  "method": "POST",
+  "withoutApiKeyStatus": 403,
+  "accessDenied": true,
+  "checkedAt": "2026-10-15T19:26:34.170085+00:00",
+  "limitations": "Authenticated owner/business execution not performed; no emails or tender submissions sent."
+}

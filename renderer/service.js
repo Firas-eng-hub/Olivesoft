@@ -1,9 +1,21 @@
 import { createHash } from 'node:crypto';
 import { renderPptx } from './render.js';
 import { renderPdf } from './pdf.js';
+import { renderDesign } from './design.js';
 
 const MAX_FILE = 2 * 1024 * 1024;
 export async function renderBundle(input) {
+  if (input.design_input) {
+    const rendered = await renderDesign(input.design_input);
+    if (rendered.bytes?.length > MAX_FILE) throw new Error('Rendered PPTX exceeds response limit');
+    return {
+      job_id: input.job_id, lead_id: input.lead_id, status: rendered.report.status,
+      proposal_id: rendered.spec.proposalId, template_version: rendered.spec.template,
+      qa_report: rendered.report, slide_count: rendered.spec.slides.length,
+      files: rendered.bytes ? [{kind:'pptx',mime_type:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        size_bytes:rendered.bytes.length,sha256:rendered.report.artifact.sha256,base64:rendered.bytes.toString('base64')}] : [],
+    };
+  }
   const pptx = await renderPptx(input);
   const pdf = await renderPdf(input);
   if (pptx.bytes.length > MAX_FILE || pdf.bytes.length > MAX_FILE ||

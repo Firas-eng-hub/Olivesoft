@@ -1,0 +1,23 @@
+{
+  "environment": "Actual exported 19/22/23 graphs; disposable PostgreSQL 16; real PPTX; mocked Auth/GLM/Storage",
+  "before": {
+    "modelCalls": 12,
+    "renderCalls": 8,
+    "uploads": 7
+  },
+  "after": {
+    "modelCalls": 12,
+    "renderCalls": 9,
+    "uploads": 8
+  },
+  "additionalModelCalls": 0,
+  "previousArtifactId": "64beb063-a20c-4c5f-897b-e947b786b0c9",
+  "currentArtifactId": "2d690638-3299-41a8-91b2-80332fb79507",
+  "version": "dfb5253f378a474313408c18e7c17425",
+  "assertions": "matrix/draft, selective slide preservation, archive, optimistic concurrency, replay/conflict, owner/role denial, running delivery fence, stale review rejection and real PPTX regeneration passed",
+  "limitations": [
+    "Hosted execution unverified",
+    "No browser test",
+    "No rendered visual review"
+  ]
+}

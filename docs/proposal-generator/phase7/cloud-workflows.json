@@ -1,0 +1,661 @@
+{
+  "status": "Published active; production webhooks deny missing API keys; authenticated generation unverified",
+  "workflows": [
+    {
+      "nodeGroups": [
+        {
+          "id": "b71c5cb7-2d1d-b80f-59b1-acbbd9742985",
+          "name": "Validate request",
+          "nodeIds": [
+            "84027e64-03f6-29d8-99e3-fdb65f30849a",
+            "f58d52cb-2258-3267-3b94-c762b3dce435"
+          ],
+          "description": "Validate request through Valid request?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "a8624f36-a058-d0bb-a770-0c0560eb9115",
+          "name": "Verify individual identity",
+          "nodeIds": [
+            "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
+            "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
+            "8b79d56d-0a88-7f57-d045-5af3e885f66e"
+          ],
+          "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "fe439d34-6768-c99a-a979-a3ced0409802",
+          "name": "Proposal repository transaction",
+          "nodeIds": [
+            "7f757b3b-e4d1-5a88-db8b-932430dcd0e8",
+            "210315dd-3452-887e-e1ab-9c28b452c13e"
+          ],
+          "description": "Proposal repository transaction through Format service response; preserves the existing authenticated workflow behavior."
+        }
+      ],
+      "name": "16_proposal_foundation",
+      "id": "SKQnENKBtWWmjPRb",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/SKQnENKBtWWmjPRb",
+      "active": true,
+      "nodeCount": 10,
+      "createdAt": "2026-10-15T18:29:08.875Z",
+      "checkedAt": "2026-10-15 18:44:07 UTC",
+      "parametersConnectionsCredentialsSettingsMatch": true,
+      "credentialBindings": [
+        {
+          "node": "POST proposals",
+          "credentials": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Proposal repository transaction",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "activeVersionId": "8a7e9452-770f-4a11-a4db-1d311e7a66b0"
+    },
+    {
+      "nodeGroups": [
+        {
+          "id": "b53f7141-3490-370d-372f-16a95df75d3e",
+          "name": "Validate upload",
+          "nodeIds": [
+            "2b09b455-58cd-1ffc-2da2-16a15c36284a",
+            "4d857b50-dba5-9b06-6a07-9a05a69e85d2"
+          ],
+          "description": "Validate upload through Valid upload?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "c39aab9b-6485-6583-744a-fe6671be91b8",
+          "name": "Verify individual identity",
+          "nodeIds": [
+            "2603a83a-e2c3-50e8-f48e-5a0507434015",
+            "db8acce2-17c2-497e-9e07-c32ba98bcb09",
+            "290ae478-d580-0dcf-b96e-00353b7d3963"
+          ],
+          "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "a87f9911-3c37-7b9a-918e-34292d067c94",
+          "name": "Reserve source",
+          "nodeIds": [
+            "d1956295-9187-d054-8c6c-2c7ebae71c05",
+            "8993b031-698e-2268-df36-f9027038de43",
+            "c243e5fa-ceda-d13a-22c6-6d10f7d50cdf"
+          ],
+          "description": "Reserve source through Source reserved?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "b7d34185-f81b-46ee-495a-c88174b2a524",
+          "name": "Analyze source",
+          "nodeIds": [
+            "e31461f7-8db2-1ecb-99fe-987d4f791d71",
+            "695af889-2da3-210b-965f-556a12dc949c"
+          ],
+          "description": "Analyze source through Analyzed?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "94d7e4de-abfa-200f-4134-13e6b7ff6cad",
+          "name": "Store private source",
+          "nodeIds": [
+            "34446f69-9c46-3169-108f-5ec194f2d962",
+            "d8d1272a-332a-0d4a-3493-2f64a6664a89"
+          ],
+          "description": "Store private source through Confirm storage; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "9164b3f8-b825-69ea-ba1b-87851f1ea080",
+          "name": "Return persisted result",
+          "nodeIds": [
+            "21fd1f06-e7e4-8ecd-2642-473d74bfa224",
+            "2b664ea1-9fef-0064-dd28-d521d46e0085"
+          ],
+          "description": "Format result through Respond; preserves the existing authenticated workflow behavior."
+        }
+      ],
+      "name": "17_rfp_ingestion",
+      "id": "ZTWLq7L4KEivVa0B",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/ZTWLq7L4KEivVa0B",
+      "active": true,
+      "nodeCount": 18,
+      "createdAt": "2026-10-15T18:29:10.640Z",
+      "checkedAt": "2026-10-15 18:44:07 UTC",
+      "parametersConnectionsCredentialsSettingsMatch": true,
+      "credentialBindings": [
+        {
+          "node": "POST RFP",
+          "credentials": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Reserve source",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Store private source",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Supabase Storage"
+          }
+        },
+        {
+          "node": "Finalize ingestion",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "activeVersionId": "c2cbc9b7-e2c2-4950-888c-d135d1948507"
+    },
+    {
+      "nodeGroups": [
+        {
+          "id": "2ffb1940-e8df-17bd-8906-ee8960dfcc3b",
+          "name": "Validate request",
+          "nodeIds": [
+            "deefa567-6ee2-062f-d976-c6fb99ea2b19",
+            "882239c4-deaf-4cf9-5f5c-9358c4654fce"
+          ],
+          "description": "Validate request through Valid request?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "7cbcb98d-b025-7c61-1c77-7113c81108d0",
+          "name": "Verify individual identity",
+          "nodeIds": [
+            "e3866dc5-0bec-0f54-4358-61eec9b97cf5",
+            "51efec96-7fa2-47da-bef9-24d9af72d66e",
+            "1c1c5c39-6098-6479-3e45-1ec23bd10535"
+          ],
+          "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "8616b2a8-fac2-4254-46a8-f55912c4577d",
+          "name": "Load company context",
+          "nodeIds": [
+            "f565f16c-b928-7f4a-4847-059a8c8d63ad",
+            "fba357c6-0e30-0893-7521-afc7e0722056",
+            "c5c6509e-872a-02db-502b-5e77bf3c3a76"
+          ],
+          "description": "Load company context through Research authorized?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "d1ce700a-ed3e-7d86-b3b7-5f9623ef1fe2",
+          "name": "Populate company profile",
+          "nodeIds": [
+            "a58878f4-670a-f78a-b118-a8a32c67861e",
+            "474ecdf6-ee4f-9f5d-98e8-e8ca2250d805"
+          ],
+          "description": "Populate company profile through Profile populated?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "94a3e569-90c9-ec49-062e-d123eaf82ff3",
+          "name": "Return persisted result",
+          "nodeIds": [
+            "cc913f91-9c8d-4f67-4166-6128408d0101",
+            "0afb98e2-6741-672f-50b3-92ea224eeb58"
+          ],
+          "description": "Format result through Respond; preserves the existing authenticated workflow behavior."
+        }
+      ],
+      "name": "18_company_research",
+      "id": "jxvVMDP708OVUP2R",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/jxvVMDP708OVUP2R",
+      "active": true,
+      "nodeCount": 18,
+      "createdAt": "2026-10-15T18:29:12.636Z",
+      "checkedAt": "2026-10-15 18:44:07 UTC",
+      "parametersConnectionsCredentialsSettingsMatch": true,
+      "credentialBindings": [
+        {
+          "node": "POST company research",
+          "credentials": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Load company context",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Extract official sources",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Tavily"
+          }
+        },
+        {
+          "node": "Persist company profile",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "activeVersionId": "659bb235-4627-4a10-860d-3b0b9199ac38"
+    },
+    {
+      "nodeGroups": [
+        {
+          "id": "b1a4a804-1012-3a30-a497-17b96ecbdbb8",
+          "name": "Validate request",
+          "nodeIds": [
+            "eabf53ea-d02a-e4f9-bdad-710906230c02",
+            "d179bc20-2682-7840-378e-6692cbeb59e6"
+          ],
+          "description": "Validate request through Valid request?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "bd792ee3-b7b2-a4dd-2df3-84a8304f9367",
+          "name": "Verify individual identity",
+          "nodeIds": [
+            "ef5dd8c6-bc44-bfc9-eabe-214d1a5f87e0",
+            "dbab8255-52dc-6378-461c-7ce998eb7e37",
+            "30bfc381-eb4e-e900-6a90-ee2b9ad110ed"
+          ],
+          "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "5e04c1e3-409b-5846-8d48-10e2cc4896c0",
+          "name": "Claim content run",
+          "nodeIds": [
+            "f35c0d79-dffe-c454-1212-10462486027d",
+            "1608b834-f6c1-4925-6456-27500673daa1",
+            "019dace4-eff7-b96d-532f-fa0de1b2a026"
+          ],
+          "description": "Claim content run through Run claimed?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "9710f3f2-913e-02df-e70a-0844d1bf3706",
+          "name": "Prepare handoff",
+          "nodeIds": [
+            "f41acbfa-19bb-2dbd-d1bd-e7d47eb83943",
+            "b14db5dd-2e5f-d917-422d-c7f7271a778b"
+          ],
+          "description": "Prepare handoff through Dependencies valid?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "02f32ef7-3832-db8c-dfa6-a5d832a37f5f",
+          "name": "Proposal strategist",
+          "nodeIds": [
+            "58ddeb07-9964-4974-4b12-e9647aecde4f",
+            "879e6d97-28cb-534e-94ef-1059fdce79e2",
+            "8f3a3a4d-a03d-07f6-6fc4-d0044f3c38fa",
+            "a2c9a334-04f9-d32b-da6d-a451c1631335"
+          ],
+          "description": "Proposal strategist through Strategy valid?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "77a35392-cd8e-d61c-c6d8-7da619b1c367",
+          "name": "Save strategy",
+          "nodeIds": [
+            "12db7fb7-7d1e-5ac1-1333-dbdf5660232e",
+            "be995833-9742-6e20-b70c-9a3051b4d1c9",
+            "2e27da26-98ed-8844-5865-886918539587"
+          ],
+          "description": "Save strategy through Strategy persisted?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "b63defa1-e2fc-0053-9c2f-3ae6d46011b9",
+          "name": "Writer handoff",
+          "nodeIds": [
+            "e87ddf81-f1c6-23cb-4eb1-ecf4d5184a02",
+            "32ad7d99-19b6-0e4d-4c29-4d046cedd7dc",
+            "1409242a-e0d8-9e19-abf5-4031b3b18e44",
+            "2f8317a1-1a49-5080-7b63-98fec4e06468",
+            "37f65679-5afd-5be0-4484-70df50f661fe"
+          ],
+          "description": "Writer handoff through Writing valid?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "03cf733e-ee1d-c4ec-af11-f98a071256a9",
+          "name": "Save writing",
+          "nodeIds": [
+            "be4076c5-101b-4c24-e8df-f67f8769a95b",
+            "3dc328d9-3da7-3951-f65f-009c4c4ea666",
+            "4d4c662f-2898-bbac-e7a2-4ffa5af84516"
+          ],
+          "description": "Save writing through Writing persisted?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "b5700ba3-2eb0-0e93-711d-6eea599c1ea8",
+          "name": "Return persisted result",
+          "nodeIds": [
+            "b12480ca-cc20-f6c4-05c5-2c086660c013",
+            "a2fd0a48-2162-d010-1963-a1d3fdab2c3a"
+          ],
+          "description": "Format result through Respond; preserves the existing authenticated workflow behavior."
+        }
+      ],
+      "name": "19_proposal_content",
+      "id": "Yg1Afj2FQsICaJ01",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/Yg1Afj2FQsICaJ01",
+      "active": true,
+      "nodeCount": 32,
+      "createdAt": "2026-10-15T18:29:14.554Z",
+      "checkedAt": "2026-10-15 18:44:07 UTC",
+      "parametersConnectionsCredentialsSettingsMatch": true,
+      "credentialBindings": [
+        {
+          "node": "POST proposal content",
+          "credentials": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Claim content run",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Proposal strategist model",
+          "credentials": {
+            "openAiApi": "z ai"
+          }
+        },
+        {
+          "node": "Save strategy",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Proposal writer model",
+          "credentials": {
+            "openAiApi": "z ai"
+          }
+        },
+        {
+          "node": "Save writing",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Publish checked content",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Record content failure",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "activeVersionId": "5a6d797c-5e41-4bee-8ab8-8c4031b2ac85"
+    },
+    {
+      "nodeGroups": [],
+      "name": "20_presentation_design",
+      "id": "fxxuvstKbaz2TFAY",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/fxxuvstKbaz2TFAY",
+      "active": true,
+      "nodeCount": 2,
+      "createdAt": "2026-10-15T18:29:16.247Z",
+      "checkedAt": "2026-10-15 18:44:07 UTC",
+      "parametersConnectionsCredentialsSettingsMatch": true,
+      "credentialBindings": [],
+      "activeVersionId": "82a2da11-b1e8-4385-a9ae-14cd7279a56a"
+    },
+    {
+      "nodeGroups": [
+        {
+          "id": "842fe550-d872-9712-6e05-7cf992961f3b",
+          "name": "Validate PPTX envelope",
+          "nodeIds": [
+            "validate",
+            "render",
+            "return"
+          ],
+          "description": "Validate PPTX envelope through Return explicit QA result; preserves the existing authenticated workflow behavior."
+        }
+      ],
+      "name": "21_presentation_render",
+      "id": "NhidllmAI7QRu5fZ",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/NhidllmAI7QRu5fZ",
+      "active": true,
+      "nodeCount": 4,
+      "createdAt": "2026-10-15T18:29:18.014Z",
+      "checkedAt": "2026-10-15 18:44:07 UTC",
+      "parametersConnectionsCredentialsSettingsMatch": true,
+      "credentialBindings": [
+        {
+          "node": "Render editable PPTX",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Proposal Renderer"
+          }
+        }
+      ],
+      "activeVersionId": "76693146-98d3-4601-a894-c0ec1e4bfb6b"
+    },
+    {
+      "nodeGroups": [
+        {
+          "id": "35593b83-dc60-7c0b-24a5-5042e8bd33ac",
+          "name": "Validate request",
+          "nodeIds": [
+            "8d7ff48bda2ddbd25a1744982d4d5ae2",
+            "cd44b43bebb59c7ec117cf738a13f556"
+          ],
+          "description": "Validate request through Request valid?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "d5702509-3072-311a-5c13-5d1534fcf306",
+          "name": "Verify individual identity",
+          "nodeIds": [
+            "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
+            "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
+            "00c5da1bca0d73afb262660caad1c82f"
+          ],
+          "description": "Verify Supabase user through Identity verified?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "55f24d81-1781-a805-9735-b813a4240772",
+          "name": "Claim delivery",
+          "nodeIds": [
+            "e2eac8eb023dff66645b615afa49fc8b",
+            "7a517e09b9de0818c1f8bfb86a5e468b",
+            "7c4b6671717c8dcb13ee3d3579cc1811"
+          ],
+          "description": "Claim delivery through Download authorized?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "6048171a-d10c-7c05-9af3-125a63920a7b",
+          "name": "Sign private PPTX",
+          "nodeIds": [
+            "32cf84569818057b8a07322cb5534bec",
+            "61c8a10716320796517bbcf89c6f3d04"
+          ],
+          "description": "Sign private PPTX through Download response; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "461e176b-b29d-91a8-e71f-b3762f9a0455",
+          "name": "Prepare company context",
+          "nodeIds": [
+            "d84c920685e4f33a1709bf3c731cfcfd",
+            "67375544d287694ef80acb6e0ac73ec0",
+            "083304897a59ac0be72abe8d18bceda1"
+          ],
+          "description": "Neutral profiles through Profiles persisted?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "3b584517-604c-267f-4a42-87fdd12c8658",
+          "name": "Content operation",
+          "nodeIds": [
+            "23d23724d396d34c2753da8cf75f89e7",
+            "f034e958b9f09fcd08fdc8ba1953ae4d",
+            "3d8de8f2de0fda69a6f4754a737fb7cc"
+          ],
+          "description": "Content operation through Content ready?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "e536c318-dabd-f03b-0c1f-1bff5ad5f77e",
+          "name": "Prepare render",
+          "nodeIds": [
+            "9b77370f086e86f064b68adebfa18bfa",
+            "bacbfb029eea0a2de4a7906397821eb5",
+            "1cdc8e35c84907cf1b0af1d05ddcd43c"
+          ],
+          "description": "Prepare render through Design ready?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "8a9456e9-c087-33c0-f561-a79f7c383ab3",
+          "name": "Render editable PPTX",
+          "nodeIds": [
+            "8dd64295cd4f1e41f8468619ace8cf08",
+            "362c1dc373ecb19cf685ff3b65145e7b",
+            "e7f66f528fd8944b6fc41c57499d07fe"
+          ],
+          "description": "Render editable PPTX through Artifact valid?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "41933afa-6402-565a-ddc7-bcde4df4f940",
+          "name": "Mark upload",
+          "nodeIds": [
+            "bd3b7cd3c86f56bb528a985f78b5bd2d",
+            "70a3bcf26e9aaeb14650362141aba7a8"
+          ],
+          "description": "Mark upload through Upload permitted?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "254b0a42-b12e-0598-6be7-0d165db67f8f",
+          "name": "Restore artifact bytes",
+          "nodeIds": [
+            "f8baa7d9fe135759803443e6ed96fcb1",
+            "b0b46a305889005e453202d2146f1a91",
+            "5aa0f485ca5f2d98ce0cfd0b1e4278ca"
+          ],
+          "description": "Restore artifact bytes through Storage confirmed?; preserves the existing authenticated workflow behavior."
+        },
+        {
+          "id": "e2a75c24-a15f-4dc1-878f-496fe33d9eb8",
+          "name": "Return persisted result",
+          "nodeIds": [
+            "cabe89129edc6695952d9ba1c6c9e703",
+            "ff72d2f3-8ccd-6a69-1b2f-232a928f7f26"
+          ],
+          "description": "Format result through Respond; preserves the existing authenticated workflow behavior."
+        }
+      ],
+      "name": "22_proposal_delivery",
+      "id": "THlIjhYIJAdwVSZ8",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/THlIjhYIJAdwVSZ8",
+      "active": true,
+      "nodeCount": 33,
+      "createdAt": "2026-10-15T18:29:23.059Z",
+      "checkedAt": "2026-10-15 18:44:07 UTC",
+      "parametersConnectionsCredentialsSettingsMatch": true,
+      "credentialBindings": [
+        {
+          "node": "POST proposal workflow",
+          "credentials": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Claim delivery",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Sign private PPTX",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Supabase Storage"
+          }
+        },
+        {
+          "node": "Save absent profiles",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Content operation",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Run existing content",
+          "credentials": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Prepare render",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Render editable PPTX",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Proposal Renderer"
+          }
+        },
+        {
+          "node": "Mark upload",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Store private PPTX",
+          "credentials": {
+            "httpHeaderAuth": "OliveSoft Supabase Storage"
+          }
+        },
+        {
+          "node": "Publish artifact",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Record delivery failure",
+          "credentials": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "activeVersionId": "69a9b01c-81db-49e5-b9e7-4bb43bc15136"
+    }
+  ]
+}

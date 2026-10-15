@@ -93,3 +93,6 @@ link('Writer handoff','Proposal writer');link('Proposal writer','Validate writin
 link('Save writing','Writing saved');link('Writing saved','Writing persisted?');link('Writing persisted?','Publish checked content');link('Writing persisted?','Format result',1);
 link('Publish checked content','Format result');link('Record content failure','Format result');link('Format result','Respond');
 fs.writeFileSync(path.join(root,'workflows/19_proposal_content.json'),JSON.stringify({name:'19_proposal_content',nodes,connections,active:false,pinData:{},settings:{executionOrder:'v1',timezone:'UTC',executionTimeout:240,saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false}},null,2)+'\n');
+
+// Keep cloud canvas metadata reproducible after the Phase 7 import.
+require('./group_proposal_workflows').groupFile(require('node:path').join(__dirname,'../workflows/19_proposal_content.json'));

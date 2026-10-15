@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import JSZip from 'jszip';
+import {prepareDesign,renderDesign,validateDesignArchive} from './design.js';
+import {renderBundle} from './service.js';
+const fixture=()=>JSON.parse(readFileSync(new URL('../n8n/tests/fixtures/design/all-families.input.json',import.meta.url)));
+test('all 15 families preserve native content, diagrams, source notes and bounded repairs',async()=>{
+ const result=await renderDesign(fixture());
+ assert.equal(result.report.status,'structural-only');assert.equal(result.report.artifact.slideCount,15);
+ assert.equal(result.report.checks.rendering,'unavailable');assert.equal(result.report.rubric.scores,null);
+ assert.ok(result.report.repairs.some(r=>r.attempt===2));assert.ok(result.report.repairs.every(r=>r.attempt<=2));
+ const zip=await JSZip.loadAsync(result.bytes);
+ assert.match(await zip.file('ppt/slides/slide5.xml').async('string'),/edge-0/);
+ assert.match(await zip.file('ppt/slides/slide8.xml').async('string'),/<a:tbl>/);
+ assert.match(await zip.file('ppt/notesSlides/notesSlide1.xml').async('string'),/fixture-design-source/);
+ zip.file('ppt/slides/slide1.xml',(await zip.file('ppt/slides/slide1.xml').async('string')).replace('A measured path','Dropped content'));
+ await assert.rejects(validateDesignArchive(await zip.generateAsync({type:'nodebuffer'}),result.spec),/CONTENT_LOSS/);
+ await assert.rejects(validateDesignArchive(Buffer.from('invalid'),result.spec));
+ const reordered=await JSZip.loadAsync(result.bytes);
+ reordered.file('ppt/presentation.xml',(await reordered.file('ppt/presentation.xml').async('string')).replace('r:id="rId2"','r:id="rId3"'));
+ await assert.rejects(validateDesignArchive(await reordered.generateAsync({type:'nodebuffer'}),result.spec),/SLIDE_ORDER/);
+ const missing=await JSZip.loadAsync(result.bytes);missing.remove('ppt/slides/slide1.xml');
+ await assert.rejects(validateDesignArchive(await missing.generateAsync({type:'nodebuffer'}),result.spec),/MISSING_ASSET|SLIDE_COUNT/);
+});
+test('unrepairable overflow and unavailable glyph fail with no downloadable file',async()=>{
+ const input=fixture();input.slides[0].title='W'.repeat(150);
+ const result=await renderBundle({design_input:input});assert.equal(result.status,'failed');assert.deepEqual(result.files,[]);
+ assert.ok(result.qa_report.diagnostics.some(d=>d.code==='TEXT_OVERFLOW'));
+ input.slides[0].title='Unsupported glyph \u{20000}';
+ assert.ok(prepareDesign(input).report.diagnostics.some(d=>d.code==='MISSING_GLYPH'));
+});
+test('rejects low contrast, invalid template version and unsupported structure upstream',()=>{
+ const input=fixture();input.bidderBrand={role:'bidder',profileId:input.profiles.bidder.id,status:'provisional',colors:{ink:'#FFFFFF'}};
+ assert.throws(()=>prepareDesign(input),/CONTRAST/);
+ delete input.bidderBrand;input.template.version='99.0.0';assert.throws(()=>prepareDesign(input),/TEMPLATE_VERSION/);
+});
+test('sourced numeric data becomes an editable native chart',async()=>{
+ const input=fixture();input.slides=input.slides.filter(s=>s.purpose==='benefits');
+ input.slides[0].body=['Synthetic sample A','Synthetic sample B'];
+ input.slides[0].structure={type:'chart',chartType:'bar',unit:'Synthetic test units',points:[{bodyIndex:0,value:1,sourceIds:['fixture-design-source']},{bodyIndex:1,value:2,sourceIds:['fixture-design-source']}]};
+ const result=await renderDesign(input);assert.ok(result.bytes);
+ const zip=await JSZip.loadAsync(result.bytes);assert.ok(zip.file('ppt/charts/chart1.xml'));
+});
+test('approved logo selection fails explicitly when asset bytes are unavailable',async()=>{
+ const input=fixture(),p=input.profiles.bidder,sha='a'.repeat(64);
+ p.sources=[{id:'logo-src',role:'bidder'}];p.assets=[{id:'synthetic-logo',kind:'logo',sourceId:'logo-src',rights:'Synthetic fixture only',verified:true,approvedForUse:true,approvedVariants:['on-light','on-dark'],width:400,height:100,contentSha256:sha}];
+ const choice={role:'bidder',profileId:p.id,assetId:'synthetic-logo',approvedForUse:true,width:400,height:100,contentSha256:sha};
+ input.logos={bidder:{'on-light':{...choice,variant:'on-light'},'on-dark':{...choice,variant:'on-dark'}}};
+ const result=await renderDesign(input);assert.equal(result.bytes,null);
+ assert.ok(result.report.diagnostics.some(d=>d.code==='ASSET_BYTES_UNAVAILABLE'));
+});
+test('internal exported graph validates envelope and preserves explicit QA failure',()=>{
+ const workflow=JSON.parse(readFileSync(new URL('../n8n/workflows/21_presentation_render.json',import.meta.url)));
+ assert.equal(workflow.active,false);assert.equal(workflow.settings.saveDataSuccessExecution,'none');
+ assert.ok(workflow.nodes.every(n=>!n.credentials));
+ const envelope={schema_version:1,job_id:'job-6',lead_id:null,operation:'render_pptx',input:{design_input:fixture()},result:null,warnings:['upstream']};
+ const code=workflow.nodes.find(n=>n.name==='Validate PPTX envelope').parameters.jsCode;
+ const run=e=>new Function('$input',code)({first:()=>({json:e}),all:()=>[{json:e}]});
+ assert.deepEqual(run(envelope)[0].json,envelope);
+ assert.throws(()=>run({...envelope,operation:'unknown'}),/INVALID_RENDER_ENVELOPE/);
+ const result={status:'failed',files:[],qa_report:{warnings:['RENDERED_VISUAL_QA_REQUIRED']}};
+ const out=new Function('$input','$',workflow.nodes.find(n=>n.name==='Return explicit QA result').parameters.jsCode)({first:()=>({json:result})},()=>({first:()=>({json:envelope})}));
+ assert.deepEqual(out[0].json.result,result);assert.equal(out[0].json.job_id,envelope.job_id);assert.equal(out[0].json.warnings.length,2);
+});

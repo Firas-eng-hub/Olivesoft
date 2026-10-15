@@ -1,0 +1,42 @@
+{
+  "environment": "Disposable PostgreSQL 16; actual exported 19/22 graphs; actual Phase 6 PPTX renderer; mocked Auth/GLM/Storage",
+  "state": "ready",
+  "trace": [
+    {
+      "at": "2026-10-15T19:13:53.844277+00:00",
+      "stage": "profiles",
+      "attempt": 1
+    },
+    {
+      "at": "2026-10-15T19:13:53.95371+00:00",
+      "stage": "content"
+    },
+    {
+      "at": "2026-10-15T19:13:54.762854+00:00",
+      "stage": "render"
+    },
+    {
+      "at": "2026-10-15T19:13:55.482617+00:00",
+      "stage": "upload"
+    },
+    {
+      "at": "2026-10-15T19:13:55.683836+00:00",
+      "stage": "ready"
+    }
+  ],
+  "qaStatus": "structural-only",
+  "artifact": {
+    "kind": "pptx",
+    "sizeBytes": 123771,
+    "sha256": "ddf069fc5300c26fc81823c751317ba30d0905808978b32aa8669ec5d4b84ecc"
+  },
+  "modelCalls": 14,
+  "renderCalls": 10,
+  "uploads": 9,
+  "assertions": "happy path, source-backed content, private artifact registration, signing gate, foreign reads/actions/downloads, invalid/anonymous auth, replay, eight-way claim, storage/render/SQL failures, three-attempt limit, expired leases, stale fences, browser-role denial; passed",
+  "limitations": [
+    "No hosted credentials/publication",
+    "No real model/Auth/Storage request",
+    "No rendered visual QA or actual PowerPoint opening"
+  ]
+}

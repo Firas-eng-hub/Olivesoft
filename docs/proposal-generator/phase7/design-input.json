@@ -1,0 +1,477 @@
+{
+  "slides": [
+    {
+      "id": "slide-1",
+      "body": [
+        "RFP: Replace the paper service-request process with a bilingual online portal."
+      ],
+      "title": "Ground the response in source evidence",
+      "purpose": "context",
+      "evidence": [
+        {
+          "kind": "rfp:objectives",
+          "itemId": "rfp:0",
+          "fullText": "Replace the paper service-request process with a bilingual online portal.",
+          "bodyIndex": 0,
+          "sourceIds": [
+            "src-1"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "src-1"
+      ],
+      "speakerNotes": null,
+      "requirementIds": [],
+      "responseStatus": null
+    },
+    {
+      "id": "slide-2",
+      "body": [
+        "Requirement: The portal must support French and English.",
+        "Bidder response and feasibility require confirmation."
+      ],
+      "title": "Confirm the response to this requirement",
+      "purpose": "response",
+      "evidence": [
+        {
+          "kind": "requirement",
+          "itemId": "requirement:req-1",
+          "fullText": "The portal must support French and English.",
+          "bodyIndex": 0,
+          "sourceIds": [
+            "src-2"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "src-2"
+      ],
+      "speakerNotes": null,
+      "requirementIds": [
+        "req-1"
+      ],
+      "responseStatus": "Requires User Input"
+    },
+    {
+      "id": "slide-3",
+      "body": [
+        "Requirement: The service shall provide an audit log for every case update.",
+        "Bidder response and feasibility require confirmation."
+      ],
+      "title": "Confirm the response to this requirement",
+      "purpose": "response",
+      "evidence": [
+        {
+          "kind": "requirement",
+          "itemId": "requirement:req-2",
+          "fullText": "The service shall provide an audit log for every case update.",
+          "bodyIndex": 0,
+          "sourceIds": [
+            "src-3"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "src-3"
+      ],
+      "speakerNotes": null,
+      "requirementIds": [
+        "req-2"
+      ],
+      "responseStatus": "Requires User Input"
+    },
+    {
+      "id": "slide-4",
+      "body": [
+        "Requirement: An offline mode is optional.",
+        "Bidder response and feasibility require confirmation."
+      ],
+      "title": "Confirm the response to this requirement",
+      "purpose": "response",
+      "evidence": [
+        {
+          "kind": "requirement",
+          "itemId": "requirement:req-3",
+          "fullText": "An offline mode is optional.",
+          "bodyIndex": 0,
+          "sourceIds": [
+            "src-4"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "src-4"
+      ],
+      "speakerNotes": null,
+      "requirementIds": [
+        "req-3"
+      ],
+      "responseStatus": "Requires User Input"
+    },
+    {
+      "id": "slide-5",
+      "body": [
+        "Requirement: Bidders must submit a delivery schedule and a support plan.",
+        "Bidder response and feasibility require confirmation."
+      ],
+      "title": "Confirm the response to this requirement",
+      "purpose": "response",
+      "evidence": [
+        {
+          "kind": "requirement",
+          "itemId": "requirement:req-4",
+          "fullText": "Bidders must submit a delivery schedule and a support plan.",
+          "bodyIndex": 0,
+          "sourceIds": [
+            "src-5"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "src-5"
+      ],
+      "speakerNotes": null,
+      "requirementIds": [
+        "req-4"
+      ],
+      "responseStatus": "Requires User Input"
+    },
+    {
+      "id": "slide-6",
+      "body": [
+        "Requirement: Hosting must remain in the European Union.",
+        "Bidder response and feasibility require confirmation."
+      ],
+      "title": "Confirm the response to this requirement",
+      "purpose": "response",
+      "evidence": [
+        {
+          "kind": "requirement",
+          "itemId": "requirement:req-5",
+          "fullText": "Hosting must remain in the European Union.",
+          "bodyIndex": 0,
+          "sourceIds": [
+            "src-13"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "src-13"
+      ],
+      "speakerNotes": null,
+      "requirementIds": [
+        "req-5"
+      ],
+      "responseStatus": "Requires User Input"
+    },
+    {
+      "id": "slide-7",
+      "body": [
+        "Proposed: validate scope and acceptance criteria with the client."
+      ],
+      "title": "Validate the approach before commitment",
+      "purpose": "approach",
+      "evidence": [
+        {
+          "kind": "proposed-action",
+          "itemId": "action:0",
+          "fullText": "Proposed: validate scope and acceptance criteria with the client.",
+          "bodyIndex": 0,
+          "sourceIds": []
+        }
+      ],
+      "sourceIds": [],
+      "speakerNotes": null,
+      "requirementIds": [],
+      "responseStatus": null
+    },
+    {
+      "id": "slide-8",
+      "body": [
+        "Proposed: confirm feasibility and supporting evidence with the bidder."
+      ],
+      "title": "Validate the approach before commitment",
+      "purpose": "approach",
+      "evidence": [
+        {
+          "kind": "proposed-action",
+          "itemId": "action:1",
+          "fullText": "Proposed: confirm feasibility and supporting evidence with the bidder.",
+          "bodyIndex": 0,
+          "sourceIds": []
+        }
+      ],
+      "sourceIds": [],
+      "speakerNotes": null,
+      "requirementIds": [],
+      "responseStatus": null
+    },
+    {
+      "id": "slide-9",
+      "body": [
+        "Proposed: agree milestones and responsibilities before any commitment."
+      ],
+      "title": "Validate the approach before commitment",
+      "purpose": "approach",
+      "evidence": [
+        {
+          "kind": "proposed-action",
+          "itemId": "action:2",
+          "fullText": "Proposed: agree milestones and responsibilities before any commitment.",
+          "bodyIndex": 0,
+          "sourceIds": []
+        }
+      ],
+      "sourceIds": [],
+      "speakerNotes": null,
+      "requirementIds": [],
+      "responseStatus": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-1",
+      "url": null,
+      "page": null,
+      "excerpt": "Replace the paper service-request process with a bilingual online portal.",
+      "lineEnd": 3,
+      "section": "## Objectives",
+      "lineStart": 3,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-2",
+      "url": null,
+      "page": null,
+      "excerpt": "The portal must support French and English.",
+      "lineEnd": 5,
+      "section": "## Technical requirements",
+      "lineStart": 5,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-3",
+      "url": null,
+      "page": null,
+      "excerpt": "The service shall provide an audit log for every case update.",
+      "lineEnd": 6,
+      "section": "## Technical requirements",
+      "lineStart": 6,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-4",
+      "url": null,
+      "page": null,
+      "excerpt": "An offline mode is optional.",
+      "lineEnd": 7,
+      "section": "## Technical requirements",
+      "lineStart": 7,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-5",
+      "url": null,
+      "page": null,
+      "excerpt": "Bidders must submit a delivery schedule and a support plan.",
+      "lineEnd": 9,
+      "section": "## Mandatory requirements",
+      "lineStart": 9,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-6",
+      "url": null,
+      "page": null,
+      "excerpt": "Technical quality: 60%.",
+      "lineEnd": 11,
+      "section": "## Evaluation criteria",
+      "lineStart": 11,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-7",
+      "url": null,
+      "page": null,
+      "excerpt": "Price: 30%.",
+      "lineEnd": 12,
+      "section": "## Evaluation criteria",
+      "lineStart": 12,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-8",
+      "url": null,
+      "page": null,
+      "excerpt": "Support approach: 10%.",
+      "lineEnd": 13,
+      "section": "## Evaluation criteria",
+      "lineStart": 13,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-9",
+      "url": null,
+      "page": null,
+      "excerpt": "Submission deadline: 2026-12-01",
+      "lineEnd": 15,
+      "section": "## Dates",
+      "lineStart": 15,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-10",
+      "url": null,
+      "page": null,
+      "excerpt": "Questions due: 2026-11-15",
+      "lineEnd": 16,
+      "section": "## Dates",
+      "lineStart": 16,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-11",
+      "url": null,
+      "page": null,
+      "excerpt": "An editable implementation plan and a deployed portal.",
+      "lineEnd": 18,
+      "section": "## Deliverables",
+      "lineStart": 18,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-12",
+      "url": null,
+      "page": null,
+      "excerpt": "Administrator training materials.",
+      "lineEnd": 19,
+      "section": "## Deliverables",
+      "lineStart": 19,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-13",
+      "url": null,
+      "page": null,
+      "excerpt": "Hosting must remain in the European Union.",
+      "lineEnd": 21,
+      "section": "## Constraints",
+      "lineStart": 21,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-14",
+      "url": null,
+      "page": null,
+      "excerpt": "Budget: TBD",
+      "lineEnd": 22,
+      "section": "## Constraints",
+      "lineStart": 22,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    },
+    {
+      "id": "src-15",
+      "url": null,
+      "page": null,
+      "excerpt": "The current portal receives 500 requests each month.",
+      "lineEnd": 24,
+      "section": "## Background",
+      "lineStart": 24,
+      "documentId": "055f9512-4fb5-403e-95d9-cc85702c8db4",
+      "retrievedAt": "2026-10-15T18:18:45.506Z"
+    }
+  ],
+  "profiles": {
+    "bidder": {
+      "id": "5112df51-eb2c-42d5-8147-d53ffeb9d09b:bidder",
+      "name": "Synthetic Bidder",
+      "role": "bidder",
+      "brand": [],
+      "facts": [],
+      "assets": [],
+      "domain": null,
+      "method": "reviewed-official-excerpts-v1",
+      "sources": [],
+      "fallback": {
+        "logo": null,
+        "mode": "neutral",
+        "note": "Use neutral styling; no verified logo available.",
+        "fonts": [],
+        "colors": []
+      },
+      "unknowns": [
+        "Company identity requires confirmation and an official name-bearing source.",
+        "No reviewed source-backed company facts.",
+        "Verified brand color unavailable; manual confirmation required.",
+        "Verified brand font unavailable; manual confirmation required.",
+        "Verified brand guideline unavailable; manual confirmation required.",
+        "Logo authenticity and reuse permission require manual review; no logo approved for automatic use."
+      ],
+      "warnings": [
+        "Official statements are attributed evidence, not an independent audit of capabilities or asset rights."
+      ],
+      "researchedAt": "2026-10-15T18:18:45.835Z",
+      "identityMethod": "unconfirmed",
+      "identityVerified": false
+    },
+    "client": {
+      "id": "5112df51-eb2c-42d5-8147-d53ffeb9d09b:client",
+      "name": "Synthetic Buyer",
+      "role": "client",
+      "brand": [],
+      "facts": [],
+      "assets": [],
+      "domain": null,
+      "method": "reviewed-official-excerpts-v1",
+      "sources": [],
+      "fallback": {
+        "logo": null,
+        "mode": "neutral",
+        "note": "Use neutral styling; no verified logo available.",
+        "fonts": [],
+        "colors": []
+      },
+      "unknowns": [
+        "Company identity requires confirmation and an official name-bearing source.",
+        "No reviewed source-backed company facts.",
+        "Verified brand color unavailable; manual confirmation required.",
+        "Verified brand font unavailable; manual confirmation required.",
+        "Verified brand guideline unavailable; manual confirmation required.",
+        "Logo authenticity and reuse permission require manual review; no logo approved for automatic use."
+      ],
+      "warnings": [
+        "Official statements are attributed evidence, not an independent audit of capabilities or asset rights."
+      ],
+      "researchedAt": "2026-10-15T18:18:45.835Z",
+      "identityMethod": "unconfirmed",
+      "identityVerified": false
+    }
+  },
+  "proposal": {
+    "id": "5112df51-eb2c-42d5-8147-d53ffeb9d09b",
+    "title": "Bilingual service portal",
+    "language": "en",
+    "bidderName": "Synthetic Bidder",
+    "clientName": "Synthetic Buyer"
+  },
+  "template": {
+    "id": "olivesoft-corporate",
+    "version": "1.0.0"
+  },
+  "schemaVersion": 1
+}

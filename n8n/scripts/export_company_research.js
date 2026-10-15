@@ -65,3 +65,6 @@ link('Sources requested?','Extract official sources');link('Sources requested?',
 link('Extract official sources','Populate company profile');link('Manual neutral fallback','Populate company profile');link('Populate company profile','Profile populated?');
 link('Profile populated?','Persist company profile');link('Profile populated?','Format result',1);link('Persist company profile','Format result');link('Format result','Respond');
 fs.writeFileSync(path.join(root,'workflows/18_company_research.json'),JSON.stringify({name:'18_company_research',nodes,connections,active:false,pinData:{},settings:{executionOrder:'v1',timezone:'UTC',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false}},null,2)+'\n');
+
+// Keep cloud canvas metadata reproducible after the Phase 7 import.
+require('./group_proposal_workflows').groupFile(require('node:path').join(__dirname,'../workflows/18_company_research.json'));

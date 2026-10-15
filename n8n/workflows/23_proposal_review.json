@@ -1,0 +1,550 @@
+{
+  "name": "23_proposal_review",
+  "nodes": [
+    {
+      "id": "beb23ecf5b24e8ffade16b7cc3b37034",
+      "name": "POST proposal review",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/proposals/review",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "proposal-review-v1"
+    },
+    {
+      "id": "bd8402b492fb6332339af68cdc140678",
+      "name": "Validate request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free Phase 9 runtime. External text is data; no provider or send calls.\nfunction reviewAssert(ok, code) { if (!ok) throw Error(code); }\nfunction validateReviewCommand(b) {\n const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n reviewAssert(b && ['get','revise'].includes(b.operation) && uuid.test(b.proposalId??''),'INVALID_REQUEST');\n const keys=b.operation==='get'?['operation','proposalId']:['operation','proposalId','expectedVersion','idempotencyKey','slideId','title','body'];\n reviewAssert(Object.keys(b).sort().join()===keys.sort().join(),'INVALID_REQUEST');\n if(b.operation==='revise') {\n  reviewAssert(/^[a-f0-9]{32}$/.test(b.expectedVersion??'') && /^[A-Za-z0-9_-]{8,120}$/.test(b.idempotencyKey??'') && typeof b.slideId==='string' && b.slideId.length<=120,'INVALID_REQUEST');\n  const text=(s,max)=>typeof s==='string' && s.trim().length>0 && s.length<=max && !/[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]/.test(s);\n  reviewAssert(text(b.title,120) && Array.isArray(b.body) && b.body.length>=1 && b.body.length<=5 && b.body.every(x=>text(x,500)) && b.body.join(' ').trim().split(/\\s+/).length<=65,'REVISION_DENSITY_LIMIT');\n }\n return b;\n}\nfunction reviseProposalContent(content, command) {\n const b=validateReviewCommand(command),next=JSON.parse(JSON.stringify(content));\n reviewAssert(b.operation==='revise','INVALID_REQUEST');\n const s=next.slides.find(s=>s.id===b.slideId); reviewAssert(s && !s.structure,'SLIDE_NOT_EDITABLE');\n s.title=b.title.trim();s.body=b.body.map(x=>x.trim());\n // Preserve requirement links, but never attribute manual prose to original source excerpts.\n s.sourceIds=[];s.evidence=[];s.responseStatus='Requires User Input';\n s.speakerNotes='User-authored revision. Claims require verification; original RFP citations are in the compliance report.';\n s.userEdited=true;\n next.checks={...next.checks,userReviewRequired:true};\n next.warnings=[...new Set([...(next.warnings??[]),'USER_REVISION_REQUIRES_VERIFICATION'])];\n return next;\n}\nfunction buildProposalReview(snapshot) {\n const {context,content,version,artifactId}=snapshot,analysis=context.analysis,request=context.request;\n reviewAssert(Array.isArray(analysis?.requirements) && Array.isArray(content?.slides),'CONTENT_NOT_READY');\n const slides=content.slides,sources=new Map((content.sources??[]).map(s=>[s.id,s])),issues=[];\n const add=(code,slideIds=[],note=code)=>issues.push({code,slideIds,note});\n if(new Set(slides.map(s=>s.id)).size!==slides.length)add('DUPLICATE_SLIDE_ID');\n const reqIds=new Set(analysis.requirements.map(r=>r.id));\n for(const s of slides){\n  if(!s.title?.trim() || !s.body?.length || s.body.some(x=>!x.trim()))add('EMPTY_CONTENT',[s.id]);\n  if(s.body.join(' ').trim().split(/\\s+/).length>65)add('BODY_DENSITY',[s.id]);\n  if(s.userEdited)add('UNVERIFIED_USER_REVISION',[s.id]);\n  if((s.sourceIds??[]).some(id=>!sources.has(id)))add('BROKEN_SOURCE_REFERENCE',[s.id]);\n  if((s.requirementIds??[]).some(id=>!reqIds.has(id)))add('UNKNOWN_REQUIREMENT_REFERENCE',[s.id]);\n  for(const e of s.evidence??[])if(!s.body[e.bodyIndex] || !(e.sourceIds??[]).every(id=>sources.has(id) && s.sourceIds.includes(id)) || (e.kind==='requirement' && !analysis.requirements.some(r=>r.text===e.fullText)))add('EVIDENCE_MISMATCH',[s.id]);\n }\n const matrix=analysis.requirements.map(r=>{\n  const linked=slides.filter(s=>(s.requirementIds??[]).includes(r.id));\n  const pending=linked.some(s=>s.responseStatus==='Requires User Input'||s.userEdited);\n  const evidence=linked.some(s=>(s.evidence??[]).some(e=>e.kind==='bidder' && e.sourceIds?.length && e.sourceIds.every(id=>sources.has(id))));\n  // A quoted RFP or general bidder fact alone never establishes full satisfaction.\n  const status=!linked.length?'Missing':pending?'Requires User Input':evidence?'Partially Covered':'Requires User Input';\n  return {requirementId:r.id,text:r.text,mandatory:r.mandatory,sourceIds:r.sourceIds,slideIds:linked.map(s=>s.id),status,note:status==='Missing'?'No linked response slide.':status==='Partially Covered'?'Supporting bidder evidence exists; requirement-specific fulfillment needs review.':'Representation is not proof of fulfillment. Confirm feasibility, qualifications and response evidence.'};\n });\n for(const row of matrix)if(row.status!=='Covered')add('REQUIREMENT_GAP',row.slideIds,`${row.requirementId}: ${row.status}`);\n for(const note of [...(analysis.unknowns??[]),...(analysis.warnings??[]),...(content.warnings??[])])add('SOURCE_OR_CONTENT_WARNING',[],note);\n if(!artifactId)add('PPTX_REGENERATION_REQUIRED');\n const fr=request.language==='fr';\n const subject=(fr?'Projet de soumission':'Submission draft')+' — '+request.title.replace(/[\\r\\n]+/g,' ');\n const text=fr?`Madame, Monsieur,\\n\\nVeuillez trouver notre proposition « ${request.title} » pour ${request.clientName}, préparée par ${request.bidderName}.\\n\\nNous restons à votre disposition pour toute clarification.\\n\\nCordialement,\\n${request.bidderName}\\n[Nom et coordonnées du signataire à compléter]`:`Dear ${request.clientName} team,\\n\\nPlease find our proposal “${request.title}”, prepared by ${request.bidderName}, for your review.\\n\\nWe welcome the opportunity to clarify the proposed approach and discuss next steps.\\n\\nKind regards,\\n${request.bidderName}\\n[Complete sender name and contact details]`;\n return {schemaVersion:1,version,artifactId:artifactId??null,matrix,issues,slides:slides.map(s=>({id:s.id,title:s.title,body:s.body,editable:!s.structure})),sources:analysis.sources,\n  email:{subject,text,contentVersion:version,artifactId:artifactId??null,draftOnly:true,recipient:null,attachments:[],warnings:['Review unresolved requirements and sender/recipient details before use.','Attach the current PPTX manually; no file is attached or sent.']},\n  checks:{mandatoryAccountedFor:analysis.requirements.filter(r=>r.mandatory===true).every(r=>matrix.some(m=>m.requirementId===r.id)),assessment:'conservative-evidence-review',semanticFulfillment:'requires-human-review'}};\n}\n\nconst authorization=String($json.headers?.authorization??'');\nif(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return [{json:{valid:false,http_status:401,body:{code:'UNAUTHORIZED'}}}];\ntry{return [{json:{valid:true,authorization,request:validateReviewCommand($json.body)}}];}catch{return [{json:{valid:false,http_status:400,body:{code:'INVALID_REQUEST'}}}];}"
+      }
+    },
+    {
+      "id": "c95a898f0598f4fe5d10be76155005a7",
+      "name": "Request valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
+      "name": "Verify Supabase user",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        690,
+        -100
+      ],
+      "parameters": {
+        "url": "https://okhntgauzbumgidpuyvx.supabase.co/auth/v1/user",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Validate request').first().json.authorization }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
+      "name": "Validate verified identity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst response=$json;\nconst user=response.body;\nconst uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst command={operation:'get',input:{}};\nif(response.statusCode!==200 || !uuid.test(user?.id??'') || user?.is_anonymous!==false) {\n const denied=[401,403].includes(response.statusCode) || (response.statusCode===200 && user?.is_anonymous===true);\n return [{json:{valid:false,http_status:denied?401:503,body:{code:denied?'UNAUTHORIZED':'AUTH_UNAVAILABLE'}}}];\n}\nreturn [{json:{valid:true,actor:user.id,operation:command.operation,input_json:JSON.stringify(command.input)}}];\n"
+      }
+    },
+    {
+      "id": "a271261f1484718a66fb042ec517db44",
+      "name": "Identity verified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b4053685427aab2335b1062c179a101a",
+      "name": "Load current content",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.proposal_review_load($1::uuid,$2::uuid) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$json.actor,$('Validate request').first().json.request.proposalId] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a65da6a7d59b673bf48a452a25518a56",
+      "name": "Load result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
+      }
+    },
+    {
+      "id": "c431da81835abf0b6ef0dc299647316d",
+      "name": "Content ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.proceed === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a0e0ad654d02928c2360d4403270c3be",
+      "name": "Review or revise",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free Phase 9 runtime. External text is data; no provider or send calls.\nfunction reviewAssert(ok, code) { if (!ok) throw Error(code); }\nfunction validateReviewCommand(b) {\n const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n reviewAssert(b && ['get','revise'].includes(b.operation) && uuid.test(b.proposalId??''),'INVALID_REQUEST');\n const keys=b.operation==='get'?['operation','proposalId']:['operation','proposalId','expectedVersion','idempotencyKey','slideId','title','body'];\n reviewAssert(Object.keys(b).sort().join()===keys.sort().join(),'INVALID_REQUEST');\n if(b.operation==='revise') {\n  reviewAssert(/^[a-f0-9]{32}$/.test(b.expectedVersion??'') && /^[A-Za-z0-9_-]{8,120}$/.test(b.idempotencyKey??'') && typeof b.slideId==='string' && b.slideId.length<=120,'INVALID_REQUEST');\n  const text=(s,max)=>typeof s==='string' && s.trim().length>0 && s.length<=max && !/[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]/.test(s);\n  reviewAssert(text(b.title,120) && Array.isArray(b.body) && b.body.length>=1 && b.body.length<=5 && b.body.every(x=>text(x,500)) && b.body.join(' ').trim().split(/\\s+/).length<=65,'REVISION_DENSITY_LIMIT');\n }\n return b;\n}\nfunction reviseProposalContent(content, command) {\n const b=validateReviewCommand(command),next=JSON.parse(JSON.stringify(content));\n reviewAssert(b.operation==='revise','INVALID_REQUEST');\n const s=next.slides.find(s=>s.id===b.slideId); reviewAssert(s && !s.structure,'SLIDE_NOT_EDITABLE');\n s.title=b.title.trim();s.body=b.body.map(x=>x.trim());\n // Preserve requirement links, but never attribute manual prose to original source excerpts.\n s.sourceIds=[];s.evidence=[];s.responseStatus='Requires User Input';\n s.speakerNotes='User-authored revision. Claims require verification; original RFP citations are in the compliance report.';\n s.userEdited=true;\n next.checks={...next.checks,userReviewRequired:true};\n next.warnings=[...new Set([...(next.warnings??[]),'USER_REVISION_REQUIRES_VERIFICATION'])];\n return next;\n}\nfunction buildProposalReview(snapshot) {\n const {context,content,version,artifactId}=snapshot,analysis=context.analysis,request=context.request;\n reviewAssert(Array.isArray(analysis?.requirements) && Array.isArray(content?.slides),'CONTENT_NOT_READY');\n const slides=content.slides,sources=new Map((content.sources??[]).map(s=>[s.id,s])),issues=[];\n const add=(code,slideIds=[],note=code)=>issues.push({code,slideIds,note});\n if(new Set(slides.map(s=>s.id)).size!==slides.length)add('DUPLICATE_SLIDE_ID');\n const reqIds=new Set(analysis.requirements.map(r=>r.id));\n for(const s of slides){\n  if(!s.title?.trim() || !s.body?.length || s.body.some(x=>!x.trim()))add('EMPTY_CONTENT',[s.id]);\n  if(s.body.join(' ').trim().split(/\\s+/).length>65)add('BODY_DENSITY',[s.id]);\n  if(s.userEdited)add('UNVERIFIED_USER_REVISION',[s.id]);\n  if((s.sourceIds??[]).some(id=>!sources.has(id)))add('BROKEN_SOURCE_REFERENCE',[s.id]);\n  if((s.requirementIds??[]).some(id=>!reqIds.has(id)))add('UNKNOWN_REQUIREMENT_REFERENCE',[s.id]);\n  for(const e of s.evidence??[])if(!s.body[e.bodyIndex] || !(e.sourceIds??[]).every(id=>sources.has(id) && s.sourceIds.includes(id)) || (e.kind==='requirement' && !analysis.requirements.some(r=>r.text===e.fullText)))add('EVIDENCE_MISMATCH',[s.id]);\n }\n const matrix=analysis.requirements.map(r=>{\n  const linked=slides.filter(s=>(s.requirementIds??[]).includes(r.id));\n  const pending=linked.some(s=>s.responseStatus==='Requires User Input'||s.userEdited);\n  const evidence=linked.some(s=>(s.evidence??[]).some(e=>e.kind==='bidder' && e.sourceIds?.length && e.sourceIds.every(id=>sources.has(id))));\n  // A quoted RFP or general bidder fact alone never establishes full satisfaction.\n  const status=!linked.length?'Missing':pending?'Requires User Input':evidence?'Partially Covered':'Requires User Input';\n  return {requirementId:r.id,text:r.text,mandatory:r.mandatory,sourceIds:r.sourceIds,slideIds:linked.map(s=>s.id),status,note:status==='Missing'?'No linked response slide.':status==='Partially Covered'?'Supporting bidder evidence exists; requirement-specific fulfillment needs review.':'Representation is not proof of fulfillment. Confirm feasibility, qualifications and response evidence.'};\n });\n for(const row of matrix)if(row.status!=='Covered')add('REQUIREMENT_GAP',row.slideIds,`${row.requirementId}: ${row.status}`);\n for(const note of [...(analysis.unknowns??[]),...(analysis.warnings??[]),...(content.warnings??[])])add('SOURCE_OR_CONTENT_WARNING',[],note);\n if(!artifactId)add('PPTX_REGENERATION_REQUIRED');\n const fr=request.language==='fr';\n const subject=(fr?'Projet de soumission':'Submission draft')+' — '+request.title.replace(/[\\r\\n]+/g,' ');\n const text=fr?`Madame, Monsieur,\\n\\nVeuillez trouver notre proposition « ${request.title} » pour ${request.clientName}, préparée par ${request.bidderName}.\\n\\nNous restons à votre disposition pour toute clarification.\\n\\nCordialement,\\n${request.bidderName}\\n[Nom et coordonnées du signataire à compléter]`:`Dear ${request.clientName} team,\\n\\nPlease find our proposal “${request.title}”, prepared by ${request.bidderName}, for your review.\\n\\nWe welcome the opportunity to clarify the proposed approach and discuss next steps.\\n\\nKind regards,\\n${request.bidderName}\\n[Complete sender name and contact details]`;\n return {schemaVersion:1,version,artifactId:artifactId??null,matrix,issues,slides:slides.map(s=>({id:s.id,title:s.title,body:s.body,editable:!s.structure})),sources:analysis.sources,\n  email:{subject,text,contentVersion:version,artifactId:artifactId??null,draftOnly:true,recipient:null,attachments:[],warnings:['Review unresolved requirements and sender/recipient details before use.','Attach the current PPTX manually; no file is attached or sent.']},\n  checks:{mandatoryAccountedFor:analysis.requirements.filter(r=>r.mandatory===true).every(r=>matrix.some(m=>m.requirementId===r.id)),assessment:'conservative-evidence-review',semanticFulfillment:'requires-human-review'}};\n}\n\ntry{\n const snapshot=$json,command=$('Validate request').first().json.request;\n return [{json:{valid:true,content:command.operation==='revise'?reviseProposalContent(snapshot.content,command):null,report:command.operation==='get'?buildProposalReview(snapshot):null}}];\n}catch{return [{json:{valid:false,http_status:400,body:{code:'INVALID_REVISION_OR_CONTENT'}}}];}"
+      }
+    },
+    {
+      "id": "8b4da5071ef3fcc52608d05548eaadaf",
+      "name": "Result valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "cc41c9f0f62b9b7b614cacffb1cfa687",
+      "name": "Persist review or revision",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.proposal_review_save($1::uuid,$2::uuid,$3::jsonb,$4::jsonb,$5::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Validate verified identity').first().json.actor,$('Validate request').first().json.request.proposalId,JSON.stringify($('Validate request').first().json.request),JSON.stringify($json.content),JSON.stringify($json.report)] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0cd498b66728a79a55538d50811f2554",
+      "name": "Format result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r=$json.response??$json; return [{json:[200,400,401,404,409,503].includes(r.http_status)&&r.body?r:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
+      }
+    },
+    {
+      "id": "ff72d2f3-8ccd-6a69-1b2f-232a928f7f26",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1840,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "private, no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "POST proposal review": {
+      "main": [
+        [
+          {
+            "node": "Validate request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate request": {
+      "main": [
+        [
+          {
+            "node": "Request valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request valid?": {
+      "main": [
+        [
+          {
+            "node": "Verify Supabase user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Supabase user": {
+      "main": [
+        [
+          {
+            "node": "Validate verified identity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate verified identity": {
+      "main": [
+        [
+          {
+            "node": "Identity verified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identity verified?": {
+      "main": [
+        [
+          {
+            "node": "Load current content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load current content": {
+      "main": [
+        [
+          {
+            "node": "Load result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load result": {
+      "main": [
+        [
+          {
+            "node": "Content ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content ready?": {
+      "main": [
+        [
+          {
+            "node": "Review or revise",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review or revise": {
+      "main": [
+        [
+          {
+            "node": "Result valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result valid?": {
+      "main": [
+        [
+          {
+            "node": "Persist review or revision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist review or revision": {
+      "main": [
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format result": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 60,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "nodeGroups": [
+    {
+      "id": "6265e801-24f6-711f-f060-0cec3e270f2b",
+      "name": "Validate request",
+      "description": "Validate request through Request valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "bd8402b492fb6332339af68cdc140678",
+        "c95a898f0598f4fe5d10be76155005a7"
+      ]
+    },
+    {
+      "id": "c9d10110-b51c-03ea-b380-a408f4276e1b",
+      "name": "Verify individual identity",
+      "description": "Verify Supabase user through Identity verified?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
+        "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
+        "a271261f1484718a66fb042ec517db44"
+      ]
+    },
+    {
+      "id": "fdd4341b-401e-9379-4b29-76ae1b7e7039",
+      "name": "Load current content",
+      "description": "Load current content through Content ready?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "b4053685427aab2335b1062c179a101a",
+        "a65da6a7d59b673bf48a452a25518a56",
+        "c431da81835abf0b6ef0dc299647316d"
+      ]
+    },
+    {
+      "id": "cfb84b11-c251-651c-a138-471c0cba2f4d",
+      "name": "Review or revise",
+      "description": "Review or revise through Result valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "a0e0ad654d02928c2360d4403270c3be",
+        "8b4da5071ef3fcc52608d05548eaadaf"
+      ]
+    },
+    {
+      "id": "2589b6d2-b80c-bf05-cdd7-ed15c5bcdb03",
+      "name": "Return persisted result",
+      "description": "Format result through Respond; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "0cd498b66728a79a55538d50811f2554",
+        "ff72d2f3-8ccd-6a69-1b2f-232a928f7f26"
+      ]
+    }
+  ]
+}

@@ -624,5 +624,63 @@
     "saveDataSuccessExecution": "none",
     "saveManualExecutions": false,
     "saveExecutionProgress": false
-  }
+  },
+  "nodeGroups": [
+    {
+      "id": "b53f7141-3490-370d-372f-16a95df75d3e",
+      "name": "Validate upload",
+      "description": "Validate upload through Valid upload?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "2b09b455-58cd-1ffc-2da2-16a15c36284a",
+        "4d857b50-dba5-9b06-6a07-9a05a69e85d2"
+      ]
+    },
+    {
+      "id": "c39aab9b-6485-6583-744a-fe6671be91b8",
+      "name": "Verify individual identity",
+      "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "2603a83a-e2c3-50e8-f48e-5a0507434015",
+        "db8acce2-17c2-497e-9e07-c32ba98bcb09",
+        "290ae478-d580-0dcf-b96e-00353b7d3963"
+      ]
+    },
+    {
+      "id": "a87f9911-3c37-7b9a-918e-34292d067c94",
+      "name": "Reserve source",
+      "description": "Reserve source through Source reserved?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "d1956295-9187-d054-8c6c-2c7ebae71c05",
+        "8993b031-698e-2268-df36-f9027038de43",
+        "c243e5fa-ceda-d13a-22c6-6d10f7d50cdf"
+      ]
+    },
+    {
+      "id": "b7d34185-f81b-46ee-495a-c88174b2a524",
+      "name": "Analyze source",
+      "description": "Analyze source through Analyzed?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "e31461f7-8db2-1ecb-99fe-987d4f791d71",
+        "695af889-2da3-210b-965f-556a12dc949c"
+      ]
+    },
+    {
+      "id": "94d7e4de-abfa-200f-4134-13e6b7ff6cad",
+      "name": "Store private source",
+      "description": "Store private source through Confirm storage; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "34446f69-9c46-3169-108f-5ec194f2d962",
+        "d8d1272a-332a-0d4a-3493-2f64a6664a89"
+      ]
+    },
+    {
+      "id": "9164b3f8-b825-69ea-ba1b-87851f1ea080",
+      "name": "Return persisted result",
+      "description": "Format result through Respond; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "21fd1f06-e7e4-8ecd-2642-473d74bfa224",
+        "2b664ea1-9fef-0064-dd28-d521d46e0085"
+      ]
+    }
+  ]
 }

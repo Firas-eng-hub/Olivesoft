@@ -1,0 +1,1090 @@
+{
+  "schemaVersion": 1,
+  "proposalId": "synthetic-proposal-a",
+  "template": {
+    "id": "olivesoft-corporate",
+    "version": "1.0.0"
+  },
+  "provisionalBrand": true,
+  "checks": {
+    "fontMetrics": "DejaVu Sans regular/bold",
+    "overflow": "measured-preflight-only",
+    "contrast": "essential-text-pairs",
+    "rendering": "unavailable",
+    "visualInspection": "not-performed",
+    "secondaryRenderer": "unavailable",
+    "archive": {
+      "slideCount": 15,
+      "crc": true,
+      "requiredText": true,
+      "bounds": "native-shape-transforms",
+      "editability": "native-text-shapes-tables-charts"
+    }
+  },
+  "fonts": {
+    "requested": {
+      "heading": "Arial",
+      "body": "Arial",
+      "fallbacks": [
+        "Aptos",
+        "DejaVu Sans"
+      ],
+      "maxFamilies": 2
+    },
+    "used": "DejaVu Sans",
+    "embedded": false,
+    "warning": "Recipient font substitution remains unverified."
+  },
+  "repairPolicy": {
+    "maximumAttemptsPerElement": 2,
+    "appliedAttempts": 2,
+    "contentEdits": false
+  },
+  "repairs": [
+    {
+      "slideId": "design-1",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-1",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-1",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-1",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-1",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-1",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-1",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "title",
+      "attempt": 2,
+      "action": "Expand vertically into free space; preserve text, font size and slide bounds."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "body-3",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": "body-3",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "body-3",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "body-4",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "body-5",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": "diagram-status",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": "diagram-status",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "status-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "status-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": "status-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": "table",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": "table",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": "table",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": "table",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": "table",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": "table",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": "table",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-13",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-13",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-13",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-13",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "body-0",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "body-1",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "body-2",
+      "attempt": 2,
+      "action": "Expand vertically into free space; preserve text, font size and slide bounds."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": "body-2",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-15",
+      "elementId": "header",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-15",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-15",
+      "elementId": "title",
+      "attempt": 1,
+      "action": "Insert measured line breaks; preserve words, size and frame."
+    },
+    {
+      "slideId": "design-15",
+      "elementId": "footer",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    },
+    {
+      "slideId": "design-15",
+      "elementId": "table",
+      "attempt": 1,
+      "action": "Use configured fallback DejaVu Sans instead of Arial."
+    }
+  ],
+  "diagnostics": [
+    {
+      "slideId": "design-1",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:dark:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-1",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:dark:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-2",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-3",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-4",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": null,
+      "severity": "warning",
+      "code": "DENSITY_REVIEW:structured-or-dense-layout",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": null,
+      "severity": "warning",
+      "code": "Conceptual architecture — subject to validation",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-5",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": null,
+      "severity": "warning",
+      "code": "Proposed process — subject to agreement",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-6",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-7",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": null,
+      "severity": "warning",
+      "code": "DENSITY_REVIEW:structured-or-dense-layout",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-8",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-9",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": null,
+      "severity": "warning",
+      "code": "DENSITY_REVIEW:structured-or-dense-layout",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-10",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-11",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-12",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-13",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:dark:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-13",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:dark:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-14",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-15",
+      "elementId": null,
+      "severity": "warning",
+      "code": "DENSITY_REVIEW:structured-or-dense-layout",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-15",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:bidder:light:approval-required",
+      "recommendedFix": "Review before external use."
+    },
+    {
+      "slideId": "design-15",
+      "elementId": null,
+      "severity": "warning",
+      "code": "LOGO_OMITTED:client:light:approval-required",
+      "recommendedFix": "Review before external use."
+    }
+  ],
+  "rubric": {
+    "target": 4,
+    "scale": [
+      0,
+      5
+    ],
+    "scores": null,
+    "reason": "No rendered-slide inspection."
+  },
+  "warnings": [
+    "PROVISIONAL_BRAND:palette-fonts-logo-rules-await-approval",
+    "FONT_FALLBACK_UNTESTED:rendering-deferred-to-phase6",
+    "design-1:LOGO_OMITTED:bidder:dark:approval-required",
+    "design-1:LOGO_OMITTED:client:dark:approval-required",
+    "design-2:LOGO_OMITTED:bidder:light:approval-required",
+    "design-2:LOGO_OMITTED:client:light:approval-required",
+    "design-3:LOGO_OMITTED:bidder:light:approval-required",
+    "design-3:LOGO_OMITTED:client:light:approval-required",
+    "design-4:LOGO_OMITTED:bidder:light:approval-required",
+    "design-4:LOGO_OMITTED:client:light:approval-required",
+    "design-5:DENSITY_REVIEW:structured-or-dense-layout",
+    "design-5:Conceptual architecture — subject to validation",
+    "design-5:LOGO_OMITTED:bidder:light:approval-required",
+    "design-5:LOGO_OMITTED:client:light:approval-required",
+    "design-6:Proposed process — subject to agreement",
+    "design-6:LOGO_OMITTED:bidder:light:approval-required",
+    "design-6:LOGO_OMITTED:client:light:approval-required",
+    "design-7:LOGO_OMITTED:bidder:light:approval-required",
+    "design-7:LOGO_OMITTED:client:light:approval-required",
+    "design-8:DENSITY_REVIEW:structured-or-dense-layout",
+    "design-8:LOGO_OMITTED:bidder:light:approval-required",
+    "design-8:LOGO_OMITTED:client:light:approval-required",
+    "design-9:LOGO_OMITTED:bidder:light:approval-required",
+    "design-9:LOGO_OMITTED:client:light:approval-required",
+    "design-10:DENSITY_REVIEW:structured-or-dense-layout",
+    "design-10:LOGO_OMITTED:bidder:light:approval-required",
+    "design-10:LOGO_OMITTED:client:light:approval-required",
+    "design-11:LOGO_OMITTED:bidder:light:approval-required",
+    "design-11:LOGO_OMITTED:client:light:approval-required",
+    "design-12:LOGO_OMITTED:bidder:light:approval-required",
+    "design-12:LOGO_OMITTED:client:light:approval-required",
+    "design-13:LOGO_OMITTED:bidder:dark:approval-required",
+    "design-13:LOGO_OMITTED:client:dark:approval-required",
+    "design-14:LOGO_OMITTED:bidder:light:approval-required",
+    "design-14:LOGO_OMITTED:client:light:approval-required",
+    "design-15:DENSITY_REVIEW:structured-or-dense-layout",
+    "design-15:LOGO_OMITTED:bidder:light:approval-required",
+    "design-15:LOGO_OMITTED:client:light:approval-required",
+    "PROVISIONAL_BRAND",
+    "NO_APPROVED_LOGOS",
+    "RENDERED_VISUAL_QA_REQUIRED",
+    "RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED"
+  ],
+  "status": "structural-only",
+  "artifact": {
+    "sha256": "f0a79a577d96737aa58795ead9a91aa962af1af21d5037e9cd588cfa5204c552",
+    "sizeBytes": 316615,
+    "slideCount": 15
+  }
+}

@@ -429,6 +429,7 @@ export default function Dashboard() {
       <div className="sidebar-top"><button className="brand" onClick={() => navigate("overview")}><span className="brand-mark"><span /></span><span>Olive<span className="brand-strong">Soft</span><small>INTELLIGENCE</small></span></button><button className="mobile-close icon-button" onClick={() => setMobileNav(false)} aria-label="Close menu"><X size={20} /></button></div>
       <div className="sidebar-section-label">WORKSPACE</div>
       <nav className="main-nav" aria-label="Main navigation">{navItems.map((item) => <button key={item.id} className={`nav-item ${view === item.id || (view === "lead" && item.id === "pipeline") ? "active" : ""}`} onClick={() => navigate(item.id)}>{item.icon}<span>{item.label}</span>{item.badge && <small title={`${item.badge} opportunities`}>{item.badge}</small>}</button>)}</nav>
+      <a className="nav-item" href="/proposals"><FileText size={18} /><span>Create private proposal</span></a>
       <div className="sidebar-spacer" />
     </aside>
     {mobileNav && <button className="mobile-scrim" onClick={() => setMobileNav(false)} aria-label="Close menu" />}

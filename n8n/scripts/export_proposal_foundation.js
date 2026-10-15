@@ -57,3 +57,6 @@ link('Verified user?','Proposal repository transaction',0);link('Verified user?'
 link('Proposal repository transaction','Format service response');link('Format service response','Respond');
 const workflow={name:'16_proposal_foundation',nodes,connections,settings:{executionOrder:'v1',timezone:'UTC',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false},active:false,pinData:{}};
 fs.writeFileSync(path.join(root,'workflows/16_proposal_foundation.json'),JSON.stringify(workflow,null,2)+'\n');
+
+// Keep cloud canvas metadata reproducible after the Phase 7 import.
+require('./group_proposal_workflows').groupFile(require('node:path').join(__dirname,'../workflows/16_proposal_foundation.json'));

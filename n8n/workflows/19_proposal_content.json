@@ -1113,5 +1113,97 @@
     "saveDataSuccessExecution": "none",
     "saveManualExecutions": false,
     "saveExecutionProgress": false
-  }
+  },
+  "nodeGroups": [
+    {
+      "id": "b1a4a804-1012-3a30-a497-17b96ecbdbb8",
+      "name": "Validate request",
+      "description": "Validate request through Valid request?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "eabf53ea-d02a-e4f9-bdad-710906230c02",
+        "d179bc20-2682-7840-378e-6692cbeb59e6"
+      ]
+    },
+    {
+      "id": "bd792ee3-b7b2-a4dd-2df3-84a8304f9367",
+      "name": "Verify individual identity",
+      "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "ef5dd8c6-bc44-bfc9-eabe-214d1a5f87e0",
+        "dbab8255-52dc-6378-461c-7ce998eb7e37",
+        "30bfc381-eb4e-e900-6a90-ee2b9ad110ed"
+      ]
+    },
+    {
+      "id": "5e04c1e3-409b-5846-8d48-10e2cc4896c0",
+      "name": "Claim content run",
+      "description": "Claim content run through Run claimed?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "f35c0d79-dffe-c454-1212-10462486027d",
+        "1608b834-f6c1-4925-6456-27500673daa1",
+        "019dace4-eff7-b96d-532f-fa0de1b2a026"
+      ]
+    },
+    {
+      "id": "9710f3f2-913e-02df-e70a-0844d1bf3706",
+      "name": "Prepare handoff",
+      "description": "Prepare handoff through Dependencies valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "f41acbfa-19bb-2dbd-d1bd-e7d47eb83943",
+        "b14db5dd-2e5f-d917-422d-c7f7271a778b"
+      ]
+    },
+    {
+      "id": "02f32ef7-3832-db8c-dfa6-a5d832a37f5f",
+      "name": "Proposal strategist",
+      "description": "Proposal strategist through Strategy valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "58ddeb07-9964-4974-4b12-e9647aecde4f",
+        "879e6d97-28cb-534e-94ef-1059fdce79e2",
+        "8f3a3a4d-a03d-07f6-6fc4-d0044f3c38fa",
+        "a2c9a334-04f9-d32b-da6d-a451c1631335"
+      ]
+    },
+    {
+      "id": "77a35392-cd8e-d61c-c6d8-7da619b1c367",
+      "name": "Save strategy",
+      "description": "Save strategy through Strategy persisted?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "12db7fb7-7d1e-5ac1-1333-dbdf5660232e",
+        "be995833-9742-6e20-b70c-9a3051b4d1c9",
+        "2e27da26-98ed-8844-5865-886918539587"
+      ]
+    },
+    {
+      "id": "b63defa1-e2fc-0053-9c2f-3ae6d46011b9",
+      "name": "Writer handoff",
+      "description": "Writer handoff through Writing valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "e87ddf81-f1c6-23cb-4eb1-ecf4d5184a02",
+        "32ad7d99-19b6-0e4d-4c29-4d046cedd7dc",
+        "1409242a-e0d8-9e19-abf5-4031b3b18e44",
+        "2f8317a1-1a49-5080-7b63-98fec4e06468",
+        "37f65679-5afd-5be0-4484-70df50f661fe"
+      ]
+    },
+    {
+      "id": "03cf733e-ee1d-c4ec-af11-f98a071256a9",
+      "name": "Save writing",
+      "description": "Save writing through Writing persisted?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "be4076c5-101b-4c24-e8df-f67f8769a95b",
+        "3dc328d9-3da7-3951-f65f-009c4c4ea666",
+        "4d4c662f-2898-bbac-e7a2-4ffa5af84516"
+      ]
+    },
+    {
+      "id": "b5700ba3-2eb0-0e93-711d-6eea599c1ea8",
+      "name": "Return persisted result",
+      "description": "Format result through Respond; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "b12480ca-cc20-f6c4-05c5-2c086660c013",
+        "a2fd0a48-2162-d010-1963-a1d3fdab2c3a"
+      ]
+    }
+  ]
 }

@@ -1,0 +1,107 @@
+{
+  "checkedAt": "2026-10-15 18:44:07 UTC",
+  "scope": "Activate existing cloud workflows 16–22 only; no Phase 8, database changes, dashboard flags or generation requests.",
+  "activeWorkflowCollisionChecks": 17,
+  "conflictingProductionRoutes": 0,
+  "workflows": [
+    {
+      "id": "SKQnENKBtWWmjPRb",
+      "name": "16_proposal_foundation",
+      "active": true,
+      "activeVersionId": "8a7e9452-770f-4a11-a4db-1d311e7a66b0",
+      "nodeCount": 10,
+      "publishedGraphMatchesInspectedDraft": true,
+      "executionDataSavingDisabled": true
+    },
+    {
+      "id": "ZTWLq7L4KEivVa0B",
+      "name": "17_rfp_ingestion",
+      "active": true,
+      "activeVersionId": "c2cbc9b7-e2c2-4950-888c-d135d1948507",
+      "nodeCount": 18,
+      "publishedGraphMatchesInspectedDraft": true,
+      "executionDataSavingDisabled": true
+    },
+    {
+      "id": "jxvVMDP708OVUP2R",
+      "name": "18_company_research",
+      "active": true,
+      "activeVersionId": "659bb235-4627-4a10-860d-3b0b9199ac38",
+      "nodeCount": 18,
+      "publishedGraphMatchesInspectedDraft": true,
+      "executionDataSavingDisabled": true
+    },
+    {
+      "id": "Yg1Afj2FQsICaJ01",
+      "name": "19_proposal_content",
+      "active": true,
+      "activeVersionId": "5a6d797c-5e41-4bee-8ab8-8c4031b2ac85",
+      "nodeCount": 32,
+      "publishedGraphMatchesInspectedDraft": true,
+      "executionDataSavingDisabled": true
+    },
+    {
+      "id": "fxxuvstKbaz2TFAY",
+      "name": "20_presentation_design",
+      "active": true,
+      "activeVersionId": "82a2da11-b1e8-4385-a9ae-14cd7279a56a",
+      "nodeCount": 2,
+      "publishedGraphMatchesInspectedDraft": true,
+      "executionDataSavingDisabled": true
+    },
+    {
+      "id": "NhidllmAI7QRu5fZ",
+      "name": "21_presentation_render",
+      "active": true,
+      "activeVersionId": "76693146-98d3-4601-a894-c0ec1e4bfb6b",
+      "nodeCount": 4,
+      "publishedGraphMatchesInspectedDraft": true,
+      "executionDataSavingDisabled": true
+    },
+    {
+      "id": "THlIjhYIJAdwVSZ8",
+      "name": "22_proposal_delivery",
+      "active": true,
+      "activeVersionId": "69a9b01c-81db-49e5-b9e7-4bb43bc15136",
+      "nodeCount": 33,
+      "publishedGraphMatchesInspectedDraft": true,
+      "executionDataSavingDisabled": true
+    }
+  ],
+  "productionWebhookChecks": [
+    {
+      "method": "POST",
+      "path": "/webhook/olivesoft/v1/proposals",
+      "withoutApiKeyStatus": 403,
+      "accessDenied": true
+    },
+    {
+      "method": "POST",
+      "path": "/webhook/olivesoft/v1/proposals/rfp",
+      "withoutApiKeyStatus": 403,
+      "accessDenied": true
+    },
+    {
+      "method": "POST",
+      "path": "/webhook/olivesoft/v1/proposals/company-research",
+      "withoutApiKeyStatus": 403,
+      "accessDenied": true
+    },
+    {
+      "method": "POST",
+      "path": "/webhook/olivesoft/v1/proposals/content",
+      "withoutApiKeyStatus": 403,
+      "accessDenied": true
+    },
+    {
+      "method": "POST",
+      "path": "/webhook/olivesoft/v1/proposals/workflow",
+      "withoutApiKeyStatus": 403,
+      "accessDenied": true
+    }
+  ],
+  "limitations": [
+    "No authenticated two-account end-to-end generation run",
+    "Renderer/dashboard deployment and Vercel flags remain unverified"
+  ]
+}

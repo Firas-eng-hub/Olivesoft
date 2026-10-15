@@ -113,7 +113,7 @@ BEGIN
     IF (SELECT count(*) FROM jsonb_object_keys(p_input))<>2 OR NOT p_input ?& ARRAY['request','idempotencyKey'] OR
        jsonb_typeof(p_input->'idempotencyKey')<>'string' OR length(coalesce(k,'')) NOT BETWEEN 8 AND 200 OR
        NOT proposal_private.valid_request(p_input->'request') THEN RAISE invalid_parameter_value; END IF;
-    h:=encode(public.digest((p_input->'request')::text,'sha256'),'hex');
+    h:=encode(pg_catalog.sha256(convert_to((p_input->'request')::text,'UTF8')),'hex');
     PERFORM pg_advisory_xact_lock(hashtextextended(p_actor::text || ':create:' || k,0));
     SELECT * INTO p FROM proposal_private.proposals WHERE owner_id=p_actor AND create_key=k;
     IF FOUND THEN

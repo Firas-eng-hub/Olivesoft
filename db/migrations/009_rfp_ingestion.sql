@@ -45,7 +45,7 @@ BEGIN
     p_filename !~* '^[A-Za-z0-9][A-Za-z0-9._ -]{0,115}\.txt$' OR p_text IS NULL OR
     octet_length(p_text) NOT BETWEEN 1 AND 262144 OR length(trim(p_text))=0 THEN
   RETURN jsonb_build_object('http_status',400,'body',jsonb_build_object('code','INVALID_UPLOAD')); END IF;
- h:=encode(public.digest(convert_to(p_text,'UTF8'),'sha256'),'hex');
+ h:=encode(pg_catalog.sha256(convert_to(p_text,'UTF8')),'hex');
  SELECT * INTO r FROM proposal_private.rfp_ingestions WHERE proposal_id=p.id FOR UPDATE;
  IF FOUND THEN
   IF r.key<>p_key OR r.sha256<>h OR r.filename<>p_filename THEN

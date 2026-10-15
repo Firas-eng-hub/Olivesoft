@@ -1,0 +1,151 @@
+{
+  "role": "postgres",
+  "bucket": {
+    "id": "olivesoft-proposal-private",
+    "public": false,
+    "mimeTypes": [
+      "text/plain",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    ],
+    "fileSizeLimit": 2097152
+  },
+  "tables": [
+    {
+      "name": "artifacts",
+      "rlsEnabled": true
+    },
+    {
+      "name": "command_keys",
+      "rlsEnabled": true
+    },
+    {
+      "name": "company_profiles",
+      "rlsEnabled": true
+    },
+    {
+      "name": "content_runs",
+      "rlsEnabled": true
+    },
+    {
+      "name": "delivery_runs",
+      "rlsEnabled": true
+    },
+    {
+      "name": "events",
+      "rlsEnabled": true
+    },
+    {
+      "name": "jobs",
+      "rlsEnabled": true
+    },
+    {
+      "name": "proposals",
+      "rlsEnabled": true
+    },
+    {
+      "name": "rfp_ingestions",
+      "rlsEnabled": true
+    }
+  ],
+  "database": "postgres",
+  "checkedAt": "2026-10-15T18:21:00.383941+00:00",
+  "proposalCount": 0,
+  "backendFunctions": [
+    {
+      "name": "begin_rfp_ingestion",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "claim_proposal_foundation_job",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "company_research_context",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "finish_proposal_foundation_job",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "finish_rfp_ingestion",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "proposal_content_advance",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "proposal_content_begin",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "proposal_delivery_advance",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "proposal_delivery_begin",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "proposal_foundation_api",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    },
+    {
+      "name": "save_company_profile",
+      "anonCanExecute": false,
+      "securityDefiner": false,
+      "authenticatedCanExecute": false
+    }
+  ],
+  "anonymousDeliveryStatus": 401,
+  "anonymousFoundationStatus": 401,
+  "migrations": [
+    {
+      "file": "db/migrations/008_proposal_foundation.sql",
+      "sha256": "c96138edcd56bafd72f5db2611c86f80a53955eabe4fe13bccf0dbda8e7de121"
+    },
+    {
+      "file": "db/migrations/009_rfp_ingestion.sql",
+      "sha256": "24c6f0c3788ee1fa563d199e588af8d2e7e5a12f84e799bd24d024549a237ec1"
+    },
+    {
+      "file": "db/migrations/010_company_research.sql",
+      "sha256": "2ad85b119ddf24b47665f49deecfd0b158bb06859a8b9b87808010ddb43ffa01"
+    },
+    {
+      "file": "db/migrations/011_proposal_content.sql",
+      "sha256": "b6dad3db824a9bd185ba190ea0d1b6ecd280b0df80d26119c4351c4c70ab5073"
+    },
+    {
+      "file": "db/migrations/012_proposal_delivery.sql",
+      "sha256": "d84986499e6d3c595921e70d211ba9d31045ac7a2551c1b3b3e9412af937db1e"
+    }
+  ],
+  "appliedInOneTransaction": true,
+  "scope": "Hosted schema and private bucket only; no Auth users, proposal records, workflow publication or renderer deployment.",
+  "limitations": [
+    "Real two-account Auth flow and private Storage readback not exercised",
+    "No hosted RFP-to-PPTX generation execution"
+  ]
+}

@@ -337,5 +337,35 @@
     "saveExecutionProgress": false
   },
   "active": false,
-  "pinData": {}
+  "pinData": {},
+  "nodeGroups": [
+    {
+      "id": "b71c5cb7-2d1d-b80f-59b1-acbbd9742985",
+      "name": "Validate request",
+      "description": "Validate request through Valid request?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "84027e64-03f6-29d8-99e3-fdb65f30849a",
+        "f58d52cb-2258-3267-3b94-c762b3dce435"
+      ]
+    },
+    {
+      "id": "a8624f36-a058-d0bb-a770-0c0560eb9115",
+      "name": "Verify individual identity",
+      "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
+        "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
+        "8b79d56d-0a88-7f57-d045-5af3e885f66e"
+      ]
+    },
+    {
+      "id": "fe439d34-6768-c99a-a979-a3ced0409802",
+      "name": "Proposal repository transaction",
+      "description": "Proposal repository transaction through Format service response; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "7f757b3b-e4d1-5a88-db8b-932430dcd0e8",
+        "210315dd-3452-887e-e1ab-9c28b452c13e"
+      ]
+    }
+  ]
 }

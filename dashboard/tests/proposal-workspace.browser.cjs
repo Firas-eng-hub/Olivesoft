@@ -1,0 +1,67 @@
+// Optional browser tooling, not a dashboard dependency. Start two production servers
+// (configured with synthetic values on 3107, delivery disabled on 3108).
+// API responses below are explicit UI fixtures; no live backend claim.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ try {
+ const page=await browser.newPage({viewport:{width:1360,height:1000}}),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.goto('http://localhost:3108/proposals');
+ await page.getByRole('heading',{name:'Generation is not configured'}).waitFor();assert.equal(await page.getByRole('button',{name:'Generate Proposal'}).isDisabled(),true);
+ const unauth=await page.request.get('http://localhost:3107/api/proposals/workflow?proposalId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');assert.equal(unauth.status(),401);
+ const pid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',aid='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now=new Date().toISOString();
+ let proposals=[],proposal=null,generation=null,generates=0,retries=0,uploads=0,creates=0;
+ const pptx=fs.readFileSync(path.join(__dirname,'../../docs/proposal-generator/phase7/delivered.pptx'));
+ await page.route('**/api/proposals**',async route=>{
+  const request=route.request(),url=new URL(request.url());
+  assert.equal(request.headers().authorization,'Bearer '+'x'.repeat(40));assert.equal(request.headers()['api-key'],undefined);
+  const respond=body=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+  if(url.pathname==='/api/proposals'&&request.method()==='GET')return respond({items:proposals});
+  if(url.pathname==='/api/proposals'&&request.method()==='POST'){
+   creates++;const body=request.postDataJSON();assert.equal(body.operation,'create');assert.equal(body.input.request.title,'Browser fixture proposal');
+   proposal={id:pid,request:body.input.request,ownerId:'11111111-1111-4111-8111-111111111111',revision:1,status:'draft',createdAt:now,updatedAt:now,jobs:[],artifacts:[]};proposals=[proposal];return respond(proposal);
+  }
+  if(url.pathname==='/api/proposals/rfp'){
+   uploads++;assert.equal(request.headers()['x-proposal-id'],pid);assert.equal(request.headers()['x-rfp-filename'],'representative.txt');
+   proposal.rfpIngestion={status:'analyzed',analysis:{warnings:['Synthetic browser extraction warning'],unknowns:['Budget requires user input.']}};return respond({status:'analyzed'});
+  }
+  if(url.pathname==='/api/proposals/workflow'){
+   if(request.method()==='POST'){
+    const body=request.postDataJSON();assert.equal(body.proposalId,pid);
+    if(body.operation==='generate')generates++;else {assert.equal(body.operation,'retry');retries++;assert.equal(body.idempotencyKey,'delivery-'+pid);}
+    generation={jobId:pid,idempotencyKey:'delivery-'+pid,state:'running',stage:'content',attempts:retries+1,retryAllowed:false,error:null,updatedAt:now,qa:null,trace:[{stage:'profiles',at:now},{stage:'content',at:now}]};
+    return route.fulfill({status:202,contentType:'application/json',body:JSON.stringify(generation)});
+   }
+   return respond({proposal,generation});
+  }
+  if(url.pathname==='/api/proposals/download'){
+   assert.equal(url.searchParams.get('artifactId'),aid);return route.fulfill({status:200,contentType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',body:pptx,headers:{'content-disposition':'attachment; filename="proposal.pptx"'}});
+  }
+  throw Error('Unexpected browser request '+request.url());
+ });
+ await page.goto('http://localhost:3107/proposals');
+ await page.getByLabel('Supabase access token').fill('x'.repeat(40));await page.getByRole('button',{name:'Connect account'}).click();
+ await page.getByLabel('Proposal title',{exact:true}).fill('Browser fixture proposal');await page.getByLabel('Target client',{exact:true}).fill('Synthetic Buyer');
+ await page.getByLabel('RFP document (.txt, UTF-8, max 256 KiB)').setInputFiles(path.join(__dirname,'../../n8n/tests/fixtures/rfp/representative.txt'));
+ await page.getByRole('button',{name:'Generate Proposal',exact:true}).click();
+ await page.getByText('running / content',{exact:true}).waitFor();assert.equal(creates,1);assert.equal(uploads,1);assert.equal(generates,1);
+ await page.getByText('Budget requires user input.',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Canva — not configured'}).isDisabled(),true);
+ assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'No token or private proposal in browser storage');
+ generation={...generation,state:'failed',stage:'failed',retryAllowed:true,error:'DELIVERY_STEP_FAILED'};
+ await page.getByRole('button',{name:'Refresh status'}).click();await page.getByRole('button',{name:'Retry failed or expired generation'}).click();await page.getByText('running / content',{exact:true}).waitFor();assert.equal(retries,1);
+ await page.waitForTimeout(5500);assert.equal(retries,1,'Polling never retries automatically');assert.equal(generates,1);
+ generation={...generation,state:'ready',stage:'ready',retryAllowed:false,qa:{status:'structural-only',warnings:['RENDERED_VISUAL_QA_REQUIRED']}};
+ proposal.artifacts=[{id:aid,kind:'pptx',sizeBytes:pptx.length}];
+ await page.getByRole('button',{name:'Refresh status'}).click();await page.getByText('ready / ready',{exact:true}).waitFor();
+ const downloaded=page.waitForEvent('download');await page.getByRole('button',{name:/Download PPTX/}).click();const download=await downloaded;
+ await download.saveAs('/tmp/olivesoft-phase7-browser.pptx');assert.deepEqual(fs.readFileSync('/tmp/olivesoft-phase7-browser.pptx'),pptx);
+ await page.getByRole('button',{name:'Prepare a new version'}).click();assert.match(await page.getByLabel('Proposal title',{exact:true}).inputValue(),/revision/);assert.equal(creates,1,'Preparing new version does not send a request');
+ await page.screenshot({path:'/tmp/olivesoft-phase7-desktop.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'Mobile page has no horizontal overflow');
+ await page.screenshot({path:'/tmp/olivesoft-phase7-mobile.png',fullPage:true});
+ await page.getByRole('button',{name:'Disconnect account'}).click();await page.getByRole('heading',{name:'Individual account access'}).waitFor();assert.equal(await page.getByRole('heading',{name:'Browser fixture proposal'}).count(),0,'Disconnect clears private UI');
+ assert.deepEqual(errors,[]);
+ console.log('Browser passed: unconfigured state, unauthenticated route, create/upload/generate, genuine fixture states, warnings, explicit retry, PPTX download, new-version safety, disconnect and mobile layout. UI APIs mocked.');
+ } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

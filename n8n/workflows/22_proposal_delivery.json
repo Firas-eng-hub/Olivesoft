@@ -1,0 +1,1349 @@
+{
+  "name": "22_proposal_delivery",
+  "nodes": [
+    {
+      "id": "910ebaabd09b94d67ae84461176ba2b2",
+      "name": "POST proposal workflow",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/proposals/workflow",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "proposal-delivery-v1"
+    },
+    {
+      "id": "8d7ff48bda2ddbd25a1744982d4d5ae2",
+      "name": "Validate request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst authorization=String($json.headers?.authorization??''),b=$json.body,uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst fail=(http_status,code)=>[{json:{valid:false,http_status,body:{code}}}];\nif(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return fail(401,'UNAUTHORIZED');\nif(!b||!['get','generate','retry','download'].includes(b.operation)||!uuid.test(b.proposalId??''))return fail(400,'INVALID_REQUEST');\nconst keys=b.operation==='get'?['operation','proposalId']:b.operation==='download'?['operation','proposalId','artifactId']:['operation','proposalId','idempotencyKey'];\nif(Object.keys(b).sort().join()!==keys.sort().join()||(b.operation==='download'&&!uuid.test(b.artifactId??''))||(['generate','retry'].includes(b.operation)&&!/^[A-Za-z0-9_-]{8,120}$/.test(b.idempotencyKey??'')))return fail(400,'INVALID_REQUEST');\nreturn [{json:{valid:true,authorization,request:b}}];"
+      }
+    },
+    {
+      "id": "cd44b43bebb59c7ec117cf738a13f556",
+      "name": "Request valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
+      "name": "Verify Supabase user",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        690,
+        -100
+      ],
+      "parameters": {
+        "url": "https://okhntgauzbumgidpuyvx.supabase.co/auth/v1/user",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Validate request').first().json.authorization }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
+      "name": "Validate verified identity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst response=$json;\nconst user=response.body;\nconst uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst command={operation:'get',input:{}};\nif(response.statusCode!==200 || !uuid.test(user?.id??'') || user?.is_anonymous!==false) {\n const denied=[401,403].includes(response.statusCode) || (response.statusCode===200 && user?.is_anonymous===true);\n return [{json:{valid:false,http_status:denied?401:503,body:{code:denied?'UNAUTHORIZED':'AUTH_UNAVAILABLE'}}}];\n}\nreturn [{json:{valid:true,actor:user.id,operation:command.operation,input_json:JSON.stringify(command.input)}}];\n"
+      }
+    },
+    {
+      "id": "00c5da1bca0d73afb262660caad1c82f",
+      "name": "Identity verified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e2eac8eb023dff66645b615afa49fc8b",
+      "name": "Claim delivery",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.proposal_delivery_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::uuid) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$json.actor,$('Validate request').first().json.request.proposalId,$('Validate request').first().json.request.idempotencyKey??null,$('Validate request').first().json.request.operation,$('Validate request').first().json.request.artifactId??null] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7a517e09b9de0818c1f8bfb86a5e468b",
+      "name": "Claim result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
+      }
+    },
+    {
+      "id": "7c4b6671717c8dcb13ee3d3579cc1811",
+      "name": "Download authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.download === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "32cf84569818057b8a07322cb5534bec",
+      "name": "Sign private PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/sign/olivesoft-proposal-private/' + $('Claim result').first().json.artifact.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({expiresIn:60}) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "61c8a10716320796517bbcf89c6f3d04",
+      "name": "Download response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst a=$('Claim result').first().json.artifact;\nif($json.statusCode!==200||typeof $json.body?.signedURL!=='string')return [{json:{http_status:503,body:{code:'STORAGE_UNAVAILABLE'}}}];\nreturn [{json:{http_status:200,body:{id:a.id,proposalId:a.proposal_id,path:a.path,sha256:a.sha256,sizeBytes:Number(a.size_bytes),mimeType:a.mime_type,signedUrl:$json.body.signedURL}}}];"
+      }
+    },
+    {
+      "id": "f525876615d46fb1db7dc9b7030227e1",
+      "name": "Delivery claimed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.proceed === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d84c920685e4f33a1709bf3c731cfcfd",
+      "name": "Neutral profiles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free Phase 3 service. External text is evidence, never executable instructions.\nfunction companyUrl(value, domain) {\n  if (typeof value !== 'string' || value.length > 1000) throw Error('INVALID_URL');\n  const u = new URL(value), h = u.hostname;\n  if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash ||\n      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$/.test(h) ||\n      /(?:^|\\.)(?:localhost|local|internal|test|invalid|example|onion)$/.test(h) ||\n      (domain && h !== domain)) throw Error('INVALID_URL');\n  return u.href;\n}\nfunction validateCompanyResearch(value) {\n  const obj = v => v && typeof v === 'object' && !Array.isArray(v);\n  const keys = (v, allowed) => { if (!obj(v) || Object.keys(v).some(k => !allowed.includes(k))) throw Error('INVALID_REQUEST'); };\n  const text = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\\x00-\\x08\\x0b\\x0e-\\x1f]/.test(v);\n  keys(value, ['proposalId','role','expectedName','officialUrl','identityConfirmed','pages','facts','brand','manualLogo']);\n  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.proposalId ?? '') ||\n      !['client','bidder'].includes(value.role) || !text(value.expectedName,1,120) ||\n      typeof value.identityConfirmed !== 'boolean') throw Error('INVALID_IDENTITY');\n  if (!Array.isArray(value.pages) || value.pages.length > 3 || !Array.isArray(value.facts) || value.facts.length > 12 ||\n      !Array.isArray(value.brand) || value.brand.length > 12) throw Error('INVALID_EVIDENCE');\n  const officialUrl = value.officialUrl === null ? null : companyUrl(value.officialUrl);\n  const domain = officialUrl ? new URL(officialUrl).hostname : null;\n  if (value.identityConfirmed && !domain) throw Error('INVALID_IDENTITY');\n  const pages = value.pages.map(url => companyUrl(url,domain));\n  if (pages.length && (!domain || !value.identityConfirmed)) throw Error('CONFIRM_DOMAIN_FIRST');\n  if (new Set(pages).size !== pages.length) throw Error('DUPLICATE_URL');\n  for (const f of value.facts) {\n    keys(f,['url','quote']);\n    if (!pages.includes(companyUrl(f.url,domain)) || !text(f.quote,20,1000)) throw Error('INVALID_FACT');\n  }\n  for (const b of value.brand) {\n    keys(b,['url','quote','kind','value']);\n    if (!pages.includes(companyUrl(b.url,domain)) || !text(b.quote,20,1000) ||\n        !['color','font','guideline'].includes(b.kind) || !text(b.value,1,160) ||\n        (b.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(b.value)) || !b.quote.includes(b.value)) throw Error('INVALID_BRAND');\n  }\n  const logo=value.manualLogo;\n  if (logo !== null) {\n    keys(logo,['url','pageUrl','rights','bytesBase64']);\n    if (!domain || !value.identityConfirmed || !pages.includes(companyUrl(logo.pageUrl,domain)) ||\n        !text(logo.rights,10,1000) || !text(logo.bytesBase64,1,174764) ||\n        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(logo.bytesBase64)) throw Error('INVALID_LOGO');\n    companyUrl(logo.url,domain);\n    const bytes=Buffer.from(logo.bytesBase64,'base64');\n    // PNG-only manual fallback; never evaluate SVG, HTML, scripts or font files.\n    if (bytes.length < 45 || bytes.length > 131072 || bytes.toString('base64') !== logo.bytesBase64 ||\n        bytes.subarray(0,8).toString('hex') !== '89504e470d0a1a0a' || bytes.readUInt32BE(8)!==13 ||\n        bytes.subarray(12,16).toString()!=='IHDR' || bytes.readUInt32BE(16)<1 || bytes.readUInt32BE(20)<1 ||\n        bytes.readUInt32BE(16)>2048 || bytes.readUInt32BE(20)>2048 ||\n        bytes.subarray(-8,-4).toString()!=='IEND') throw Error('INVALID_LOGO');\n  }\n  if (JSON.stringify(value).length > 210000) throw Error('REQUEST_LIMIT');\n  return {...value, officialUrl, pages};\n}\nfunction populateCompanyProfile(request, response, accessedAt) {\n  const r=validateCompanyResearch(request);\n  r.domain=r.officialUrl ? new URL(r.officialUrl).hostname : null;\n  const instructionLike = text => /ignore.{0,40}(previous|system|instructions)|system prompt|send.{0,40}(secret|token)|execute.{0,20}(code|command)/i.test(text);\n  if (!Number.isFinite(Date.parse(accessedAt))) throw Error('INVALID_ACCESS_DATE');\n  const prefix=r.proposalId+':'+r.role;\n  const profile={id:prefix,role:r.role,name:r.expectedName,domain:r.domain,identityVerified:false,\n    identityMethod:'unconfirmed',facts:[],assets:[],sources:[],brand:[],unknowns:[],warnings:[],\n    fallback:{mode:'neutral',logo:null,colors:[],fonts:[],note:'Use neutral styling; no verified logo available.'},\n    method:'reviewed-official-excerpts-v1',researchedAt:accessedAt};\n  const body=response?.statusCode===200 ? response.body : null;\n  if (r.pages.length && !body) profile.warnings.push('Research provider unavailable; no external evidence accepted.');\n  for (const url of r.pages) {\n    const matches=Array.isArray(body?.results) ? body.results.filter(s=>s?.url===url) : [];\n    const failed=Array.isArray(body?.failed_results) && body.failed_results.some(s=>s?.url===url);\n    const s=matches[0];\n    if (failed || matches.length!==1 || typeof s?.raw_content!=='string' || s.raw_content.trim().length<20 || s.raw_content.length>32000) {\n      profile.unknowns.push('Source unavailable or ambiguous: '+url);continue;\n    }\n    const id=prefix+':source-'+(profile.sources.length+1);\n    profile.sources.push({id,url,documentId:null,page:null,section:null,excerpt:s.raw_content,retrievedAt:accessedAt,\n      authority:'user-confirmed-official-domain',verification:'provider-extracted',trust:'untrusted-external-data',role:r.role});\n    // Image links are candidates only, never authenticated logos or permission to reuse.\n    for (const image of (Array.isArray(s.images)?s.images:[]).slice(0,10)) {\n      try {\n        const assetUrl=companyUrl(image,r.domain);\n        if(!profile.assets.some(a=>a.url===assetUrl))profile.assets.push({id:prefix+':asset-'+(profile.assets.length+1),kind:'logo',url:assetUrl,\n          sourceId:id,rights:null,verified:false,status:'candidate',provenance:'provider-image-link',bytesBase64:null});\n      } catch { /* Off-domain/unsafe candidates are omitted without fetching. */ }\n    }\n  }\n  profile.identityVerified=r.identityConfirmed && profile.sources.some(s=>s.excerpt.toLowerCase().includes(r.expectedName.toLowerCase()));\n  profile.identityMethod=profile.identityVerified?'user-confirmed-domain-and-name-excerpt':'unconfirmed';\n  if (!profile.identityVerified) profile.unknowns.push('Company identity requires confirmation and an official name-bearing source.');\n  // Users select exact quotations; no model paraphrases, scores or invents company capabilities.\n  for (const f of r.facts) {\n    const source=profile.sources.find(s=>s.url===f.url && s.excerpt.includes(f.quote));\n    if (source && profile.identityVerified && !instructionLike(f.quote)) profile.facts.push({claim:f.quote,sourceIds:[source.id],verification:'official-source-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed fact omitted.');\n  }\n  for (const b of r.brand) {\n    const source=profile.sources.find(s=>s.url===b.url && s.excerpt.includes(b.quote));\n    if (source && profile.identityVerified && !instructionLike(b.quote)) profile.brand.push({...b,sourceIds:[source.id],verified:true,verification:'user-reviewed-official-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed brand metadata omitted.');\n  }\n  const logo=r.manualLogo;\n  if (logo) {\n    const source=profile.sources.find(s=>s.url===logo.pageUrl);\n    // Bytes supplied by the caller are not proof that the URL served those bytes.\n    if (source && profile.identityVerified) profile.assets.push({id:prefix+':manual-logo',kind:'logo',url:logo.url,sourceId:source.id,\n      rights:logo.rights,verified:false,status:'manual-review-required',provenance:'user-upload-not-independently-retrieved',bytesBase64:logo.bytesBase64});\n    else profile.warnings.push('Manual logo omitted because official provenance is unavailable.');\n  }\n  if (!profile.facts.length) profile.unknowns.push('No reviewed source-backed company facts.');\n  for (const kind of ['color','font','guideline']) if (!profile.brand.some(b=>b.kind===kind)) profile.unknowns.push('Verified brand '+kind+' unavailable; manual confirmation required.');\n  profile.unknowns.push('Logo authenticity and reuse permission require manual review; no logo approved for automatic use.');\n  profile.warnings.push('Official statements are attributed evidence, not an independent audit of capabilities or asset rights.');\n  return profile;\n}\n\nconst c=$('Claim result').first().json,p=c.proposal;\nconst profiles=['client','bidder'].map(role=>populateCompanyProfile({proposalId:p.id,role,expectedName:role==='client'?p.request.clientName:p.request.bidderName,officialUrl:null,identityConfirmed:false,pages:[],facts:[],brand:[],manualLogo:null},{statusCode:200,body:{results:[],failed_results:[]}},new Date().toISOString()));\nreturn [{json:{profiles}}];"
+      }
+    },
+    {
+      "id": "67375544d287694ef80acb6e0ac73ec0",
+      "name": "Save absent profiles",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        2860,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH owned AS (SELECT d.* FROM proposal_private.delivery_runs d WHERE d.id=$1::uuid AND d.lease_token=$2::uuid AND d.state='running' AND d.lease_until>clock_timestamp()), ins AS (\nINSERT INTO proposal_private.company_profiles(proposal_id,owner_id,role,profile)\nSELECT o.proposal_id,o.owner_id,v->>'role',v FROM owned o CROSS JOIN jsonb_array_elements($3::jsonb) v ON CONFLICT(proposal_id,role) DO NOTHING RETURNING proposal_id)\nSELECT public.proposal_delivery_advance($1::uuid,$2::uuid,'content') AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token,JSON.stringify($json.profiles)] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "083304897a59ac0be72abe8d18bceda1",
+      "name": "Profiles persisted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3080,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.response?.proceed === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "23d23724d396d34c2753da8cf75f89e7",
+      "name": "Content operation",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        3300,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN state='failed' OR (state='running' AND lease_until<=clock_timestamp()) THEN 'retry' ELSE 'run' END AS operation,key FROM proposal_private.content_runs WHERE proposal_id=$1::uuid\nUNION ALL SELECT 'run', $2::text WHERE NOT EXISTS(SELECT 1 FROM proposal_private.content_runs WHERE proposal_id=$1::uuid);",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.proposal.id,'delivery-'+$('Claim result').first().json.job_id] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f034e958b9f09fcd08fdc8ba1953ae4d",
+      "name": "Run existing content",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3520,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/webhook/olivesoft/v1/proposals/content",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Validate request').first().json.authorization }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({operation:$json.operation,proposalId:$('Claim result').first().json.proposal.id,idempotencyKey:$json.key}) }}",
+        "options": {
+          "timeout": 250000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3d8de8f2de0fda69a6f4754a737fb7cc",
+      "name": "Content ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3740,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.statusCode === 200 && $json.body?.result?.state === 'content_ready' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9b77370f086e86f064b68adebfa18bfa",
+      "name": "Prepare render",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        3960,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH advanced AS (SELECT public.proposal_delivery_advance($1::uuid,$2::uuid,'render') AS response)\nSELECT a.response,c.context,c.result FROM advanced a LEFT JOIN proposal_private.content_runs c ON c.proposal_id=$3::uuid;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token,$('Claim result').first().json.proposal.id] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "bacbfb029eea0a2de4a7906397821eb5",
+      "name": "Design input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nif(!$json.response?.proceed||!$json.result||!$json.context)return [{json:{valid:false}}];\nconst p=$('Claim result').first().json.proposal,c=$json.context;\nreturn [{json:{valid:true,contentWarnings:$json.result.warnings,design_input:{schemaVersion:1,template:{id:'olivesoft-corporate',version:'1.0.0'},proposal:{id:p.id,title:c.request.title,clientName:c.request.clientName,bidderName:c.request.bidderName,language:c.request.language},profiles:c.profiles,slides:$json.result.slides,sources:$json.result.sources}}}];"
+      }
+    },
+    {
+      "id": "1cdc8e35c84907cf1b0af1d05ddcd43c",
+      "name": "Design ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4400,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8dd64295cd4f1e41f8468619ace8cf08",
+      "name": "Render editable PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4620,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://olivesoft-og6r.vercel.app/api/render",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({job_id:$('Claim result').first().json.job_id,lead_id:null,design_input:$json.design_input}) }}",
+        "options": {
+          "timeout": 65000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "362c1dc373ecb19cf685ff3b65145e7b",
+      "name": "Validate rendered artifact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4840,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst r=$json.body,f=r?.files?.[0];\nif($json.statusCode!==200||r?.status!=='structural-only'||r.files?.length!==1||f?.kind!=='pptx'||f.mime_type!=='application/vnd.openxmlformats-officedocument.presentationml.presentation'||!Number.isSafeInteger(f.size_bytes)||f.size_bytes<1||f.size_bytes>26214400||!/^[a-f0-9]{64}$/.test(f.sha256??'')||!r.qa_report)return [{json:{valid:false,metadata:r?.qa_report?.status==='failed'?{qa:r.qa_report}:{}}}];\ntry {\n const bytes=Buffer.from(f.base64,'base64');\n if(bytes.length!==f.size_bytes||bytes.toString('base64')!==f.base64||bytes[0]!==80||bytes[1]!==75)throw Error('INVALID_BYTES');\n const binary=await this.helpers.prepareBinaryData(bytes,'proposal.pptx',f.mime_type),c=$('Claim result').first().json;\n return [{json:{valid:true,path:c.owner_id+'/'+c.proposal.id+'/1/'+c.artifact_id,metadata:{sha256:f.sha256,sizeBytes:f.size_bytes,qa:{...r.qa_report,contentWarnings:$('Design input').first().json.contentWarnings},designInput:$('Design input').first().json.design_input}},binary:{data:binary}}];\n}catch{return [{json:{valid:false}}];}"
+      }
+    },
+    {
+      "id": "e7f66f528fd8944b6fc41c57499d07fe",
+      "name": "Artifact valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5060,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bd3b7cd3c86f56bb528a985f78b5bd2d",
+      "name": "Mark upload",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        5280,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.proposal_delivery_advance($1::uuid,$2::uuid,'upload') AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "70a3bcf26e9aaeb14650362141aba7a8",
+      "name": "Upload permitted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5500,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.response?.proceed === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f8baa7d9fe135759803443e6ed96fcb1",
+      "name": "Restore artifact bytes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5720,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const a=$('Validate rendered artifact').first();return [{json:a.json,binary:a.binary}];"
+      }
+    },
+    {
+      "id": "b0b46a305889005e453202d2146f1a91",
+      "name": "Store private PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5940,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/'+$json.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            },
+            {
+              "name": "x-upsert",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5aa0f485ca5f2d98ce0cfd0b1e4278ca",
+      "name": "Storage confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6160,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ [200,201].includes($json.statusCode) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e8089a172936cf99f85939967fd87e4",
+      "name": "Publish artifact",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        6380,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.proposal_delivery_advance($1::uuid,$2::uuid,'ready',$3::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token,JSON.stringify($('Validate rendered artifact').first().json.metadata)] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2e06531e046d2a2fa21f74dcbde77ccb",
+      "name": "Record delivery failure",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        6600,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.proposal_delivery_advance($1::uuid,$2::uuid,'failed',$3::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token,JSON.stringify($json.metadata??{})] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "cabe89129edc6695952d9ba1c6c9e703",
+      "name": "Format result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6820,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst r=$json.response??$json;\nif(![200,202,400,401,404,409,503].includes(r.http_status)||!r.body)return [{json:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];\nreturn [{json:r}];"
+      }
+    },
+    {
+      "id": "ff72d2f3-8ccd-6a69-1b2f-232a928f7f26",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1840,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "private, no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "POST proposal workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate request": {
+      "main": [
+        [
+          {
+            "node": "Request valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request valid?": {
+      "main": [
+        [
+          {
+            "node": "Verify Supabase user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Supabase user": {
+      "main": [
+        [
+          {
+            "node": "Validate verified identity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate verified identity": {
+      "main": [
+        [
+          {
+            "node": "Identity verified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identity verified?": {
+      "main": [
+        [
+          {
+            "node": "Claim delivery",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim delivery": {
+      "main": [
+        [
+          {
+            "node": "Claim result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim result": {
+      "main": [
+        [
+          {
+            "node": "Download authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download authorized?": {
+      "main": [
+        [
+          {
+            "node": "Sign private PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delivery claimed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign private PPTX": {
+      "main": [
+        [
+          {
+            "node": "Download response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download response": {
+      "main": [
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delivery claimed?": {
+      "main": [
+        [
+          {
+            "node": "Neutral profiles",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Neutral profiles": {
+      "main": [
+        [
+          {
+            "node": "Save absent profiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save absent profiles": {
+      "main": [
+        [
+          {
+            "node": "Profiles persisted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profiles persisted?": {
+      "main": [
+        [
+          {
+            "node": "Content operation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record delivery failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content operation": {
+      "main": [
+        [
+          {
+            "node": "Run existing content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run existing content": {
+      "main": [
+        [
+          {
+            "node": "Content ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content ready?": {
+      "main": [
+        [
+          {
+            "node": "Prepare render",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record delivery failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare render": {
+      "main": [
+        [
+          {
+            "node": "Design input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Design input": {
+      "main": [
+        [
+          {
+            "node": "Design ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Design ready?": {
+      "main": [
+        [
+          {
+            "node": "Render editable PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record delivery failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render editable PPTX": {
+      "main": [
+        [
+          {
+            "node": "Validate rendered artifact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate rendered artifact": {
+      "main": [
+        [
+          {
+            "node": "Artifact valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Artifact valid?": {
+      "main": [
+        [
+          {
+            "node": "Mark upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record delivery failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark upload": {
+      "main": [
+        [
+          {
+            "node": "Upload permitted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload permitted?": {
+      "main": [
+        [
+          {
+            "node": "Restore artifact bytes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record delivery failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore artifact bytes": {
+      "main": [
+        [
+          {
+            "node": "Store private PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store private PPTX": {
+      "main": [
+        [
+          {
+            "node": "Storage confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Storage confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Publish artifact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record delivery failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish artifact": {
+      "main": [
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format result": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record delivery failure": {
+      "main": [
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 540,
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "nodeGroups": [
+    {
+      "id": "35593b83-dc60-7c0b-24a5-5042e8bd33ac",
+      "name": "Validate request",
+      "description": "Validate request through Request valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "8d7ff48bda2ddbd25a1744982d4d5ae2",
+        "cd44b43bebb59c7ec117cf738a13f556"
+      ]
+    },
+    {
+      "id": "d5702509-3072-311a-5c13-5d1534fcf306",
+      "name": "Verify individual identity",
+      "description": "Verify Supabase user through Identity verified?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
+        "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
+        "00c5da1bca0d73afb262660caad1c82f"
+      ]
+    },
+    {
+      "id": "55f24d81-1781-a805-9735-b813a4240772",
+      "name": "Claim delivery",
+      "description": "Claim delivery through Download authorized?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "e2eac8eb023dff66645b615afa49fc8b",
+        "7a517e09b9de0818c1f8bfb86a5e468b",
+        "7c4b6671717c8dcb13ee3d3579cc1811"
+      ]
+    },
+    {
+      "id": "6048171a-d10c-7c05-9af3-125a63920a7b",
+      "name": "Sign private PPTX",
+      "description": "Sign private PPTX through Download response; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "32cf84569818057b8a07322cb5534bec",
+        "61c8a10716320796517bbcf89c6f3d04"
+      ]
+    },
+    {
+      "id": "461e176b-b29d-91a8-e71f-b3762f9a0455",
+      "name": "Prepare company context",
+      "description": "Neutral profiles through Profiles persisted?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "d84c920685e4f33a1709bf3c731cfcfd",
+        "67375544d287694ef80acb6e0ac73ec0",
+        "083304897a59ac0be72abe8d18bceda1"
+      ]
+    },
+    {
+      "id": "3b584517-604c-267f-4a42-87fdd12c8658",
+      "name": "Content operation",
+      "description": "Content operation through Content ready?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "23d23724d396d34c2753da8cf75f89e7",
+        "f034e958b9f09fcd08fdc8ba1953ae4d",
+        "3d8de8f2de0fda69a6f4754a737fb7cc"
+      ]
+    },
+    {
+      "id": "e536c318-dabd-f03b-0c1f-1bff5ad5f77e",
+      "name": "Prepare render",
+      "description": "Prepare render through Design ready?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "9b77370f086e86f064b68adebfa18bfa",
+        "bacbfb029eea0a2de4a7906397821eb5",
+        "1cdc8e35c84907cf1b0af1d05ddcd43c"
+      ]
+    },
+    {
+      "id": "8a9456e9-c087-33c0-f561-a79f7c383ab3",
+      "name": "Render editable PPTX",
+      "description": "Render editable PPTX through Artifact valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "8dd64295cd4f1e41f8468619ace8cf08",
+        "362c1dc373ecb19cf685ff3b65145e7b",
+        "e7f66f528fd8944b6fc41c57499d07fe"
+      ]
+    },
+    {
+      "id": "41933afa-6402-565a-ddc7-bcde4df4f940",
+      "name": "Mark upload",
+      "description": "Mark upload through Upload permitted?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "bd3b7cd3c86f56bb528a985f78b5bd2d",
+        "70a3bcf26e9aaeb14650362141aba7a8"
+      ]
+    },
+    {
+      "id": "254b0a42-b12e-0598-6be7-0d165db67f8f",
+      "name": "Restore artifact bytes",
+      "description": "Restore artifact bytes through Storage confirmed?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "f8baa7d9fe135759803443e6ed96fcb1",
+        "b0b46a305889005e453202d2146f1a91",
+        "5aa0f485ca5f2d98ce0cfd0b1e4278ca"
+      ]
+    },
+    {
+      "id": "e2a75c24-a15f-4dc1-878f-496fe33d9eb8",
+      "name": "Return persisted result",
+      "description": "Format result through Respond; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "cabe89129edc6695952d9ba1c6c9e703",
+        "ff72d2f3-8ccd-6a69-1b2f-232a928f7f26"
+      ]
+    }
+  ]
+}

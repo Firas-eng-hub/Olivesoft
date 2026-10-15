@@ -1,0 +1,60 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const c = require('../contracts/canva');
+const config = { enabled: true, authorized: true, scopes: ['design:content:write', 'design:meta:read'] };
+const artifact = { kind: 'pptx', verified: true, sizeBytes: 100, mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
+const success = ids => ({ job: { id: 'job-1', status: 'success', result: { designs: ids.map(id => ({ id })) } } });
+
+test('unconfigured and incomplete OAuth states fail closed, independent of development MCP', () => {
+  assert.deepEqual(c.canvaAvailability(), { state: 'unconfigured', canImport: false });
+  assert.equal(c.canvaAvailability({ enabled: true }).state, 'authorization_required');
+  assert.equal(c.canvaAvailability({ enabled: true, authorized: true }).state, 'missing_scopes');
+  assert.equal(c.canvaAvailability(config).state, 'available');
+  assert.throws(() => c.canvaRequest('import', {}, {}), /NOT_AUTHORIZED/);
+});
+test('private binary request uses documented metadata, no public URL or secret', () => {
+  const r = c.canvaRequest('import', { title: 'Équipe', trustedArtifact: artifact }, config);
+  assert.equal(r.url, 'https://api.canva.com/rest/v1/imports');
+  assert.equal(r.method, 'POST'); assert.equal(r.retryOnFail, false);
+  assert.equal(Buffer.from(JSON.parse(r.headers['Import-Metadata']).title_base64, 'base64').toString(), 'Équipe');
+  assert.equal(r.headers.Authorization, undefined);
+  for (const a of [{ ...artifact, verified: false }, { ...artifact, kind: 'pdf' }, { ...artifact, sizeBytes: 0 }, { ...artifact, sizeBytes: 26214401 }]) {
+    assert.throws(() => c.canvaRequest('import', { title: 'Test', trustedArtifact: a }, config), /INVALID_IMPORT/);
+  }
+  assert.throws(() => c.canvaRequest('status', { jobId: '../evil' }, config), /INVALID_REQUEST/);
+  assert.throws(() => c.canvaRequest('import', { title: 'x'.repeat(51), trustedArtifact: artifact }, config), /INVALID_IMPORT/);
+});
+test('async import, provider failure, split outputs and mismatched job handling', () => {
+  assert.equal(c.canvaImportResult({ job: { id: 'job-1', status: 'in_progress' } }, 'job-1').state, 'importing');
+  assert.equal(c.canvaImportResult({ job: { id: 'job-1', status: 'failed', error: { message: 'sensitive provider detail' } } }).code, 'CANVA_IMPORT_FAILED');
+  const result = c.canvaImportResult(success(['design-1', 'design-2']), 'job-1');
+  assert.equal(result.state, 'verifying'); assert.deepEqual(result.designIds, ['design-1', 'design-2']);
+  assert.equal(result.editUrl, undefined);
+  assert.throws(() => c.canvaImportResult(success(['design-1']), 'other'), /INVALID_JOB/);
+  for (const ids of [[], ['same', 'same'], ['../bad']]) assert.throws(() => c.canvaImportResult(success(ids)), /INVALID_RESULT/);
+  assert.throws(() => c.canvaImportResult({ job: { id: 'job-1', status: 'unknown' } }), /INVALID_RESULT/);
+});
+test('editable URL requires matching authenticated design read, rejects unsafe URLs', () => {
+  const read = url => ({ design: { id: 'design-1', urls: { edit_url: url } } });
+  const url = 'https://www.canva.com/api/design/design-1/edit?return=test';
+  const result = c.canvaVerifiedDesign(read(url), 'design-1', '2026-10-15T00:00:00Z');
+  assert.equal(result.editUrl, url); assert.equal(result.warnings.length, 2);
+  assert.throws(() => c.canvaVerifiedDesign(read(url), 'other'), /MISMATCH/);
+  for (const bad of ['https://www.canva.com.evil.test/design/id/edit', 'javascript:alert(1)', 'http://www.canva.com/design/id/edit', 'https://user@www.canva.com/design/id/edit', 'https://www.canva.com/login', 'https://www.canva.com/design/id/edit#x']) {
+    assert.throws(() => c.canvaVerifiedDesign(read(bad), 'design-1'), /INVALID_EDIT_URL/);
+  }
+});
+test('bounded GET retries and uncertain POST never create duplicate imports', () => {
+  for (const status of [0, 500, 503]) assert.deepEqual(c.canvaRetryDecision({ operation: 'import', status, attempt: 1 }), { state: 'outcome_unknown', retry: false });
+  for (const status of [401, 403]) assert.equal(c.canvaRetryDecision({ operation: 'status', status, attempt: 1 }).state, 'authorization_required');
+  assert.equal(c.canvaRetryDecision({ operation: 'status', status: 429, attempt: 1, retryAfterSeconds: 999 }).delaySeconds, 60);
+  assert.equal(c.canvaRetryDecision({ operation: 'status', status: 200, attempt: 6 }).state, 'paused');
+  assert.equal(c.canvaRetryDecision({ operation: 'design', status: 404, attempt: 1 }).retry, false);
+});
+test('adapter can run as import-free n8n Code source with only standard globals', () => {
+  const context = vm.createContext({ Buffer, URL });
+  vm.runInContext(fs.readFileSync(require.resolve('../contracts/canva'), 'utf8'), context);
+  assert.equal(vm.runInContext('canvaAvailability().state', context), 'unconfigured');
+});

@@ -1,0 +1,350 @@
+{
+  "status": "Published; active versions match inspected drafts; authenticated business execution not claimed",
+  "workflows": [
+    {
+      "name": "16_proposal_foundation",
+      "id": "SKQnENKBtWWmjPRb",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/SKQnENKBtWWmjPRb",
+      "active": true,
+      "versionId": "8a7e9452-770f-4a11-a4db-1d311e7a66b0",
+      "activeVersionId": "8a7e9452-770f-4a11-a4db-1d311e7a66b0",
+      "changed": false,
+      "changes": [],
+      "credentialsBound": [
+        {
+          "node": "POST proposals",
+          "bindings": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Proposal repository transaction",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "checkedAt": "2026-10-15T19:25:34.073615+00:00"
+    },
+    {
+      "name": "17_rfp_ingestion",
+      "id": "ZTWLq7L4KEivVa0B",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/ZTWLq7L4KEivVa0B",
+      "active": true,
+      "versionId": "c2cbc9b7-e2c2-4950-888c-d135d1948507",
+      "activeVersionId": "c2cbc9b7-e2c2-4950-888c-d135d1948507",
+      "changed": false,
+      "changes": [],
+      "credentialsBound": [
+        {
+          "node": "POST RFP",
+          "bindings": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Reserve source",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Store private source",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Storage"
+          }
+        },
+        {
+          "node": "Finalize ingestion",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "checkedAt": "2026-10-15T19:25:34.074289+00:00"
+    },
+    {
+      "name": "18_company_research",
+      "id": "jxvVMDP708OVUP2R",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/jxvVMDP708OVUP2R",
+      "active": true,
+      "versionId": "659bb235-4627-4a10-860d-3b0b9199ac38",
+      "activeVersionId": "659bb235-4627-4a10-860d-3b0b9199ac38",
+      "changed": false,
+      "changes": [],
+      "credentialsBound": [
+        {
+          "node": "POST company research",
+          "bindings": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Load company context",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Extract official sources",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Tavily"
+          }
+        },
+        {
+          "node": "Persist company profile",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "checkedAt": "2026-10-15T19:25:34.075557+00:00"
+    },
+    {
+      "name": "19_proposal_content",
+      "id": "Yg1Afj2FQsICaJ01",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/Yg1Afj2FQsICaJ01",
+      "active": true,
+      "versionId": "5a6d797c-5e41-4bee-8ab8-8c4031b2ac85",
+      "activeVersionId": "5a6d797c-5e41-4bee-8ab8-8c4031b2ac85",
+      "changed": false,
+      "changes": [],
+      "credentialsBound": [
+        {
+          "node": "POST proposal content",
+          "bindings": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Claim content run",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Proposal strategist model",
+          "bindings": {
+            "openAiApi": "z ai"
+          }
+        },
+        {
+          "node": "Save strategy",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Proposal writer model",
+          "bindings": {
+            "openAiApi": "z ai"
+          }
+        },
+        {
+          "node": "Save writing",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Publish checked content",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Record content failure",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "checkedAt": "2026-10-15T19:25:34.075982+00:00"
+    },
+    {
+      "name": "20_presentation_design",
+      "id": "fxxuvstKbaz2TFAY",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/fxxuvstKbaz2TFAY",
+      "active": true,
+      "versionId": "82a2da11-b1e8-4385-a9ae-14cd7279a56a",
+      "activeVersionId": "82a2da11-b1e8-4385-a9ae-14cd7279a56a",
+      "changed": false,
+      "changes": [],
+      "credentialsBound": [],
+      "checkedAt": "2026-10-15T19:25:34.082655+00:00"
+    },
+    {
+      "name": "21_presentation_render",
+      "id": "NhidllmAI7QRu5fZ",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/NhidllmAI7QRu5fZ",
+      "active": true,
+      "versionId": "76693146-98d3-4601-a894-c0ec1e4bfb6b",
+      "activeVersionId": "76693146-98d3-4601-a894-c0ec1e4bfb6b",
+      "changed": false,
+      "changes": [],
+      "credentialsBound": [
+        {
+          "node": "Render editable PPTX",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Proposal Renderer"
+          }
+        }
+      ],
+      "checkedAt": "2026-10-15T19:25:34.089894+00:00"
+    },
+    {
+      "name": "22_proposal_delivery",
+      "id": "THlIjhYIJAdwVSZ8",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/THlIjhYIJAdwVSZ8",
+      "active": true,
+      "versionId": "69a9b01c-81db-49e5-b9e7-4bb43bc15136",
+      "activeVersionId": "69a9b01c-81db-49e5-b9e7-4bb43bc15136",
+      "changed": false,
+      "changes": [],
+      "credentialsBound": [
+        {
+          "node": "POST proposal workflow",
+          "bindings": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Claim delivery",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Sign private PPTX",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Storage"
+          }
+        },
+        {
+          "node": "Save absent profiles",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Content operation",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Run existing content",
+          "bindings": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Prepare render",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Render editable PPTX",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Proposal Renderer"
+          }
+        },
+        {
+          "node": "Mark upload",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Store private PPTX",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Storage"
+          }
+        },
+        {
+          "node": "Publish artifact",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Record delivery failure",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "checkedAt": "2026-10-15T19:25:34.091780+00:00"
+    },
+    {
+      "name": "23_proposal_review",
+      "id": "Z9o3eoHvDVpvFq1t",
+      "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/Z9o3eoHvDVpvFq1t",
+      "active": true,
+      "versionId": "d569f9d0-d85f-4b4d-99fe-ba8603f899df",
+      "activeVersionId": "d569f9d0-d85f-4b4d-99fe-ba8603f899df",
+      "changed": true,
+      "changes": [
+        "new"
+      ],
+      "credentialsBound": [
+        {
+          "node": "POST proposal review",
+          "bindings": {
+            "httpHeaderAuth": "OLIVESOFT_N8N_UPLOAD_API_KEY"
+          }
+        },
+        {
+          "node": "Verify Supabase user",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Auth"
+          }
+        },
+        {
+          "node": "Load current content",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        },
+        {
+          "node": "Persist review or revision",
+          "bindings": {
+            "postgres": "Postgres account"
+          }
+        }
+      ],
+      "checkedAt": "2026-10-15T19:25:37.026925+00:00"
+    }
+  ]
+}

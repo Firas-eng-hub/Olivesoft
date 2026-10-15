@@ -81,7 +81,7 @@ BEGIN
   IF item->>'bytesBase64' IS NOT NULL THEN
    IF item->>'status' IS DISTINCT FROM 'manual-review-required' OR item->>'rights' IS NULL OR
      octet_length(decode(item->>'bytesBase64','base64')) NOT BETWEEN 45 AND 131072 THEN RAISE invalid_parameter_value; END IF;
-   p_profile:=jsonb_set(p_profile,ARRAY['assets',i::text,'contentSha256'],to_jsonb(encode(public.digest(decode(item->>'bytesBase64','base64'),'sha256'),'hex')));
+   p_profile:=jsonb_set(p_profile,ARRAY['assets',i::text,'contentSha256'],to_jsonb(encode(pg_catalog.sha256(decode(item->>'bytesBase64','base64')),'hex')));
   END IF;
   i:=i+1;
  END LOOP;

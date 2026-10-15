@@ -1,0 +1,154 @@
+// Deterministic formatting boundary: all content and design decisions arrive from n8n.
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {posix} from 'node:path';
+import fontkit from '@pdf-lib/fontkit';
+import JSZip from 'jszip';
+const require=createRequire(import.meta.url);
+const PptxGenJS=require('pptxgenjs');
+const {resolvePresentationDesign,designContrast,template:pinnedTemplate}=require('./design-runtime.cjs');
+const regular=fontkit.create(readFileSync(new URL('./fonts/DejaVuSans.ttf',import.meta.url)));
+const bold=fontkit.create(readFileSync(new URL('./fonts/DejaVuSans-Bold.ttf',import.meta.url)));
+const hash=b=>createHash('sha256').update(b).digest('hex');
+const hex=c=>c.replace('#','');
+function wrap(text,font,size,width) {
+ const measure=s=>font.layout(s).glyphs.reduce((n,g)=>n+g.advanceWidth,0)/font.unitsPerEm*size/72;
+ const lines=[];
+ for(const paragraph of text.split('\n')) {
+  let line='';
+  for(const word of paragraph.split(/\s+/)) {
+   if(measure(word)>width)throw Error('UNBREAKABLE_TEXT_OVERFLOW');
+   if(line && measure(line+' '+word)>width){lines.push(line);line=word;}else line+=(line?' ':'')+word;
+  }
+  lines.push(line);
+ }
+ return lines;
+}
+export function prepareDesign(input) {
+ if(input?.template?.id!==pinnedTemplate.id || input?.template?.version!==pinnedTemplate.version)throw Error('TEMPLATE_VERSION_NOT_FOUND');
+ const template=pinnedTemplate;
+ const spec=resolvePresentationDesign(template,input);
+ const diagnostics=[],repairs=[];
+ const add=(s,e,severity,code,fix)=>diagnostics.push({slideId:s.id,elementId:e?.id??null,severity,code,recommendedFix:fix});
+ const fit=(s,e,text,frame,size,padding=0)=>{
+  const font=e.weight===700?bold:regular;
+  for(const character of text)if(!font.hasGlyphForCodePoint(character.codePointAt(0)))add(s,e,'failure','MISSING_GLYPH','Use a supported font; do not drop text.');
+  let lines;
+  try {lines=wrap(text,font,size,frame.w-2*padding);}catch {add(s,e,'failure','TEXT_OVERFLOW','Split or simplify content upstream.');return text;}
+  const required=lines.length*size/72*spec.tokens.type.lineHeight;
+  if(e.kind==='text' && required>frame.h+.001) {
+   let top=spec.tokens.spacing.margin,bottom=spec.format.height-spec.tokens.spacing.margin;
+   for(const other of [...s.elements.filter(x=>x.kind==='text' && x!==e),...s.logos]) {
+    const r=other.frame;
+    if(r && r.x<frame.x+frame.w && r.x+r.w>frame.x) {
+     if(r.y+r.h<=frame.y+.001)top=Math.max(top,r.y+r.h+.015);
+     else if(r.y>=frame.y+frame.h-.001)bottom=Math.min(bottom,r.y-.015);
+    }
+   }
+   const parent=s.elements.find(c=>c.kind==='shape' && c.frame.x<=frame.x && c.frame.y<=frame.y && c.frame.x+c.frame.w>=frame.x+frame.w-.001 && c.frame.y+c.frame.h>=frame.y+frame.h-.001);
+   if(parent){top=Math.max(top,parent.frame.y+spec.tokens.spacing.padding);bottom=Math.min(bottom,parent.frame.y+parent.frame.h-spec.tokens.spacing.padding);}
+   if(bottom-top>=required+.01) {
+    frame.y=Math.max(top,Math.min(frame.y,bottom-required-.01));frame.h=required+.01;
+    repairs.push({slideId:s.id,elementId:e.id,attempt:2,action:'Expand vertically into free space; preserve text, font size and slide bounds.'});
+   }
+  }
+  if(required>frame.h-2*padding+.001) add(s,e,'failure','TEXT_OVERFLOW','Split the slide or enlarge its approved layout frame.');
+  if(lines.length>1 && !text.includes('\n'))repairs.push({slideId:s.id,elementId:e.id,attempt:1,action:'Insert measured line breaks; preserve words, size and frame.'});
+  return lines.join('\n');
+ };
+ for(const s of spec.slides) {
+  for(const warning of s.warnings)add(s,null,'warning',warning,'Review before external use.');
+  for(const e of s.elements) {
+   if(e.fontFace) {
+    if(e.fontFace!=='DejaVu Sans')repairs.push({slideId:s.id,elementId:e.id,attempt:1,action:`Use configured fallback DejaVu Sans instead of ${e.fontFace}.`});
+    e.fontFace='DejaVu Sans';
+   }
+   if(e.kind==='text') {
+    const card=s.elements.find(c=>c.kind==='shape' && c.frame.x<=e.frame.x && c.frame.y<=e.frame.y && c.frame.x+c.frame.w>=e.frame.x+e.frame.w-.001 && c.frame.y+c.frame.h>=e.frame.y+e.frame.h-.001);
+    if(designContrast(e.color,card?.fill??s.background)<spec.tokens.contrast.normal)add(s,e,'failure','ESSENTIAL_CONTRAST','Select an accessible foreground/background pair.');
+    e.renderText=fit(s,e,e.text,e.frame,e.fontSize);
+   } else if(e.kind==='table') {
+    e.renderRows=[e.columns,...e.rows].map(row=>row.map(value=>fit(s,e,value,{w:e.frame.w/e.columns.length,h:e.frame.h/(e.rows.length+1)},e.fontSize,e.padding)));
+   } else if(e.kind==='chart') {
+    add(s,e,'warning','CHART_LABEL_RENDER_REVIEW','Review labels and numeric scales in PowerPoint.');
+   }
+  }
+  if(s.logos.length)add(s,null,'failure','ASSET_BYTES_UNAVAILABLE','Supply approved checksum-verified asset bytes through an authorized asset adapter.');
+ }
+ const report={schemaVersion:1,proposalId:spec.proposalId,template:spec.template,provisionalBrand:true,
+  checks:{fontMetrics:'DejaVu Sans regular/bold',overflow:'measured-preflight-only',contrast:'essential-text-pairs',rendering:'unavailable',visualInspection:'not-performed',secondaryRenderer:'unavailable',archive:'pending'},
+  fonts:{requested:spec.tokens.fonts,used:'DejaVu Sans',embedded:false,warning:'Recipient font substitution remains unverified.'},
+  repairPolicy:{maximumAttemptsPerElement:2,appliedAttempts:repairs.some(r=>r.attempt===2)?2:1,contentEdits:false},repairs,diagnostics,
+  rubric:{target:4,scale:[0,5],scores:null,reason:'No rendered-slide inspection.'},
+  warnings:[...spec.warnings,'PROVISIONAL_BRAND','NO_APPROVED_LOGOS','RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
+ report.status=diagnostics.some(d=>d.severity==='failure')?'failed':'structural-only';
+ return {spec,report};
+}
+export async function validateDesignArchive(bytes,spec) {
+ const zip=await JSZip.loadAsync(bytes,{checkCRC32:true});
+ for(const name of Object.keys(zip.files).filter(n=>n.endsWith('.rels'))) {
+  const rels=await zip.file(name).async('string');
+  for(const rel of rels.matchAll(/<Relationship\s[^>]*\/>/g)) {
+   if(/TargetMode="External"/.test(rel[0]))continue;
+   const target=/Target="([^"]+)"/.exec(rel[0])?.[1];
+   if(!target)throw Error('ARCHIVE_RELATIONSHIP');
+   const resolved=target.startsWith('/')?target.slice(1):posix.normalize(posix.join(posix.dirname(posix.dirname(name)),target));
+   if(!zip.file(resolved))throw Error('ARCHIVE_MISSING_ASSET:'+resolved);
+  }
+ }
+ const presentation=await zip.file('ppt/presentation.xml')?.async('string');
+ const relationships=await zip.file('ppt/_rels/presentation.xml.rels')?.async('string');
+ if(!presentation || !relationships)throw Error('ARCHIVE_PRESENTATION_MISSING');
+ const order=[...presentation.matchAll(/<p:sldId\s[^>]*r:id="([^"]+)"/g)].map(m=>m[1]);
+ for(const [i,id] of order.entries()) {
+  const rel=[...relationships.matchAll(/<Relationship\s[^>]*\/>/g)].find(m=>m[0].includes(`Id="${id}"`));
+  if(!rel || !rel[0].includes(`Target="slides/slide${i+1}.xml"`))throw Error('ARCHIVE_SLIDE_ORDER');
+ }
+ if(order.length!==spec.slides.length)throw Error('ARCHIVE_SLIDE_COUNT');
+ const slideNames=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n));
+ if(slideNames.length!==spec.slides.length)throw Error('ARCHIVE_SLIDE_COUNT');
+ const escape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ for(const s of spec.slides) {
+  const xml=await zip.file(`ppt/slides/slide${s.index}.xml`).async('string');
+  let textXml=xml;
+  const rels=zip.file(`ppt/slides/_rels/slide${s.index}.xml.rels`);
+  if(rels)for(const m of (await rels.async('string')).matchAll(/Target="(?:\.\.\/charts\/|\/ppt\/charts\/)(chart\d+\.xml)"/g)) {
+   const chart=zip.file('ppt/charts/'+m[1]);if(!chart)throw Error('ARCHIVE_MISSING_CHART');textXml+=' '+await chart.async('string');
+  }
+  const texts=[...textXml.matchAll(/<(?:a:t|c:v)>([\s\S]*?)<\/(?:a:t|c:v)>/g)].map(m=>m[1]).join(' ').replace(/\s+/g,' ');
+  if(!texts)throw Error('ARCHIVE_EMPTY_SLIDE');
+  for(const expected of [s.content.title,...s.content.body])if(!texts.includes(escape(expected).replace(/\s+/g,' ')))throw Error('ARCHIVE_CONTENT_LOSS:'+s.id);
+  for(const m of xml.matchAll(/<a:xfrm[^>]*>\s*<a:off x="(\d+)" y="(\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"/g)) {
+   const [x,y,w,h]=m.slice(1).map(Number);
+   if(x+w>spec.format.width*914400+10 || y+h>spec.format.height*914400+10)throw Error('ARCHIVE_BOUNDS');
+  }
+ }
+ if(!zip.file('ppt/presentation.xml'))throw Error('ARCHIVE_PRESENTATION_MISSING');
+ return {slideCount:slideNames.length,crc:true,requiredText:true,bounds:'native-shape-transforms',editability:'native-text-shapes-tables-charts'};
+}
+export async function renderDesign(input) {
+ const {spec,report}=prepareDesign(input);
+ if(report.status==='failed')return {bytes:null,spec,report};
+ const pptx=new PptxGenJS();
+ pptx.defineLayout({name:'CORPORATE',width:spec.format.width,height:spec.format.height});pptx.layout='CORPORATE';
+ pptx.title=input.proposal.title;pptx.author=input.proposal.bidderName;pptx.lang=input.proposal.language==='fr'?'fr-FR':'en-US';
+ for(const s of spec.slides) {
+  const slide=pptx.addSlide();slide.background={color:hex(s.background)};
+  for(const e of s.elements) {
+   const f=e.frame;
+   if(e.kind==='text')slide.addText(e.renderText,{...f,fontFace:e.fontFace,fontSize:e.fontSize,bold:e.weight===700,color:hex(e.color),margin:0,align:'left',valign:'top',breakLine:false,lineSpacingMultiple:spec.tokens.type.lineHeight,objectName:e.id});
+   else if(e.kind==='shape')slide.addShape(pptx.ShapeType.rect,{...f,line:{color:hex(e.fill),transparency:100},fill:{color:hex(e.fill)},objectName:e.id});
+   else if(e.kind==='connector')slide.addShape(pptx.ShapeType.line,{x:Math.min(e.start.x,e.end.x),y:Math.min(e.start.y,e.end.y),w:Math.abs(e.end.x-e.start.x),h:Math.abs(e.end.y-e.start.y),flipH:e.end.x<e.start.x,flipV:e.end.y<e.start.y,line:{color:hex(e.color),width:1.5,beginArrowType:'none',endArrowType:'triangle'},objectName:e.id});
+   else if(e.kind==='table')slide.addTable(e.renderRows.map((r,i)=>r.map(text=>({text,options:{fill:hex(i===0?e.headerFill:spec.tokens.colors.white),color:hex(i===0?e.headerColor:e.color),bold:i===0}}))),{...f,colW:Array(e.columns.length).fill(f.w/e.columns.length),rowH:f.h/e.renderRows.length,fontFace:e.fontFace,fontSize:e.fontSize,margin:e.padding*72,border:{type:'solid',pt:.5,color:hex(spec.tokens.colors.paper)},autoPage:false,verbose:false});
+   else if(e.kind==='chart')slide.addChart(pptx.ChartType.bar,[{name:e.unit,labels:e.points.map(p=>p.label),values:e.points.map(p=>p.value)}],{...f,fontFace:e.fontFace,fontSize:14,dataLabelFontFace:e.fontFace,dataLabelFontSize:14,dataLabelColor:hex(e.labelColor),catAxisLabelColor:hex(e.labelColor),valAxisLabelColor:hex(e.labelColor),catAxisLabelFontFace:e.fontFace,catAxisLabelFontSize:e.fontSize,valAxisLabelFontFace:e.fontFace,valAxisLabelFontSize:14,valAxisMinVal:0,showLegend:false,showValue:true,chartColors:e.seriesColors.map(hex),showTitle:false});
+   else if(e.kind==='decoration')for(let i=0;i<7;i++)slide.addShape(pptx.ShapeType.ellipse,{x:f.x+(i%2)*.25,y:f.y+i*.45,w:.09,h:.09,line:{transparency:100},fill:{color:hex(e.gradient[i%2])}});
+   else throw Error('UNSUPPORTED_RENDER_ELEMENT');
+  }
+  slide.addNotes(JSON.stringify({speakerNotes:s.content.speakerNotes,sources:spec.sources.filter(ref=>s.content.sourceIds.includes(ref.id)),requirementIds:s.content.requirementIds,template:spec.template,provisionalBrand:true}));
+ }
+ const bytes=Buffer.from(await pptx.write({outputType:'nodebuffer'}));
+ report.checks.archive=await validateDesignArchive(bytes,spec);
+ report.artifact={sha256:hash(bytes),sizeBytes:bytes.length,slideCount:spec.slides.length};
+ return {bytes,spec,report};
+}

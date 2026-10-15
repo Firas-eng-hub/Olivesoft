@@ -1,0 +1,34 @@
+{
+  "role": "postgres",
+  "tables": [
+    {
+      "name": "content_revisions",
+      "anonSelect": false,
+      "rlsEnabled": true,
+      "authenticatedSelect": false
+    },
+    {
+      "name": "proposal_reviews",
+      "anonSelect": false,
+      "rlsEnabled": true,
+      "authenticatedSelect": false
+    }
+  ],
+  "database": "postgres",
+  "checkedAt": "2026-10-15T19:23:35.829267+00:00",
+  "functions": [
+    {
+      "name": "proposal_review_load",
+      "anonExecute": false,
+      "securityDefiner": false,
+      "authenticatedExecute": false
+    },
+    {
+      "name": "proposal_review_save",
+      "anonExecute": false,
+      "securityDefiner": false,
+      "authenticatedExecute": false
+    }
+  ],
+  "artifactSnapshotField": true
+}

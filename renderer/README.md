@@ -12,3 +12,7 @@ This is a separate Vercel project with root directory `renderer/`. It formats th
 The response contains two base64 files and SHA-256 digests. The renderer caps their combined bytes so the response stays below [Vercel's 4.5 MB function payload limit](https://vercel.com/docs/functions/limitations). n8n converts them to managed binary data, uploads them to the private `olivesoft-proposals` bucket, and calls `finalize_proposal_bundle`. The renderer rejects unresolved tags, invalid requirements, missing evidence for a claimed judgment, and public claims that do not appear verbatim in their cited excerpt. n8n must still select and validate the evidence before calling it.
 
 Run `npm ci && npm test` locally. The tests open the generated PDF and inspect the PPTX archive, and reject unsupported claims and template tags.
+
+## Phase 6 structured design path
+
+`design_input` selects the additive corporate-template PPTX path. See [PPTX and QA contracts](../docs/proposal-generator/pptx-qa.md) for sample decks, reports, bounded preflight repair, internal workflow 21 and acceptance limitations. `structural-only` is not visual approval. The legacy input and PDF output remain unchanged.

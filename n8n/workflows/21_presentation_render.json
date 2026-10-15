@@ -1,0 +1,125 @@
+{
+  "name": "21_presentation_render",
+  "active": false,
+  "nodes": [
+    {
+      "id": "receive",
+      "name": "Receive PPTX envelope",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "validate",
+      "name": "Validate PPTX envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const e=$input.first().json;\nif($input.all().length!==1 || e.schema_version!==1 || e.operation!=='render_pptx' || !Object.hasOwn(e,'job_id') || !Object.hasOwn(e,'lead_id') || !Array.isArray(e.warnings) || !e.input?.design_input)throw Error('INVALID_RENDER_ENVELOPE');\nreturn [{json:e}];"
+      }
+    },
+    {
+      "id": "render",
+      "name": "Render editable PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://olivesoft-og6r.vercel.app/api/render",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({job_id:$json.job_id,lead_id:$json.lead_id,design_input:$json.input.design_input}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "return",
+      "name": "Return explicit QA result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const e=$('Validate PPTX envelope').first().json,r=$input.first().json;\nif(!['failed','structural-only'].includes(r.status) || !r.qa_report || !Array.isArray(r.files))throw Error('INVALID_RENDER_RESPONSE');\nreturn [{json:{schema_version:1,job_id:e.job_id,lead_id:e.lead_id,operation:e.operation,input:e.input,result:r,warnings:[...e.warnings,...r.qa_report.warnings]}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Receive PPTX envelope": {
+      "main": [
+        [
+          {
+            "node": "Validate PPTX envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate PPTX envelope": {
+      "main": [
+        [
+          {
+            "node": "Render editable PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render editable PPTX": {
+      "main": [
+        [
+          {
+            "node": "Return explicit QA result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {},
+  "nodeGroups": [
+    {
+      "id": "842fe550-d872-9712-6e05-7cf992961f3b",
+      "name": "Validate PPTX envelope",
+      "description": "Validate PPTX envelope through Return explicit QA result; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "validate",
+        "render",
+        "return"
+      ]
+    }
+  ]
+}

@@ -631,5 +631,54 @@
     "saveDataSuccessExecution": "none",
     "saveManualExecutions": false,
     "saveExecutionProgress": false
-  }
+  },
+  "nodeGroups": [
+    {
+      "id": "2ffb1940-e8df-17bd-8906-ee8960dfcc3b",
+      "name": "Validate request",
+      "description": "Validate request through Valid request?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "deefa567-6ee2-062f-d976-c6fb99ea2b19",
+        "882239c4-deaf-4cf9-5f5c-9358c4654fce"
+      ]
+    },
+    {
+      "id": "7cbcb98d-b025-7c61-1c77-7113c81108d0",
+      "name": "Verify individual identity",
+      "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "e3866dc5-0bec-0f54-4358-61eec9b97cf5",
+        "51efec96-7fa2-47da-bef9-24d9af72d66e",
+        "1c1c5c39-6098-6479-3e45-1ec23bd10535"
+      ]
+    },
+    {
+      "id": "8616b2a8-fac2-4254-46a8-f55912c4577d",
+      "name": "Load company context",
+      "description": "Load company context through Research authorized?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "f565f16c-b928-7f4a-4847-059a8c8d63ad",
+        "fba357c6-0e30-0893-7521-afc7e0722056",
+        "c5c6509e-872a-02db-502b-5e77bf3c3a76"
+      ]
+    },
+    {
+      "id": "d1ce700a-ed3e-7d86-b3b7-5f9623ef1fe2",
+      "name": "Populate company profile",
+      "description": "Populate company profile through Profile populated?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "a58878f4-670a-f78a-b118-a8a32c67861e",
+        "474ecdf6-ee4f-9f5d-98e8-e8ca2250d805"
+      ]
+    },
+    {
+      "id": "94a3e569-90c9-ec49-062e-d123eaf82ff3",
+      "name": "Return persisted result",
+      "description": "Format result through Respond; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "cc913f91-9c8d-4f67-4166-6128408d0101",
+        "0afb98e2-6741-672f-50b3-92ea224eeb58"
+      ]
+    }
+  ]
 }

@@ -94,3 +94,6 @@ link('Store private source','Confirm storage');link('Confirm storage','Finalize 
 link('Finalize ingestion','Format result');link('Format result','Respond');
 const workflow={name:'17_rfp_ingestion',nodes,connections,active:false,pinData:{},settings:{executionOrder:'v1',timezone:'UTC',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false}};
 fs.writeFileSync(path.join(root,'workflows/17_rfp_ingestion.json'),JSON.stringify(workflow,null,2)+'\n');
+
+// Keep cloud canvas metadata reproducible after the Phase 7 import.
+require('./group_proposal_workflows').groupFile(require('node:path').join(__dirname,'../workflows/17_rfp_ingestion.json'));

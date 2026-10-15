@@ -15,3 +15,6 @@ const workflow={name:'20_presentation_design',active:false,nodes:[
  {id:'4a536f83-2a9d-42e8-85a4-0f667e1927b1',name:'Resolve versioned design specification',type:'n8n-nodes-base.code',typeVersion:2,position:[260,0],parameters:{mode:'runOnceForAllItems',jsCode}}
 ],connections:{'Receive design envelope':{main:[[{node:'Resolve versioned design specification',type:'main',index:0}]]}},settings:{executionOrder:'v1',timezone:'UTC',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false},pinData:{}};
 fs.writeFileSync(path.join(__dirname,'../workflows/20_presentation_design.json'),JSON.stringify(workflow,null,2)+'\n');
+
+// Keep cloud canvas metadata reproducible after the Phase 7 import.
+require('./group_proposal_workflows').groupFile(require('node:path').join(__dirname,'../workflows/20_presentation_design.json'));
