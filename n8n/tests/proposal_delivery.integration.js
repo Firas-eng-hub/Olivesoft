@@ -44,9 +44,9 @@ async function execute(graph,body,opts={}){
    const {renderBundle}=await import('../../renderer/service.js');
    const result=opts.renderFailure?{status:'failed',files:[],qa_report:{status:'failed',warnings:['FIXTURE_RENDER_FAILURE']}}:await renderBundle(JSON.parse(expr(n.parameters.jsonBody)));
    item={json:{statusCode:200,body:result}};
-  }else if(name==='Store private PPTX'){
-   uploads++;if(opts.storageFailure)item={json:{statusCode:503,body:{error:'SECRET STORAGE ERROR'}}};
-   else {const url=expr(n.parameters.url),bytes=Buffer.from(item.binary.data.data,'base64');storage.set(url,bytes);item={json:{statusCode:200,body:{Key:new URL(url).pathname}}};}
+  }else if(['Store private PPTX','Store private PDF'].includes(name)){
+   uploads++;if(opts.storageFailure||(opts.pdfStorageFailure&&name==='Store private PDF'))item={json:{statusCode:503,body:{error:'SECRET STORAGE ERROR'}}};
+   else {const url=expr(n.parameters.url),bytes=Buffer.from(item.binary[n.parameters.inputDataFieldName].data,'base64');storage.set(url,bytes);item={json:{statusCode:200,body:{Key:new URL(url).pathname}}};}
   }else if(name==='Sign private PPTX'){
    const url=expr(n.parameters.url),suffix=url.split('/object/sign/')[1];
    assert.ok(storage.has(url.replace('/object/sign/','/object/')),'Only an uploaded private file can be signed');
@@ -70,6 +70,10 @@ const advance=(claim,stage,metadata={})=>sql('SELECT public.proposal_delivery_ad
  const signed=await execute(22,{operation:'download',proposalId:pid,artifactId:a.id});assert.equal(signed.http_status,200);
  const bytes=storage.get('https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/'+a.path);
  assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);assert.equal(bytes.length,a.sizeBytes);
+ const pdfArtifact=detail.proposal.artifacts.find(a=>a.kind==='pdf');assert.ok(pdfArtifact);assert.equal(g.pdfArtifactId,pdfArtifact.id);
+ const signedPdf=await execute(22,{operation:'download',proposalId:pid,artifactId:pdfArtifact.id});assert.equal(signedPdf.http_status,200);
+ const pdfBytes=storage.get('https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/'+pdfArtifact.path);
+ assert.equal(pdfBytes.subarray(0,5).toString(),'%PDF-');assert.equal(createHash('sha256').update(pdfBytes).digest('hex'),pdfArtifact.sha256);
  const storedDesign=sql('SELECT design_input FROM proposal_private.delivery_runs WHERE proposal_id=$1::uuid',[pid]);assert.equal(storedDesign.template.version,'1.0.0');assert.ok(storedDesign.sources.length);
  const calls=[modelCalls,renderCalls,uploads];assert.equal((await execute(22,command(pid))).body.state,'ready');assert.deepEqual([modelCalls,renderCalls,uploads],calls,'Replay never generates again');
  for(const operation of ['get','generate','retry'])assert.equal((await execute(22,command(pid,operation),{actor:other})).http_status,404);
@@ -81,6 +85,8 @@ const advance=(claim,stage,metadata={})=>sql('SELECT public.proposal_delivery_ad
  assert.equal(begin(pid,'different-key').http_status,409);
  const failed=create();const f=await execute(22,command(failed),{storageFailure:true});assert.equal(f.http_status,503);assert.equal(f.body.state,'failed');assert.doesNotMatch(JSON.stringify(f),/SECRET/);
  assert.equal((await execute(22,command(failed,'get'))).body.proposal.artifacts.filter(a=>a.kind==='pptx').length,0,'No metadata or downloads before upload success');
+ const partial=create();assert.equal((await execute(22,command(partial),{pdfStorageFailure:true})).http_status,503);
+ assert.equal((await execute(22,command(partial,'get'))).body.proposal.artifacts.filter(a=>['pptx','pdf'].includes(a.kind)).length,0,'Neither export published if PDF upload fails after PPTX upload');
  const old=sql('SELECT to_jsonb(r) FROM proposal_private.delivery_runs r WHERE proposal_id=$1::uuid',[failed]);
  assert.equal((await execute(22,command(failed,'retry'))).body.state,'ready');
  const newer=sql('SELECT to_jsonb(r) FROM proposal_private.delivery_runs r WHERE proposal_id=$1::uuid',[failed]);assert.notEqual(old.artifact_id,newer.artifact_id,'Retries use immutable distinct object IDs');
@@ -99,8 +105,9 @@ const advance=(claim,stage,metadata={})=>sql('SELECT public.proposal_delivery_ad
  if(process.env.OLIVESOFT_TEST_REVIEW) await require('./proposal_review.integration')({execute,sql,raw,create,command,owner,other,begin,advance,storage,counters:()=>({modelCalls,renderCalls,uploads})});
  fs.mkdirSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')),{recursive:true});
  fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/delivered.pptx'),bytes);
+ fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/delivered.pdf'),pdfBytes);
  fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/design-input.json'),JSON.stringify(storedDesign,null,2)+'\n');
  fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/qa-report.json'),JSON.stringify(g.qa,null,2)+'\n');
- fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/local-evidence.json'),JSON.stringify({environment:'Disposable PostgreSQL 16; actual exported 19/22 graphs; actual Phase 6 PPTX renderer; mocked Auth/GLM/Storage',state:g.state,trace:g.trace,qaStatus:g.qa.status,artifact:{kind:a.kind,sizeBytes:a.sizeBytes,sha256:a.sha256},modelCalls,renderCalls,uploads,assertions:'happy path, source-backed content, private artifact registration, signing gate, foreign reads/actions/downloads, invalid/anonymous auth, replay, eight-way claim, storage/render/SQL failures, three-attempt limit, expired leases, stale fences, browser-role denial; passed',limitations:['No hosted credentials/publication','No real model/Auth/Storage request','No rendered visual QA or actual PowerPoint opening']},null,2)+'\n');
+ fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/local-evidence.json'),JSON.stringify({environment:'Disposable PostgreSQL 16; actual exported 19/22 graphs; actual Phase 6 PPTX renderer; mocked Auth/GLM/Storage',state:g.state,trace:g.trace,qaStatus:g.qa.status,artifact:{kind:a.kind,sizeBytes:a.sizeBytes,sha256:a.sha256},pdfArtifact:{kind:pdfArtifact.kind,sizeBytes:pdfArtifact.sizeBytes,sha256:pdfArtifact.sha256},modelCalls,renderCalls,uploads,assertions:'happy path, source-backed content, private artifact registration, signing gate, foreign reads/actions/downloads, invalid/anonymous auth, replay, eight-way claim, storage/render/SQL failures, three-attempt limit, expired leases, stale fences, browser-role denial; passed',limitations:['No hosted credentials/publication','No real model/Auth/Storage request','No rendered visual QA or actual PowerPoint opening']},null,2)+'\n');
  console.log('Phase 7 graphs/SQL/real PPTX passed: persisted stages, private delivery, owner denials, replay, retries, eight-way claim, stale fences and role denial. Auth/GLM/Storage mocked.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

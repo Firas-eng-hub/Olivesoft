@@ -1,0 +1,7 @@
+{
+  "id": "zmS9cdIWyLRBg3zb",
+  "activeVersionId": "29a2ba60-6bf2-4e3e-b2be-016f434f06f8",
+  "pollingMinutes": 1,
+  "change": "Schedule only; existing branches/subworkflow IDs/credentials preserved",
+  "checkedAt": "2026-10-15T20:15:57.660287+00:00"
+}

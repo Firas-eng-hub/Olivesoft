@@ -65,3 +65,11 @@ test('review GET and selected slide revisions use the authenticated review endpo
  await proxy(read(),c,false,async(url,init)=>{assert.equal(new URL(url).pathname,'/webhook/olivesoft/v1/proposals/review');assert.deepEqual(JSON.parse(init.body),{operation:'get',proposalId:pid});return Response.json({matrix:[]});},true);
  assert.equal((await proxy(req({...edit,operation:'send'}),c,false,()=>{throw Error('no network');},true)).status,400);
 });
+
+test('PDF downloads validate PDF signature, digest and attachment extension',async()=>{
+ const pdf=Buffer.from('%PDF-1.7\nsynthetic transport bytes');
+ const meta={...artifact,mimeType:'application/pdf',sizeBytes:pdf.length,sha256:createHash('sha256').update(pdf).digest('hex')};
+ let calls=0;const response=await proxy(read(true),c,true,async()=>++calls===1?Response.json(meta):new Response(pdf));
+ assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'application/pdf');assert.match(response.headers.get('content-disposition'),/\.pdf/);assert.deepEqual(Buffer.from(await response.arrayBuffer()),pdf);
+ calls=0;const bad=await proxy(read(true),c,true,async()=>++calls===1?Response.json(meta):new Response(bytes));assert.equal(bad.status,502);
+});

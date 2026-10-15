@@ -54,13 +54,18 @@ return [{json:{valid:true,contentWarnings:$json.result.warnings,design_input:{sc
 gate('Design ready?','={{ $json.valid }}');
 http('Render editable PPTX','https://olivesoft-og6r.vercel.app/api/render',"={{ JSON.stringify({job_id:$('Claim result').first().json.job_id,lead_id:null,design_input:$json.design_input}) }}",[],65000);
 code('Validate rendered artifact',`
-const r=$json.body,f=r?.files?.[0];
-if($json.statusCode!==200||r?.status!=='structural-only'||r.files?.length!==1||f?.kind!=='pptx'||f.mime_type!=='application/vnd.openxmlformats-officedocument.presentationml.presentation'||!Number.isSafeInteger(f.size_bytes)||f.size_bytes<1||f.size_bytes>26214400||!/^[a-f0-9]{64}$/.test(f.sha256??'')||!r.qa_report)return [{json:{valid:false,metadata:r?.qa_report?.status==='failed'?{qa:r.qa_report}:{}}}];
+const r=$json.body,f=r?.files?.find(f=>f.kind==='pptx'),pdf=r?.files?.find(f=>f.kind==='pdf');
+if($json.statusCode!==200||r?.status!=='structural-only'||r.files?.length!==2||!r.qa_report)return [{json:{valid:false,metadata:r?.qa_report?.status==='failed'?{qa:r.qa_report}:{}}}];
 try {
- const bytes=Buffer.from(f.base64,'base64');
- if(bytes.length!==f.size_bytes||bytes.toString('base64')!==f.base64||bytes[0]!==80||bytes[1]!==75)throw Error('INVALID_BYTES');
- const binary=await this.helpers.prepareBinaryData(bytes,'proposal.pptx',f.mime_type),c=$('Claim result').first().json;
- return [{json:{valid:true,path:c.owner_id+'/'+c.proposal.id+'/1/'+c.artifact_id,metadata:{sha256:f.sha256,sizeBytes:f.size_bytes,qa:{...r.qa_report,contentWarnings:$('Design input').first().json.contentWarnings},designInput:$('Design input').first().json.design_input}},binary:{data:binary}}];
+ const binary={};
+ for(const [kind,file,mime] of [['pptx',f,'application/vnd.openxmlformats-officedocument.presentationml.presentation'],['pdf',pdf,'application/pdf']]){
+  if(file?.mime_type!==mime||!Number.isSafeInteger(file.size_bytes)||file.size_bytes<1||file.size_bytes>2097152||!/^[a-f0-9]{64}$/.test(file.sha256??''))throw Error('INVALID_METADATA');
+  const bytes=Buffer.from(file.base64,'base64');
+  if(bytes.length!==file.size_bytes||bytes.toString('base64')!==file.base64||(kind==='pdf'?bytes.subarray(0,5).toString()!=='%PDF-':bytes[0]!==80||bytes[1]!==75))throw Error('INVALID_BYTES');
+  binary[kind==='pptx'?'data':'pdf']=await this.helpers.prepareBinaryData(bytes,'proposal.'+kind,mime);
+ }
+ const c=$('Claim result').first().json,base=c.owner_id+'/'+c.proposal.id+'/1/';
+ return [{json:{valid:true,path:base+c.artifact_id,pdfPath:base+c.pdf_artifact_id,metadata:{sha256:f.sha256,sizeBytes:f.size_bytes,pdf:{sha256:pdf.sha256,sizeBytes:pdf.size_bytes},qa:{...r.qa_report,contentWarnings:$('Design input').first().json.contentWarnings},designInput:$('Design input').first().json.design_input}},binary}];
 }catch{return [{json:{valid:false}}];}`);
 gate('Artifact valid?','={{ $json.valid }}');
 sql('Mark upload',"SELECT public.proposal_delivery_advance($1::uuid,$2::uuid,'upload') AS response;","={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token] }}");
@@ -68,6 +73,9 @@ gate('Upload permitted?','={{ $json.response?.proceed === true }}');
 code('Restore artifact bytes',"const a=$('Validate rendered artifact').first();return [{json:a.json,binary:a.binary}];");
 node('Store private PPTX','httpRequest',{method:'POST',url:"={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/'+$json.path }}",authentication:'genericCredentialType',genericAuthType:'httpHeaderAuth',sendHeaders:true,headerParameters:{parameters:[{name:'Content-Type',value:'application/vnd.openxmlformats-officedocument.presentationml.presentation'},{name:'x-upsert',value:'true'}]},sendBody:true,contentType:'binaryData',inputDataFieldName:'data',options:opts},{onError:'continueRegularOutput'});
 gate('Storage confirmed?',"={{ [200,201].includes($json.statusCode) }}");
+code('Restore PDF bytes',"const a=$('Validate rendered artifact').first();return [{json:a.json,binary:a.binary}];");
+node('Store private PDF','httpRequest',{method:'POST',url:"={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/'+$json.pdfPath }}",authentication:'genericCredentialType',genericAuthType:'httpHeaderAuth',sendHeaders:true,headerParameters:{parameters:[{name:'Content-Type',value:'application/pdf'},{name:'x-upsert',value:'true'}]},sendBody:true,contentType:'binaryData',inputDataFieldName:'pdf',options:opts},{onError:'continueRegularOutput'});
+gate('PDF storage confirmed?',"={{ [200,201].includes($json.statusCode) }}");
 sql('Publish artifact',"SELECT public.proposal_delivery_advance($1::uuid,$2::uuid,'ready',$3::jsonb) AS response;","={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token,JSON.stringify($('Validate rendered artifact').first().json.metadata)] }}");
 sql('Record delivery failure',"SELECT public.proposal_delivery_advance($1::uuid,$2::uuid,'failed',$3::jsonb) AS response;","={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token,JSON.stringify($json.metadata??{})] }}");
 code('Format result',`
@@ -78,9 +86,9 @@ const respond=structuredClone(foundation.nodes.find(n=>n.name==='Respond'));node
 link('POST proposal workflow','Validate request');link('Validate request','Request valid?');link('Request valid?','Verify Supabase user');link('Request valid?','Format result',1);
 link('Verify Supabase user','Validate verified identity');link('Validate verified identity','Identity verified?');link('Identity verified?','Claim delivery');link('Identity verified?','Format result',1);
 link('Claim delivery','Claim result');link('Claim result','Download authorized?');link('Download authorized?','Sign private PPTX');link('Download authorized?','Delivery claimed?',1);link('Sign private PPTX','Download response');link('Download response','Format result');link('Delivery claimed?','Neutral profiles');link('Delivery claimed?','Format result',1);
-const chain=['Neutral profiles','Save absent profiles','Profiles persisted?','Content operation','Run existing content','Content ready?','Prepare render','Design input','Design ready?','Render editable PPTX','Validate rendered artifact','Artifact valid?','Mark upload','Upload permitted?','Restore artifact bytes','Store private PPTX','Storage confirmed?','Publish artifact','Format result','Respond'];
+const chain=['Neutral profiles','Save absent profiles','Profiles persisted?','Content operation','Run existing content','Content ready?','Prepare render','Design input','Design ready?','Render editable PPTX','Validate rendered artifact','Artifact valid?','Mark upload','Upload permitted?','Restore artifact bytes','Store private PPTX','Storage confirmed?','Restore PDF bytes','Store private PDF','PDF storage confirmed?','Publish artifact','Format result','Respond'];
 for(let i=0;i<chain.length-1;i++)link(chain[i],chain[i+1]);
-for(const name of ['Profiles persisted?','Content ready?','Design ready?','Artifact valid?','Upload permitted?','Storage confirmed?'])link(name,'Record delivery failure',1);
+for(const name of ['Profiles persisted?','Content ready?','Design ready?','Artifact valid?','Upload permitted?','Storage confirmed?','PDF storage confirmed?'])link(name,'Record delivery failure',1);
 link('Record delivery failure','Format result');
 fs.writeFileSync(path.join(root,'workflows/22_proposal_delivery.json'),JSON.stringify({name:'22_proposal_delivery',nodes,connections,active:false,pinData:{},settings:{executionOrder:'v1',executionTimeout:540,timezone:'UTC',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false}},null,2)+'\n');
 

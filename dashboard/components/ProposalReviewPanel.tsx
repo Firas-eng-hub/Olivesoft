@@ -58,11 +58,11 @@ export default function ProposalReviewPanel({ proposalId, generationStamp, gener
         <label>Subject<input readOnly value={report.email.subject} /></label><label>Email text<textarea readOnly rows={12} value={report.email.text} /></label>
         <ul>{report.email.warnings.map(w => <li key={w}>{w}</li>)}</ul><p>{report.artifactId ? `Current PPTX reference: ${report.artifactId}` : "Regenerate the PPTX before using this email."} Sending or tender submission requires separate explicit authorization.</p>
       </details>
-      <details><summary>Revise selected slide</summary><p>Save a specific slide, then use Generate Proposal to regenerate the PPTX. Unchanged content and source analysis are reused. Your text remains marked as unverified.</p>
+      <details open><summary>Edit proposal slides</summary><p>Save a specific slide, then use Generate Proposal to regenerate PPTX and PDF. Unchanged content and source analysis are reused. Your text remains marked as unverified.</p>
         {report.slides.map(slide => <div id={`review-${slide.id}`} key={slide.id}><h4>{slide.id}: {slide.title}</h4><ul>{slide.body.map((line, i) => <li key={i}>{line}</li>)}</ul><button disabled={busy || generationRunning || !slide.editable} onClick={() => setEdit({ slideId: slide.id, title: slide.title, body: slide.body.join("\n"), version: report.version, key: crypto.randomUUID() })}>Edit {slide.id}</button></div>)}
         {edit && <form onSubmit={e => { e.preventDefault(); void work(async () => {
           await request({ operation: "revise", proposalId, expectedVersion: edit.version, idempotencyKey: edit.key, slideId: edit.slideId, title: edit.title, body: edit.body.split("\n").filter(s => s.trim()) });
-          setEdit(null); setReport(null); setNotice("Revision saved. Generate Proposal to replace the current PPTX. Earlier files remain in revision history.");
+          setEdit(null); setReport(null); setNotice("Revision saved. Generate Proposal to replace the current PPTX and PDF. Earlier files remain in revision history.");
           await onSaved(); await refresh();
         }); }}><fieldset disabled={busy || generationRunning}><legend>Edit {edit.slideId}</legend><label>Slide title<input required maxLength={120} value={edit.title} onChange={e => setEdit({ ...edit, title: e.target.value })} /></label><label>Body — one item per line, up to 5 items and 65 words<textarea required rows={6} value={edit.body} onChange={e => setEdit({ ...edit, body: e.target.value })} /></label><button>Save selected slide revision</button><button type="button" onClick={() => setEdit(null)}>Cancel</button></fieldset></form>}
       </details>

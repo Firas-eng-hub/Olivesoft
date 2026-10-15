@@ -63,3 +63,11 @@ test('internal exported graph validates envelope and preserves explicit QA failu
  const out=new Function('$input','$',workflow.nodes.find(n=>n.name==='Return explicit QA result').parameters.jsCode)({first:()=>({json:result})},()=>({first:()=>({json:envelope})}));
  assert.deepEqual(out[0].json.result,result);assert.equal(out[0].json.job_id,envelope.job_id);assert.equal(out[0].json.warnings.length,2);
 });
+
+test('design bundle contains an intact PDF for all fifteen slide families',async()=>{
+ const {PDFDocument}=await import('pdf-lib');const {createHash}=await import('node:crypto');
+ const input=fixture(),r=await renderBundle({design_input:input});assert.equal(r.files.length,2);
+ const file=r.files.find(f=>f.kind==='pdf'),bytes=Buffer.from(file.base64,'base64');
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256);assert.equal(bytes.length,file.size_bytes);
+ const pdf=await PDFDocument.load(bytes);assert.equal(pdf.getPageCount(),15);assert.equal(pdf.getTitle(),input.slides[0].title);assert.equal(r.qa_report.pdfExport.pageCount,15);
+});

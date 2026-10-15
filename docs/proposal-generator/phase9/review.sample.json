@@ -8,9 +8,9 @@
     ],
     "draftOnly": true,
     "recipient": null,
-    "artifactId": "2d690638-3299-41a8-91b2-80332fb79507",
+    "artifactId": "adf10347-6b25-472e-878f-38e332cc289d",
     "attachments": [],
-    "contentVersion": "dfb5253f378a474313408c18e7c17425"
+    "contentVersion": "66ea4ebffcfb7cb9000f9a4512115148"
   },
   "checks": {
     "assessment": "conservative-evidence-review",
@@ -315,8 +315,8 @@
       "lineEnd": 3,
       "section": "## Objectives",
       "lineStart": 3,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-2",
@@ -326,8 +326,8 @@
       "lineEnd": 5,
       "section": "## Technical requirements",
       "lineStart": 5,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-3",
@@ -337,8 +337,8 @@
       "lineEnd": 6,
       "section": "## Technical requirements",
       "lineStart": 6,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-4",
@@ -348,8 +348,8 @@
       "lineEnd": 7,
       "section": "## Technical requirements",
       "lineStart": 7,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-5",
@@ -359,8 +359,8 @@
       "lineEnd": 9,
       "section": "## Mandatory requirements",
       "lineStart": 9,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-6",
@@ -370,8 +370,8 @@
       "lineEnd": 11,
       "section": "## Evaluation criteria",
       "lineStart": 11,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-7",
@@ -381,8 +381,8 @@
       "lineEnd": 12,
       "section": "## Evaluation criteria",
       "lineStart": 12,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-8",
@@ -392,8 +392,8 @@
       "lineEnd": 13,
       "section": "## Evaluation criteria",
       "lineStart": 13,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-9",
@@ -403,8 +403,8 @@
       "lineEnd": 15,
       "section": "## Dates",
       "lineStart": 15,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-10",
@@ -414,8 +414,8 @@
       "lineEnd": 16,
       "section": "## Dates",
       "lineStart": 16,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-11",
@@ -425,8 +425,8 @@
       "lineEnd": 18,
       "section": "## Deliverables",
       "lineStart": 18,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-12",
@@ -436,8 +436,8 @@
       "lineEnd": 19,
       "section": "## Deliverables",
       "lineStart": 19,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-13",
@@ -447,8 +447,8 @@
       "lineEnd": 21,
       "section": "## Constraints",
       "lineStart": 21,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-14",
@@ -458,8 +458,8 @@
       "lineEnd": 22,
       "section": "## Constraints",
       "lineStart": 22,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     },
     {
       "id": "src-15",
@@ -469,11 +469,11 @@
       "lineEnd": 24,
       "section": "## Background",
       "lineStart": 24,
-      "documentId": "357a7ce5-729a-4639-80d3-4f20e86ab569",
-      "retrievedAt": "2026-10-15T19:15:14.496Z"
+      "documentId": "35106083-6616-4cdc-8c21-ae61be67e028",
+      "retrievedAt": "2026-10-15T20:16:44.951Z"
     }
   ],
-  "version": "dfb5253f378a474313408c18e7c17425",
-  "artifactId": "2d690638-3299-41a8-91b2-80332fb79507",
+  "version": "66ea4ebffcfb7cb9000f9a4512115148",
+  "artifactId": "adf10347-6b25-472e-878f-38e332cc289d",
   "schemaVersion": 1
 }

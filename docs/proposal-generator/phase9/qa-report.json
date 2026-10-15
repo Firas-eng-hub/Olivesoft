@@ -311,7 +311,7 @@
     }
   ],
   "artifact": {
-    "sha256": "ddf069fc5300c26fc81823c751317ba30d0905808978b32aa8669ec5d4b84ecc",
+    "sha256": "505dd98c9a771cbc7305e15e3e8049d474b9954e6c7bf0a6f2c7268927dcd871",
     "sizeBytes": 123771,
     "slideCount": 9
   },
@@ -354,7 +354,11 @@
     "RENDERED_VISUAL_QA_REQUIRED",
     "RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED"
   ],
-  "proposalId": "2c8bf719-5835-4a38-a811-d0988a24eb76",
+  "pdfExport": {
+    "note": "PDF and PPTX share content/specification; independently drawn vector exports, not a rendered PowerPoint preview.",
+    "pageCount": 9
+  },
+  "proposalId": "b8ed749f-3829-46a0-946d-423cf23c30b3",
   "diagnostics": [
     {
       "code": "LOGO_OMITTED:bidder:light:approval-required",

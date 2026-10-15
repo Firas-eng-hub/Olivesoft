@@ -7,7 +7,7 @@ import type { Proposal, ProposalRequest } from "../../n8n/contracts/proposals";
 import "./proposal-workspace.css";
 
 type Generation = {
-  artifactId?: string; jobId: string; state: "running" | "failed" | "ready"; stage: string; attempts: number;
+  artifactId?: string; pdfArtifactId?: string; jobId: string; state: "running" | "failed" | "ready"; stage: string; attempts: number;
   idempotencyKey: string; retryAllowed: boolean; error: string | null;
   updatedAt: string; trace: Array<{ stage: string; at: string; failedStage?: string }>;
   qa: { status: string; warnings?: string[]; contentWarnings?: string[]; [key: string]: unknown } | null;
@@ -66,7 +66,7 @@ export default function ProposalWorkspace({ configured }: { configured: boolean 
     <h1>From RFP to editable proposal</h1>
     <p>Create a private proposal, follow its saved progress and download the PowerPoint for review.</p>
     {error && <p className="proposal-error" role="alert">{error}</p>}
-    {!configured ? <section className="proposal-panel" role="status"><h2>Generation is not configured</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Generate Proposal</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel"><h2>Sign in</h2><p>Sign in with your account to access your private proposals.</p><form onSubmit={signIn}><label>Email<input type="email" autoComplete="username" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <><button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button><ConnectedWorkspace /></>}
+    {!configured ? <section className="proposal-panel" role="status"><h2>Generation is not configured</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Accept opportunity and generate</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel"><h2>Sign in</h2><p>Sign in with your account to access your private proposals.</p><form onSubmit={signIn}><label>Email<input type="email" autoComplete="username" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <><button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button><ConnectedWorkspace /></>}
   </main>;
 }
 
@@ -136,14 +136,14 @@ function ConnectedWorkspace() {
       selection.current = p.id; setSelected(p.id); setDetail({ proposal: p, generation: null });
       await history(); await upload(p.id, draft.file); await refresh(p.id);
       pending.current = null;
-      await generate(p.id);
+      setNotice("RFP analyzed. Review this opportunity, then accept it below to start generation.");
     });
   }
-  async function download(id: string, artifactId: string) {
+  async function download(id: string, artifactId: string, kind: "pptx" | "pdf") {
     const response = await api(`/api/proposals/download?proposalId=${encodeURIComponent(id)}&artifactId=${encodeURIComponent(artifactId)}`);
     if (!response.ok) { await jsonResponse(response); return; }
     const url = URL.createObjectURL(await response.blob());
-    const a = document.createElement("a"); a.href = url; a.download = `Proposal_${artifactId}.pptx`; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = `Proposal_${artifactId}.${kind}`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const p = detail?.proposal, g = detail?.generation;
@@ -164,7 +164,7 @@ function ConnectedWorkspace() {
             <label>Instructions<textarea maxLength={4000} rows={3} value={form.instructions} onChange={e => setForm({ ...form, instructions: e.target.value })} /></label><small>Saved with your request. The current evidence-only agents do not follow free-form instructions.</small>
             <label>RFP document (.txt, UTF-8, max 256 KiB)<input type="file" accept=".txt,text/plain" required onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
           </fieldset>
-          <button type="submit" disabled={busy}>{busy ? "Submitting…" : pending.current ? "Resume same request" : "Generate Proposal"}</button>
+          <button type="submit" disabled={busy}>{busy ? "Submitting…" : pending.current ? "Resume same request" : "Save and analyze RFP"}</button>
           {pending.current && <button type="button" className="proposal-secondary" disabled={busy} onClick={() => { pending.current = null; setNotice("Started a new request. The previous draft remains in history if it was saved."); }}>Start a separate request</button>}
         </form>
       </section>
@@ -178,15 +178,15 @@ function ConnectedWorkspace() {
           {g && <><p>Attempt {g.attempts} of 3 · Last update {new Date(g.updatedAt).toLocaleString()}</p><ol>{g.trace.map((step, i) => <li key={`${step.at}-${i}`}>{step.stage}{step.failedStage ? ` (${step.failedStage})` : ""} — {new Date(step.at).toLocaleTimeString()}</li>)}</ol></>}
           {g?.error && <p role="alert">Generation failed at a saved backend step. Retry only when available below.</p>}
           {p.rfpIngestion?.status !== "analyzed" && <form onSubmit={e => { e.preventDefault(); if (validFile(file)) void action(async () => { await upload(p.id, file); await refresh(p.id); }); }}><label>Resume RFP upload<input type="file" accept=".txt,text/plain" required onChange={e => setFile(e.target.files?.[0] ?? null)} /></label><button disabled={busy}>Upload and analyze</button><small>Retry the original file. Use a new proposal for a different RFP.</small></form>}
-          {!g && p.rfpIngestion?.status === "analyzed" && <button disabled={busy} onClick={() => void action(() => generate(p.id))}>Generate Proposal</button>}
+          {!g && p.rfpIngestion?.status === "analyzed" && <button disabled={busy} onClick={() => void action(() => generate(p.id))}>Accept opportunity and generate</button>}
           {g?.retryAllowed && <button disabled={busy} onClick={() => void action(() => generate(p.id, true, g.idempotencyKey))}>Retry failed or expired generation</button>}
-          {g?.state === "ready" && <><p>PowerPoint available with structural checks. Visual rendering and approval have not been performed.</p>{p.artifacts.filter(a => a.kind === "pptx" && (!g.artifactId || a.id === g.artifactId)).map(a => <button key={a.id} disabled={busy} onClick={() => void action(() => download(p.id, a.id))}>Download PPTX ({Math.ceil(a.sizeBytes / 1024)} KiB)</button>)}</>}
+          {g?.state === "ready" && <><p>PPTX and PDF available with structural checks. Visual rendering and approval have not been performed.</p>{p.artifacts.filter(a => (a.kind === "pptx" && a.id === g.artifactId) || (a.kind === "pdf" && a.id === g.pdfArtifactId)).map(a => <button key={a.id} disabled={busy} onClick={() => void action(() => download(p.id, a.id, a.kind as "pptx" | "pdf"))}>Download {a.kind.toUpperCase()} ({Math.ceil(a.sizeBytes / 1024)} KiB)</button>)}</>}
           <ProposalReviewPanel key={p.id} proposalId={p.id} generationStamp={g?.updatedAt ?? "none"} generationRunning={g?.state === "running"} onSaved={async () => { await refresh(p.id); }} />
           {g?.qa && <details><summary>Saved validation report</summary><pre>{JSON.stringify(g.qa, null, 2)}</pre></details>}
           <p>Slide previews are unavailable from the current renderer.</p><button disabled title="Canva integration is not configured">Canva — not configured</button>
           {g?.state === "ready" && <div><p>To edit in Canva manually, download the PPTX above, sign in to your Canva account and upload the file as a new design. Your PowerPoint remains available independently.</p><p>Review the imported slides: fonts, layouts and editable elements may change. This workspace cannot verify a manual import.</p></div>}
           {warnings.length > 0 && <details open><summary>Warnings and missing information ({warnings.length})</summary><ul>{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul></details>}
-          <button className="proposal-secondary" disabled={busy} onClick={() => { setForm({ ...p.request, title: `${p.request.title.slice(0,100)} — revision` }); pending.current = null; setNotice("Fields copied for a new proposal. Choose the RFP file and generate; the current files remain in history."); }}>Prepare a new version</button>
+          <button className="proposal-secondary" disabled={busy} onClick={() => { setForm({ ...p.request, title: `${p.request.title.slice(0,100)} — revision` }); pending.current = null; setNotice("Fields copied for a new proposal. Choose the RFP file, save and analyze, then accept to generate; the current files remain in history."); }}>Prepare a new version</button>
         </>}
       </section>}
       </div>

@@ -48,16 +48,17 @@ export async function proposalWorkflowProxy(request: Request, connection: Connec
     // Fixed private bucket and exact owner/proposal/artifact path; never accept arbitrary URLs.
     const a = body as { id: string; proposalId: string; path: string; sha256: string; sizeBytes: number; mimeType: string; signedUrl: string };
     const parts = typeof a.path === "string" ? a.path.split("/") : [];
-    const mime = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
-    if (a.id !== command.artifactId || a.proposalId !== command.proposalId || parts.length !== 4 || !UUID.test(parts[0]) || parts[1] !== command.proposalId || parts[2] !== "1" || parts[3] !== a.id || a.mimeType !== mime || !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400 || !/^[a-f0-9]{64}$/.test(a.sha256) || typeof a.signedUrl !== "string") throw Error("METADATA");
+    const mime = a.mimeType;
+    const kind = mime === "application/pdf" ? "pdf" : "pptx";
+    if (a.id !== command.artifactId || a.proposalId !== command.proposalId || parts.length !== 4 || !UUID.test(parts[0]) || parts[1] !== command.proposalId || parts[2] !== "1" || parts[3] !== a.id || !(["application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation"].includes(mime)) || !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400 || !/^[a-f0-9]{64}$/.test(a.sha256) || typeof a.signedUrl !== "string") throw Error("METADATA");
     const url = new URL(a.signedUrl.startsWith("/object/sign/") ? "/storage/v1" + a.signedUrl : a.signedUrl, STORAGE);
     if (url.origin !== STORAGE || url.username || url.password || url.hash || url.pathname !== "/storage/v1/object/sign/olivesoft-proposal-private/" + a.path || !url.searchParams.get("token")) throw Error("LOCATION");
     const file = await fetcher(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000) });
     if (!file.ok) throw Error("STORAGE");
     const bytes = await bounded(file, a.sizeBytes);
-    if (bytes.length !== a.sizeBytes || bytes[0] !== 80 || bytes[1] !== 75) throw Error("FILE");
+    if (bytes.length !== a.sizeBytes || (kind === "pdf" ? new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-" : bytes[0] !== 80 || bytes[1] !== 75)) throw Error("FILE");
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map(b => b.toString(16).padStart(2,"0")).join("");
     if (digest !== a.sha256) throw Error("DIGEST");
-    return new Response(bytes, { headers: { ...headers, "Content-Type": mime, "Content-Length": String(bytes.length), "Content-Disposition": `attachment; filename="Proposal_${a.id}.pptx"` } });
+    return new Response(bytes, { headers: { ...headers, "Content-Type": mime, "Content-Length": String(bytes.length), "Content-Disposition": `attachment; filename="Proposal_${a.id}.${kind}"` } });
   } catch { return fail(download ? "ARTIFACT_UNAVAILABLE" : "WORKFLOW_UNAVAILABLE_REFRESH_STATUS", 502); }
 }
