@@ -30,7 +30,7 @@
           }
         }
       ],
-      "checkedAt": "2026-10-15T19:25:34.073615+00:00"
+      "checkedAt": "2026-10-15T20:19:55.558495+00:00"
     },
     {
       "name": "17_rfp_ingestion",
@@ -73,7 +73,7 @@
           }
         }
       ],
-      "checkedAt": "2026-10-15T19:25:34.074289+00:00"
+      "checkedAt": "2026-10-15T20:19:55.560134+00:00"
     },
     {
       "name": "18_company_research",
@@ -116,7 +116,7 @@
           }
         }
       ],
-      "checkedAt": "2026-10-15T19:25:34.075557+00:00"
+      "checkedAt": "2026-10-15T20:19:55.561500+00:00"
     },
     {
       "name": "19_proposal_content",
@@ -183,7 +183,7 @@
           }
         }
       ],
-      "checkedAt": "2026-10-15T19:25:34.075982+00:00"
+      "checkedAt": "2026-10-15T20:19:55.562624+00:00"
     },
     {
       "name": "20_presentation_design",
@@ -195,7 +195,7 @@
       "changed": false,
       "changes": [],
       "credentialsBound": [],
-      "checkedAt": "2026-10-15T19:25:34.082655+00:00"
+      "checkedAt": "2026-10-15T20:19:55.564073+00:00"
     },
     {
       "name": "21_presentation_render",
@@ -214,17 +214,20 @@
           }
         }
       ],
-      "checkedAt": "2026-10-15T19:25:34.089894+00:00"
+      "checkedAt": "2026-10-15T20:19:55.565168+00:00"
     },
     {
       "name": "22_proposal_delivery",
       "id": "THlIjhYIJAdwVSZ8",
       "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/THlIjhYIJAdwVSZ8",
       "active": true,
-      "versionId": "69a9b01c-81db-49e5-b9e7-4bb43bc15136",
-      "activeVersionId": "69a9b01c-81db-49e5-b9e7-4bb43bc15136",
-      "changed": false,
-      "changes": [],
+      "versionId": "efb5a035-0b83-4aa3-a029-3dd82d83b09c",
+      "activeVersionId": "efb5a035-0b83-4aa3-a029-3dd82d83b09c",
+      "changed": true,
+      "changes": [
+        "nodes",
+        "connections"
+      ],
       "credentialsBound": [
         {
           "node": "POST proposal workflow",
@@ -293,6 +296,12 @@
           }
         },
         {
+          "node": "Store private PDF",
+          "bindings": {
+            "httpHeaderAuth": "OliveSoft Supabase Storage"
+          }
+        },
+        {
           "node": "Publish artifact",
           "bindings": {
             "postgres": "Postgres account"
@@ -305,7 +314,7 @@
           }
         }
       ],
-      "checkedAt": "2026-10-15T19:25:34.091780+00:00"
+      "checkedAt": "2026-10-15T20:19:57.861244+00:00"
     },
     {
       "name": "23_proposal_review",
@@ -314,10 +323,8 @@
       "active": true,
       "versionId": "d569f9d0-d85f-4b4d-99fe-ba8603f899df",
       "activeVersionId": "d569f9d0-d85f-4b4d-99fe-ba8603f899df",
-      "changed": true,
-      "changes": [
-        "new"
-      ],
+      "changed": false,
+      "changes": [],
       "credentialsBound": [
         {
           "node": "POST proposal review",
@@ -344,7 +351,7 @@
           }
         }
       ],
-      "checkedAt": "2026-10-15T19:25:37.026925+00:00"
+      "checkedAt": "2026-10-15T20:19:57.862066+00:00"
     }
   ]
 }

@@ -1,0 +1,9 @@
+{
+  "url": "https://olivesoft-lime.vercel.app/proposals",
+  "checkedAt": "2026-10-15T20:22:36.590Z",
+  "signInVisible": true,
+  "rawTokenField": false,
+  "mobileOverflow": false,
+  "mockedApi": false,
+  "limitations": "No real account login/generation/edit/download performed"
+}

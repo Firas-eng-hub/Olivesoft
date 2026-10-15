@@ -1,0 +1,38 @@
+{
+  "origin": "https://olivesoft-lime.vercel.app",
+  "checkedAt": "2026-10-15T20:20:27.702308+00:00",
+  "routes": [
+    {
+      "path": "/",
+      "httpStatus": 200
+    },
+    {
+      "path": "/proposals",
+      "httpStatus": 200,
+      "sessionCheckingUI": true,
+      "noRawTokenInput": true,
+      "generationNotConfigured": false
+    },
+    {
+      "path": "/api/proposals/session",
+      "httpStatus": 200,
+      "authenticated": false
+    },
+    {
+      "path": "/api/proposals?limit=1",
+      "httpStatus": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "path": "/api/proposals/review?proposalId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "httpStatus": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "path": "/api/proposals/workflow?proposalId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "httpStatus": 401,
+      "code": "UNAUTHORIZED"
+    }
+  ],
+  "limits": "HTTP/configuration checks only; real individual-account generation and revision journey not performed."
+}

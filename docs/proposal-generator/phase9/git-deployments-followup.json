@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-10-15T20:23:05.714Z",
+  "codeCommit": "8822a67cd6cb10ff21af7b2976ca871b6a36eeb9",
+  "deployments": [
+    {
+      "name": "olivesoft",
+      "id": "dpl_GBhSbyyRDaopXFfZsv2rdX5EP5Rp",
+      "state": "READY",
+      "commit": "8822a67cd6cb10ff21af7b2976ca871b6a36eeb9",
+      "url": "https://olivesoft-590n5mcvw-mohamed-firas-berriris-projects.vercel.app"
+    },
+    {
+      "name": "olivesoft-og6r",
+      "id": "dpl_GmCNkTuTVsc6XLzTqbX3CCYrerwX",
+      "state": "READY",
+      "commit": "8822a67cd6cb10ff21af7b2976ca871b6a36eeb9",
+      "url": "https://olivesoft-og6r-4cxa502jq-mohamed-firas-berriris-projects.vercel.app"
+    }
+  ]
+}

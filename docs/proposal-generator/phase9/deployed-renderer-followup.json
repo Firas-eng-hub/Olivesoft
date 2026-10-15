@@ -1,0 +1,29 @@
+{
+  "executionId": "10900",
+  "executionMode": "manual",
+  "rendererUrl": "https://olivesoft-og6r.vercel.app/api/render",
+  "checkedAt": "2026-10-15T20:22:12.035240+00:00",
+  "httpStatus": 200,
+  "status": "structural-only",
+  "slideCount": 15,
+  "pdfPageCount": 15,
+  "files": [
+    {
+      "kind": "pptx",
+      "sizeBytes": 316615,
+      "sha256": "afb33ceee0a2ffee6706b052e0babdf94c313963709f61e8d61366cfa5219a1a"
+    },
+    {
+      "kind": "pdf",
+      "sizeBytes": 33353,
+      "sha256": "a0ba3dd200d6b84fbed306a640f0cefd028f526d00185a587b5631843b515f1f"
+    }
+  ],
+  "scope": "Temporary unpublished n8n workflow using existing renderer credential; synthetic all-15-family fixture; both files decoded and checked for signature/size/hash and PPTX slide count",
+  "localTokenCheck": "Ignored local renderer token returned 401; existing live n8n credential returned 200; no credential readback/rotation needed",
+  "limitations": [
+    "Not real user Auth, model generation or private Storage delivery",
+    "Not PowerPoint-rendered parity or acceptance"
+  ],
+  "temporaryWorkflowAndExecutionRemoved": true
+}
