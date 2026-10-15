@@ -1,0 +1,341 @@
+{
+  "name": "16_proposal_foundation",
+  "nodes": [
+    {
+      "id": "7504a412-ba54-9d88-a8a5-3422367c2577",
+      "name": "POST proposals",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/proposals",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "proposal-foundation-v1"
+    },
+    {
+      "id": "84027e64-03f6-29d8-99e3-fdb65f30849a",
+      "name": "Validate request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free source embedded verbatim into the n8n Code node by the exporter.\nfunction validateProposalCommand(value) {\n  const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);\n  const keys = (v, allowed) => {\n    if (!object(v) || Object.keys(v).some(k => !allowed.includes(k))) throw Error('Unexpected field');\n  };\n  const text = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.length <= max;\n  const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);\n  keys(value, ['operation', 'input']);\n  const { operation, input } = value;\n  if (!['create', 'get', 'list', 'queue', 'retry'].includes(operation)) throw Error('Invalid operation');\n  if (operation === 'create') {\n    keys(input, ['idempotencyKey', 'request']);\n    const r = input.request;\n    keys(r, ['schemaVersion','title','clientName','bidderName','language','desiredSlideCount','templateVersion','instructions','rfpArtifactId']);\n    if (!text(input.idempotencyKey, 8, 200) || r.schemaVersion !== 1 ||\n        !text(r.title, 1, 120) || !text(r.clientName, 1, 120) || !text(r.bidderName, 1, 120) ||\n        !['en', 'fr'].includes(r.language) || !Number.isInteger(r.desiredSlideCount) ||\n        r.desiredSlideCount < 1 || r.desiredSlideCount > 60 || !text(r.templateVersion, 1, 80) ||\n        !text(r.instructions, 0, 4000) || r.rfpArtifactId !== null) throw Error('Invalid proposal request');\n  } else if (operation === 'list') {\n    keys(input, ['limit', 'offset']);\n    if (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100 ||\n        !Number.isInteger(input.offset) || input.offset < 0 || input.offset > 100000) throw Error('Invalid pagination');\n  } else {\n    keys(input, operation === 'get' ? ['proposalId'] : ['proposalId', 'idempotencyKey']);\n    if (!uuid(input.proposalId) || (operation !== 'get' && !text(input.idempotencyKey, 8, 200))) throw Error('Invalid proposal identity');\n  }\n  return value;\n}\n\nconst fail=(status,code)=>[{json:{valid:false,http_status:status,body:{code}}}];\nconst authorization=String($json.headers?.authorization??'');\nif(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return fail(401,'UNAUTHORIZED');\ntry {\n if(JSON.stringify($json.body).length>16384)return fail(413,'REQUEST_TOO_LARGE');\n const command=validateProposalCommand($json.body);\n return [{json:{valid:true,authorization,command}}];\n} catch { return fail(400,'INVALID_REQUEST'); }\n"
+      }
+    },
+    {
+      "id": "f58d52cb-2258-3267-3b94-c762b3dce435",
+      "name": "Valid request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
+      "name": "Verify Supabase user",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        690,
+        -100
+      ],
+      "parameters": {
+        "url": "https://okhntgauzbumgidpuyvx.supabase.co/auth/v1/user",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Validate request').first().json.authorization }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
+      "name": "Validate verified identity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst response=$json;\nconst user=response.body;\nconst uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst command=$('Validate request').first().json.command;\nif(response.statusCode!==200 || !uuid.test(user?.id??'') || user?.is_anonymous!==false) {\n const denied=[401,403].includes(response.statusCode) || (response.statusCode===200 && user?.is_anonymous===true);\n return [{json:{valid:false,http_status:denied?401:503,body:{code:denied?'UNAUTHORIZED':'AUTH_UNAVAILABLE'}}}];\n}\nreturn [{json:{valid:true,actor:user.id,operation:command.operation,input_json:JSON.stringify(command.input)}}];\n"
+      }
+    },
+    {
+      "id": "8b79d56d-0a88-7f57-d045-5af3e885f66e",
+      "name": "Verified user?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1150,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7f757b3b-e4d1-5a88-db8b-932430dcd0e8",
+      "name": "Proposal repository transaction",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1380,
+        -200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.proposal_foundation_api($1::uuid,$2::text,$3::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$json.actor, $json.operation, $json.input_json] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "210315dd-3452-887e-e1ab-9c28b452c13e",
+      "name": "Format service response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1610,
+        -200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst r=$json.response;\nif(!r || ![200,201,202,400,401,404,409].includes(r.http_status))return [{json:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];\nreturn [{json:r}];\n"
+      }
+    },
+    {
+      "id": "ff72d2f3-8ccd-6a69-1b2f-232a928f7f26",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1840,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "private, no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "62179df9-401f-6493-d950-ca194ee6918a",
+      "name": "Setup and boundaries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -500
+      ],
+      "parameters": {
+        "content": "Phase 1 foundation only. Bind POST proposals to OLIVESOFT_N8N_UPLOAD_API_KEY; Verify Supabase user to OliveSoft Supabase Auth (Header Auth: apikey with publishable/anon key); repository to Postgres account. Migration 008 required. No scheduler/agents/rendering. User ID only from verified Auth response. Keep successful/failed execution data storage disabled: request includes bearer token. See docs/proposal-generator/foundation.md.",
+        "height": 220,
+        "width": 600
+      }
+    }
+  ],
+  "connections": {
+    "POST proposals": {
+      "main": [
+        [
+          {
+            "node": "Validate request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate request": {
+      "main": [
+        [
+          {
+            "node": "Valid request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid request?": {
+      "main": [
+        [
+          {
+            "node": "Verify Supabase user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Supabase user": {
+      "main": [
+        [
+          {
+            "node": "Validate verified identity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate verified identity": {
+      "main": [
+        [
+          {
+            "node": "Verified user?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verified user?": {
+      "main": [
+        [
+          {
+            "node": "Proposal repository transaction",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proposal repository transaction": {
+      "main": [
+        [
+          {
+            "node": "Format service response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format service response": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

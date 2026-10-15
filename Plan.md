@@ -62,6 +62,11 @@ Use the supplied filenames consistently in exports, documentation, imports, and 
 | `13_tender_discovery.json` | Dhiya | Existing manual TED/Tavily suggestion endpoints; retained until automatic discovery passes live checks |
 | `14_opportunity_scan.json` | Dhiya / Nour | Daily TED and Tavily scan, GLM extraction of quoted requirements, staging, deduplication, and durable intake |
 | `15_opportunity_api.json` | Dhiya | Authenticated saved-opportunity list, candidate review, and acceptance with comments |
+| `16_proposal_foundation.json` | Dhiya | Owner-scoped create/read/list and durable foundation-task queue/retry; migration 008 and individual Supabase Auth required; inactive export, hosted verification pending |
+| `17_rfp_ingestion.json` | Dhiya | Private owner-scoped UTF-8 TXT ingestion, source-cited deterministic RFP analysis and unassessed response baseline; migration 009; inactive export, hosted verification pending |
+| `18_company_research.json` | Dhiya | Separate owner-scoped client/bidder profiles, reviewed official excerpts, brand/source/asset registries and neutral/manual fallbacks; migration 010; inactive export, hosted verification pending |
+| `19_proposal_content.json` | Dhiya / Firas | Owner-scoped content orchestrator with bounded GLM strategy/writing, frozen evidence, fenced retries/checkpoints and sourced outline; migration 011; inactive export, hosted verification pending |
+| `20_presentation_design.json` | Dhiya / Firas | Internal import-free design resolver with pinned provisional corporate template, 15 layout families and preserved slide content; inactive export, no rendering; Phase 5 review pending |
 | Reusable validator sub-workflow | Shared | Missing; validate shared input/output schemas without assuming npm imports |
 
 `00_test.json` is an echo test, not intake. It currently has no webhook authentication and must not be counted as the authenticated feasibility test.

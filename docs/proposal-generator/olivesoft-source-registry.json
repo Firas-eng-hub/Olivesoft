@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "companyName": "OliveSoft",
+  "officialUrl": "https://www.olivesoft.fr/en",
+  "domainConfirmation": {
+    "method": "user-provided-official-url",
+    "date": "2026-10-15",
+    "role": "bidder",
+    "roleConfirmation": "User explicitly confirmed OliveSoft is the bidder on 2026-10-15."
+  },
+  "sources": [
+    {
+      "id": "olivesoft-home-2026-10-15",
+      "url": "https://www.olivesoft.fr/en",
+      "accessedDate": "2026-10-15",
+      "method": "web-read-and-direct-https-html-retrieval",
+      "claim": "OliveSoft describes itself as a Data & AI partner.",
+      "excerpt": "Your Data & AI Partner | OliveSoft",
+      "verification": "official-site-statement; not an independent capability audit"
+    }
+  ],
+  "assets": [
+    {
+      "id": "olivesoft-home-logo-2026-10-15",
+      "owner": "OliveSoft (attributed by official page reference; legal ownership not independently checked)",
+      "kind": "logo",
+      "url": "https://www.olivesoft.fr/sites/default/files/olivesoft-logo_0.svg",
+      "sourceId": "olivesoft-home-2026-10-15",
+      "pageReference": "<img src=\"/sites/default/files/olivesoft-logo_0.svg\" alt=\"Home\">",
+      "accessedDate": "2026-10-15",
+      "retrieved": true,
+      "sizeBytes": 17940,
+      "sha256": "fa87557e048187c4544b6785506bedf5b60cac26b43ea3416cc3d6a1c62a27cf",
+      "width": 490,
+      "height": 118,
+      "viewBox": "0 0 490 118",
+      "verification": "official-page-reference-and-byte-retrieval; no visual or legal approval",
+      "rights": null,
+      "approvedForUse": false,
+      "retention": "inspection only in /tmp/olivesoft-phase3-logo.svg; no logo bytes committed, embedded or activated",
+      "fallback": "neutral styling; obtain approved logo and usage rules from owner"
+    }
+  ],
+  "brand": {
+    "officialGuidelines": null,
+    "verifiedColors": [],
+    "verifiedFonts": [],
+    "observedWebsiteFontLinks": [
+      "Raleway",
+      "Open Sans",
+      "Rubik"
+    ],
+    "fontObservationSourceId": "olivesoft-home-2026-10-15",
+    "verification": "Font names occur in HTML stylesheet links; this does not establish approved brand fonts or licensing.",
+    "fallback": "neutral; plan Appendix A palette remains provisional"
+  },
+  "unknowns": [
+    "Published authoritative brand manual, precise approved colors and fonts, logo variants, clear space and minimum sizing not established.",
+    "Asset reuse permission and font licensing not established.",
+    "This development-time source retrieval is not a hosted n8n research execution."
+  ]
+}

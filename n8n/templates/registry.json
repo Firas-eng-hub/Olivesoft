@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "olivesoft-corporate",
+      "version": "1.0.0",
+      "path": "olivesoft/1.0.0.json",
+      "sha256": "08ab28b8ceee5ceea7c949d8dd359a11d72daba6f8f9344d3a4c4fc66a015737"
+    }
+  ]
+}

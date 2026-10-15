@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "template": {
+    "id": "olivesoft-corporate",
+    "version": "1.0.0"
+  },
+  "proposal": {
+    "id": "synthetic-proposal-b",
+    "title": "Separate brand and content demonstration",
+    "clientName": "Synthetic Buyer B",
+    "bidderName": "Synthetic Bidder B",
+    "language": "fr"
+  },
+  "profiles": {
+    "bidder": {
+      "id": "bidder-b",
+      "role": "bidder",
+      "name": "Synthetic Bidder B",
+      "domain": null,
+      "identityVerified": true,
+      "facts": [],
+      "assets": [],
+      "sources": [],
+      "unknowns": [
+        "No approved logo supplied."
+      ]
+    },
+    "client": {
+      "id": "buyer-b",
+      "role": "client",
+      "name": "Synthetic Buyer B",
+      "domain": null,
+      "identityVerified": false,
+      "facts": [],
+      "assets": [],
+      "sources": [],
+      "unknowns": [
+        "No approved logo supplied."
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "fixture-design-source",
+      "url": null,
+      "documentId": "synthetic-phase5-design-fixture",
+      "page": 1,
+      "section": "Synthetic specification demonstration",
+      "excerpt": "Design demonstration — synthetic tender\nPrepared for Synthetic Buyer A\nDiscussion draft; scope and commitments require approval\nProposed: validate the priorities before commitment.\nClarify the agreed scope.\nEstablish traceable acceptance criteria.\nIdentify evidence gaps before submission.\nIllustrative before-state: requests arrive through separate channels.\nProposed business impact: make ownership and review steps explicit.\nProposed discovery and scope validation\nProposed integration boundaries\nProposed acceptance and handover\nSource systems — illustrative\nIngestion boundary — illustrative\nShared data layer — illustrative\nAccess boundary — illustrative\nReporting interface — illustrative\nOperations interface — illustrative\nDiscover requirements\nReview feasibility\nAgree acceptance criteria\nDiscovery — dates to agree\nDesign review — estimated sequence\nAcceptance — dates to agree\nScope baseline\nOwner to confirm\nDiscovery\nClient review required\nBoundary diagram\nOwner to confirm\nDesign\nJoint review required\nProposed: measure review completion.\nProposed: track unresolved requirements.\nTargets and baselines require user input.\nIllustrative scope ambiguity\nAssessment pending\nProposed scope review\nOwner to confirm\nIllustrative access dependency\nAssessment pending\nProposed access review\nOwner to confirm\nProposed client decision owner — person to confirm\nProposed bidder delivery owner — person to confirm\nProposed joint review forum — membership to agree\nSynthetic reference for layout testing only.\nThis is not an OliveSoft client or case study.\nFixture reuse permission applies only to this synthetic text.\nProposed design direction — approval pending\nReview the proposed scope and responsibilities.\nConfirm brand tokens and permitted assets.\nApprove the next phase explicitly; no contact details supplied.\nFixture requirement A\nResponse requires user input\nPending review\nFixture requirement B\nResponse requires user input\nPending review",
+      "retrievedAt": "2026-10-15T00:00:00Z"
+    }
+  ],
+  "slides": [
+    {
+      "id": "design-1",
+      "purpose": "cover",
+      "title": "Valider le périmètre avant engagement",
+      "body": [
+        "Démonstration synthétique pour le client B.",
+        "Direction graphique provisoire à confirmer."
+      ],
+      "sourceIds": [
+        "fixture-design-source"
+      ],
+      "requirementIds": [],
+      "speakerNotes": "Synthetic design example; not verified bid content."
+    },
+    {
+      "id": "design-8",
+      "purpose": "deliverables",
+      "title": "Define acceptance alongside each proposed deliverable",
+      "body": [
+        "Scope baseline",
+        "Owner to confirm",
+        "Discovery",
+        "Client review required",
+        "Boundary diagram",
+        "Owner to confirm",
+        "Design",
+        "Joint review required"
+      ],
+      "sourceIds": [
+        "fixture-design-source"
+      ],
+      "requirementIds": [],
+      "speakerNotes": "Synthetic design example; not verified bid content.",
+      "structure": {
+        "type": "table"
+      }
+    },
+    {
+      "id": "design-14",
+      "purpose": "closing",
+      "title": "Resolve evidence gaps before the next approval",
+      "body": [
+        "Review the proposed scope and responsibilities.",
+        "Confirm brand tokens and permitted assets.",
+        "Approve the next phase explicitly; no contact details supplied."
+      ],
+      "sourceIds": [
+        "fixture-design-source"
+      ],
+      "requirementIds": [],
+      "speakerNotes": "Synthetic design example; not verified bid content."
+    }
+  ],
+  "bidderBrand": {
+    "role": "bidder",
+    "profileId": "bidder-b",
+    "status": "provisional",
+    "colors": {
+      "navy.deep": "#102640",
+      "ink": "#162B45"
+    },
+    "fonts": {
+      "heading": "Aptos"
+    }
+  }
+}

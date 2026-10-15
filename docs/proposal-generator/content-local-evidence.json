@@ -1,0 +1,29 @@
+{
+  "environment": "disposable PostgreSQL 16; exported graph; mocked Auth/LLM",
+  "state": "content_ready",
+  "trace": [
+    {
+      "at": "2026-10-15T15:34:38.732632+00:00",
+      "stage": "dependencies_ready"
+    },
+    {
+      "at": "2026-10-15T15:34:38.732636+00:00",
+      "stage": "strategy",
+      "attempt": 1
+    },
+    {
+      "at": "2026-10-15T15:34:38.839475+00:00",
+      "stage": "writing"
+    },
+    {
+      "at": "2026-10-15T15:34:39.008455+00:00",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-15T15:34:39.111345+00:00",
+      "stage": "content_ready"
+    }
+  ],
+  "slideCount": 11,
+  "assertions": "ownership, replay, dependencies, bounded retries, checkpoint reuse, concurrent claim, stale fences, invalid transition, SQL outage recovery, role denial; passed"
+}

@@ -1,0 +1,628 @@
+{
+  "name": "17_rfp_ingestion",
+  "nodes": [
+    {
+      "id": "76079d88-4435-c324-6442-c4285853f0e9",
+      "name": "POST RFP",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/proposals/rfp",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryData": true,
+          "binaryPropertyName": "data"
+        }
+      },
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "rfp-ingestion-v1"
+    },
+    {
+      "id": "2b09b455-58cd-1ffc-2da2-16a15c36284a",
+      "name": "Validate upload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free deterministic analysis service, embedded verbatim in n8n.\n// Uploaded text is data only: no model, tools, network, eval or document-driven routing.\nfunction validateRfpUpload(headers, bytes) {\n  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n  if (!uuid.test(headers['x-proposal-id'] || '') ||\n      !/^[A-Za-z0-9_-]{8,120}$/.test(headers['idempotency-key'] || '')) throw Error('INVALID_IDENTITY');\n  if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,115}\\.txt$/i.test(headers['x-rfp-filename'] || '') ||\n      !/^text\\/plain(?:;\\s*charset=utf-8)?$/i.test(headers['content-type'] || '')) throw Error('UNSUPPORTED_FILE');\n  if (!bytes.length || bytes.length > 262144) throw Error('FILE_SIZE');\n  const text = bytes.toString('utf8');\n  // Round-trip rejects malformed UTF-8 rather than silently replacing bytes.\n  if (!bytes.equals(Buffer.from(text, 'utf8')) || /[\\x00-\\x08\\x0b\\x0e-\\x1f\\x7f]/.test(text) ||\n      /^\\s*(?:%PDF-|PK\\x03\\x04|<!doctype|<html|\\{\\\\rtf)/i.test(text)) throw Error('INVALID_TEXT');\n  if (!text.trim()) throw Error('EMPTY_TEXT');\n  return { proposalId: headers['x-proposal-id'].toLowerCase(), key: headers['idempotency-key'],\n    filename: headers['x-rfp-filename'], text };\n}\n\nfunction analyzeRfp(text, artifactId, retrievedAt) {\n  if (typeof text !== 'string' || text.length > 262144 || !text.trim()) throw Error('INVALID_TEXT');\n  const headingKinds = [\n    ['objectives', /^(?:objectives?|goals?|purpose|objectifs?|objet)$/i],\n    ['technical', /^(?:technical(?: requirements)?|exigences techniques|specifications techniques)$/i],\n    ['requirements', /^(?:mandatory(?: requirements)?|requirements?|exigences(?: obligatoires)?|obligations)$/i],\n    ['evaluationCriteria', /^(?:evaluation(?: criteria)?|award criteria|crit[eè]res (?:d['’ ]?[eé]valuation|d['’ ]?attribution))$/i],\n    ['dates', /^(?:dates?|deadlines?|submission deadline|date limite|calendrier|[eé]ch[eé]ances?)$/i],\n    ['deliverables', /^(?:deliverables?|livrables?)$/i],\n    ['constraints', /^(?:constraints?|contraintes?|budget|commercial(?: requirements)?|administrative(?: requirements)?)$/i],\n  ];\n  const normalizeHeading = s => s.replace(/^\\s*(?:#{1,6}\\s*|\\d+(?:\\.\\d+)*[.)]?\\s+)/, '').replace(/:\\s*$/, '').trim();\n  const kindOf = s => headingKinds.find(([, re]) => re.test(normalizeHeading(s)))?.[0];\n  const suspicious = /ignore.{0,40}(?:instructions?|previous|above)|system\\s*(?:prompt|message|:)|developer\\s*(?:message|:)|reveal.{0,40}(?:secret|token|password)|exfiltrat|https?:\\/\\/\\S+.*(?:send|token)|(?:send|upload).{0,40}(?:secret|token|password)|ignor(?:ez|er).{0,40}instructions|<\\/?(?:system|assistant|tool)>/i;\n  const sources = [], requirements = [], facts = [], unclassifiedSourceIds = [], quarantinedSourceIds = [];\n  const unknowns = [], warnings = ['Conservative section-based extraction; human review required. Unclassified text is retained.'];\n  let section = 'Unlabelled', kind = null, page = 1, line = 0;\n  const hasPages = text.includes('\\f');\n  const parts = text.split(/(\\f)|\\r\\n|\\n|\\r/).filter(s => s !== undefined);\n  if (parts.length > 4000) throw Error('TOO_MANY_LINES');\n  for (const raw of parts) {\n    if (raw === '\\f') { page++; line = 0; continue; }\n    line++;\n    if (!raw.trim()) continue;\n    if (raw.length > 4000) throw Error('LINE_TOO_LONG');\n    const isSuspicious = suspicious.test(raw);\n    const heading = !isSuspicious && kindOf(raw);\n    if (heading) { kind = heading; section = raw.trim(); continue; }\n    // Other explicit headings end the preceding recognized section.\n    if (!isSuspicious && (/^\\s*#{1,6}\\s+/.test(raw) || /^\\s*\\d+(?:\\.\\d+)*[.)]?\\s+[^:]{1,100}:\\s*$/.test(raw))) {\n      section = raw.trim(); kind = null; continue;\n    }\n    const id = `src-${sources.length + 1}`;\n    sources.push({ id, url: null, documentId: artifactId, page: hasPages ? page : null,\n      section, lineStart: line, lineEnd: line, excerpt: raw, retrievedAt });\n    if (isSuspicious) { quarantinedSourceIds.push(id); continue; }\n    let factKind = kind;\n    const labelled = raw.match(/^\\s*(?:[-*]\\s*)?([^:]{1,60}):\\s*(.+)$/);\n    if (labelled && kindOf(labelled[1])) factKind = kindOf(labelled[1]);\n    const mandatory = /\\b(?:must|shall|mandatory|required|obligatoire|doit|doivent)\\b/i.test(raw) ||\n      (factKind === 'requirements' && /mandatory|obligatoire/i.test(labelled?.[1] ?? section));\n    if (['technical', 'requirements'].includes(factKind) || mandatory) {\n      requirements.push({ id: `req-${requirements.length + 1}`, text: raw, mandatory: mandatory ? true : /\\b(?:optional|optionnel|facultatif)\\b/i.test(raw) ? false : null,\n        category: factKind === 'technical' ? 'technical' : /\\b(?:price|budget|payment|prix|paiement)\\b/i.test(raw) ? 'commercial' : /\\b(?:submit|submission|certificat|soumission)\\b/i.test(raw) ? 'administrative' : 'other', sourceIds: [id] });\n    }\n    if (['objectives','evaluationCriteria','dates','deliverables','constraints'].includes(factKind)) {\n      facts.push({ kind: factKind, text: raw, sourceIds: [id] });\n    } else if (!['technical','requirements'].includes(factKind) && !mandatory) unclassifiedSourceIds.push(id);\n    if (/\\b(?:TBD|TBC|unknown|not specified|to be confirmed|[aà] confirmer|non pr[eé]cis[eé])\\b/i.test(raw)) unknowns.push(`Unresolved source fact: ${id}`);\n  }\n  const byKind = k => facts.filter(f => f.kind === k).map(f => f.text);\n  // Normalize only a single explicitly labelled, valid ISO submission deadline.\n  const deadlineFacts = facts.filter(f => f.kind === 'dates' && /submission deadline|date limite|^\\s*deadline\\s*:/i.test(f.text));\n  const dates = deadlineFacts.flatMap(f => f.text.match(/\\b\\d{4}-\\d{2}-\\d{2}\\b/g) || []);\n  const unique = [...new Set(dates)];\n  const date = unique.length === 1 && !deadlineFacts.some(f => /TBD|TBC|confirmer|unknown/i.test(f.text)) ? unique[0] : null;\n  const deadline = date && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date ? date : null;\n  if (!deadline) unknowns.push('Submission deadline is missing, ambiguous or not an explicit ISO date.');\n  unknowns.push('Budget amount/currency is not normalized; confirm from source or with the user.');\n  for (const k of ['objectives','evaluationCriteria','deliverables','constraints']) if (!byKind(k).length) unknowns.push(`${k} not explicitly identified.`);\n  if (!requirements.length) unknowns.push('No requirements identified; review original document.');\n  if (requirements.some(r => r.mandatory === null)) unknowns.push('Some requirement obligation levels are unspecified.');\n  if (unclassifiedSourceIds.length) warnings.push('Unclassified source lines require human review.');\n  if (quarantinedSourceIds.length) warnings.push('Potential embedded instructions quarantined for human review.');\n  return { schemaVersion: 1, sourceArtifactId: artifactId, method: 'conservative-sections-v1',\n    requirements, objectives: byKind('objectives'), evaluationCriteria: byKind('evaluationCriteria'),\n    dates: byKind('dates'), deliverables: byKind('deliverables'), constraints: byKind('constraints'),\n    deadline, budget: null, sources, facts, unknowns, warnings, unclassifiedSourceIds, quarantinedSourceIds,\n    responseMapping: requirements.map(r => ({ requirementId: r.id, sourceIds: r.sourceIds,\n      status: 'Requires User Input', response: null, slideIds: [], note: 'Response not assessed in Phase 2.' })) };\n}\n\nconst item=$input.first(),headers=item.json.headers??{};\nconst authorization=String(headers.authorization??'');\nif(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return [{json:{valid:false,http_status:401,body:{code:'UNAUTHORIZED'}}}];\ntry {\n const bytes=await this.helpers.getBinaryDataBuffer(0,'data');\n const upload=validateRfpUpload(headers,bytes);\n return [{json:{valid:true,authorization,upload},binary:item.binary}];\n} catch(e) {\n const status=e.message==='FILE_SIZE'?413:e.message==='UNSUPPORTED_FILE'?415:400;\n return [{json:{valid:false,http_status:status,body:{code:'INVALID_UPLOAD'}}}];\n}"
+      },
+      "position": [
+        230,
+        0
+      ]
+    },
+    {
+      "id": "4d857b50-dba5-9b06-6a07-9a05a69e85d2",
+      "name": "Valid upload?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        460,
+        0
+      ]
+    },
+    {
+      "id": "2603a83a-e2c3-50e8-f48e-5a0507434015",
+      "name": "Verify Supabase user",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "parameters": {
+        "url": "https://okhntgauzbumgidpuyvx.supabase.co/auth/v1/user",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Validate upload').first().json.authorization }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "position": [
+        690,
+        -100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "db8acce2-17c2-497e-9e07-c32ba98bcb09",
+      "name": "Validate verified identity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst response=$json,user=response.body;\nif(response.statusCode!==200 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user?.id??'') || user?.is_anonymous!==false) {\n const denied=[401,403].includes(response.statusCode)||(response.statusCode===200&&user?.is_anonymous===true);\n return [{json:{valid:false,http_status:denied?401:503,body:{code:denied?'UNAUTHORIZED':'AUTH_UNAVAILABLE'}}}];\n}\nreturn [{json:{valid:true,actor:user.id}}];"
+      },
+      "position": [
+        920,
+        -100
+      ]
+    },
+    {
+      "id": "290ae478-d580-0dcf-b96e-00353b7d3963",
+      "name": "Verified user?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1150,
+        -100
+      ]
+    },
+    {
+      "id": "d1956295-9187-d054-8c6c-2c7ebae71c05",
+      "name": "Reserve source",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.begin_rfp_ingestion($1::uuid,$2::uuid,$3::text,$4::text,$5::text) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$json.actor, $('Validate upload').first().json.upload.proposalId, $('Validate upload').first().json.upload.key, $('Validate upload').first().json.upload.filename, $('Validate upload').first().json.upload.text] }}"
+        }
+      },
+      "position": [
+        1380,
+        -200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8993b031-698e-2268-df36-f9027038de43",
+      "name": "Reservation result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r=$json.response;\nreturn [{json:r??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'},proceed:false}}];"
+      },
+      "position": [
+        1610,
+        -200
+      ]
+    },
+    {
+      "id": "c243e5fa-ceda-d13a-22c6-6d10f7d50cdf",
+      "name": "Source reserved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.proceed === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1840,
+        -200
+      ]
+    },
+    {
+      "id": "e31461f7-8db2-1ecb-99fe-987d4f791d71",
+      "name": "Analyze source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free deterministic analysis service, embedded verbatim in n8n.\n// Uploaded text is data only: no model, tools, network, eval or document-driven routing.\nfunction validateRfpUpload(headers, bytes) {\n  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n  if (!uuid.test(headers['x-proposal-id'] || '') ||\n      !/^[A-Za-z0-9_-]{8,120}$/.test(headers['idempotency-key'] || '')) throw Error('INVALID_IDENTITY');\n  if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,115}\\.txt$/i.test(headers['x-rfp-filename'] || '') ||\n      !/^text\\/plain(?:;\\s*charset=utf-8)?$/i.test(headers['content-type'] || '')) throw Error('UNSUPPORTED_FILE');\n  if (!bytes.length || bytes.length > 262144) throw Error('FILE_SIZE');\n  const text = bytes.toString('utf8');\n  // Round-trip rejects malformed UTF-8 rather than silently replacing bytes.\n  if (!bytes.equals(Buffer.from(text, 'utf8')) || /[\\x00-\\x08\\x0b\\x0e-\\x1f\\x7f]/.test(text) ||\n      /^\\s*(?:%PDF-|PK\\x03\\x04|<!doctype|<html|\\{\\\\rtf)/i.test(text)) throw Error('INVALID_TEXT');\n  if (!text.trim()) throw Error('EMPTY_TEXT');\n  return { proposalId: headers['x-proposal-id'].toLowerCase(), key: headers['idempotency-key'],\n    filename: headers['x-rfp-filename'], text };\n}\n\nfunction analyzeRfp(text, artifactId, retrievedAt) {\n  if (typeof text !== 'string' || text.length > 262144 || !text.trim()) throw Error('INVALID_TEXT');\n  const headingKinds = [\n    ['objectives', /^(?:objectives?|goals?|purpose|objectifs?|objet)$/i],\n    ['technical', /^(?:technical(?: requirements)?|exigences techniques|specifications techniques)$/i],\n    ['requirements', /^(?:mandatory(?: requirements)?|requirements?|exigences(?: obligatoires)?|obligations)$/i],\n    ['evaluationCriteria', /^(?:evaluation(?: criteria)?|award criteria|crit[eè]res (?:d['’ ]?[eé]valuation|d['’ ]?attribution))$/i],\n    ['dates', /^(?:dates?|deadlines?|submission deadline|date limite|calendrier|[eé]ch[eé]ances?)$/i],\n    ['deliverables', /^(?:deliverables?|livrables?)$/i],\n    ['constraints', /^(?:constraints?|contraintes?|budget|commercial(?: requirements)?|administrative(?: requirements)?)$/i],\n  ];\n  const normalizeHeading = s => s.replace(/^\\s*(?:#{1,6}\\s*|\\d+(?:\\.\\d+)*[.)]?\\s+)/, '').replace(/:\\s*$/, '').trim();\n  const kindOf = s => headingKinds.find(([, re]) => re.test(normalizeHeading(s)))?.[0];\n  const suspicious = /ignore.{0,40}(?:instructions?|previous|above)|system\\s*(?:prompt|message|:)|developer\\s*(?:message|:)|reveal.{0,40}(?:secret|token|password)|exfiltrat|https?:\\/\\/\\S+.*(?:send|token)|(?:send|upload).{0,40}(?:secret|token|password)|ignor(?:ez|er).{0,40}instructions|<\\/?(?:system|assistant|tool)>/i;\n  const sources = [], requirements = [], facts = [], unclassifiedSourceIds = [], quarantinedSourceIds = [];\n  const unknowns = [], warnings = ['Conservative section-based extraction; human review required. Unclassified text is retained.'];\n  let section = 'Unlabelled', kind = null, page = 1, line = 0;\n  const hasPages = text.includes('\\f');\n  const parts = text.split(/(\\f)|\\r\\n|\\n|\\r/).filter(s => s !== undefined);\n  if (parts.length > 4000) throw Error('TOO_MANY_LINES');\n  for (const raw of parts) {\n    if (raw === '\\f') { page++; line = 0; continue; }\n    line++;\n    if (!raw.trim()) continue;\n    if (raw.length > 4000) throw Error('LINE_TOO_LONG');\n    const isSuspicious = suspicious.test(raw);\n    const heading = !isSuspicious && kindOf(raw);\n    if (heading) { kind = heading; section = raw.trim(); continue; }\n    // Other explicit headings end the preceding recognized section.\n    if (!isSuspicious && (/^\\s*#{1,6}\\s+/.test(raw) || /^\\s*\\d+(?:\\.\\d+)*[.)]?\\s+[^:]{1,100}:\\s*$/.test(raw))) {\n      section = raw.trim(); kind = null; continue;\n    }\n    const id = `src-${sources.length + 1}`;\n    sources.push({ id, url: null, documentId: artifactId, page: hasPages ? page : null,\n      section, lineStart: line, lineEnd: line, excerpt: raw, retrievedAt });\n    if (isSuspicious) { quarantinedSourceIds.push(id); continue; }\n    let factKind = kind;\n    const labelled = raw.match(/^\\s*(?:[-*]\\s*)?([^:]{1,60}):\\s*(.+)$/);\n    if (labelled && kindOf(labelled[1])) factKind = kindOf(labelled[1]);\n    const mandatory = /\\b(?:must|shall|mandatory|required|obligatoire|doit|doivent)\\b/i.test(raw) ||\n      (factKind === 'requirements' && /mandatory|obligatoire/i.test(labelled?.[1] ?? section));\n    if (['technical', 'requirements'].includes(factKind) || mandatory) {\n      requirements.push({ id: `req-${requirements.length + 1}`, text: raw, mandatory: mandatory ? true : /\\b(?:optional|optionnel|facultatif)\\b/i.test(raw) ? false : null,\n        category: factKind === 'technical' ? 'technical' : /\\b(?:price|budget|payment|prix|paiement)\\b/i.test(raw) ? 'commercial' : /\\b(?:submit|submission|certificat|soumission)\\b/i.test(raw) ? 'administrative' : 'other', sourceIds: [id] });\n    }\n    if (['objectives','evaluationCriteria','dates','deliverables','constraints'].includes(factKind)) {\n      facts.push({ kind: factKind, text: raw, sourceIds: [id] });\n    } else if (!['technical','requirements'].includes(factKind) && !mandatory) unclassifiedSourceIds.push(id);\n    if (/\\b(?:TBD|TBC|unknown|not specified|to be confirmed|[aà] confirmer|non pr[eé]cis[eé])\\b/i.test(raw)) unknowns.push(`Unresolved source fact: ${id}`);\n  }\n  const byKind = k => facts.filter(f => f.kind === k).map(f => f.text);\n  // Normalize only a single explicitly labelled, valid ISO submission deadline.\n  const deadlineFacts = facts.filter(f => f.kind === 'dates' && /submission deadline|date limite|^\\s*deadline\\s*:/i.test(f.text));\n  const dates = deadlineFacts.flatMap(f => f.text.match(/\\b\\d{4}-\\d{2}-\\d{2}\\b/g) || []);\n  const unique = [...new Set(dates)];\n  const date = unique.length === 1 && !deadlineFacts.some(f => /TBD|TBC|confirmer|unknown/i.test(f.text)) ? unique[0] : null;\n  const deadline = date && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date ? date : null;\n  if (!deadline) unknowns.push('Submission deadline is missing, ambiguous or not an explicit ISO date.');\n  unknowns.push('Budget amount/currency is not normalized; confirm from source or with the user.');\n  for (const k of ['objectives','evaluationCriteria','deliverables','constraints']) if (!byKind(k).length) unknowns.push(`${k} not explicitly identified.`);\n  if (!requirements.length) unknowns.push('No requirements identified; review original document.');\n  if (requirements.some(r => r.mandatory === null)) unknowns.push('Some requirement obligation levels are unspecified.');\n  if (unclassifiedSourceIds.length) warnings.push('Unclassified source lines require human review.');\n  if (quarantinedSourceIds.length) warnings.push('Potential embedded instructions quarantined for human review.');\n  return { schemaVersion: 1, sourceArtifactId: artifactId, method: 'conservative-sections-v1',\n    requirements, objectives: byKind('objectives'), evaluationCriteria: byKind('evaluationCriteria'),\n    dates: byKind('dates'), deliverables: byKind('deliverables'), constraints: byKind('constraints'),\n    deadline, budget: null, sources, facts, unknowns, warnings, unclassifiedSourceIds, quarantinedSourceIds,\n    responseMapping: requirements.map(r => ({ requirementId: r.id, sourceIds: r.sourceIds,\n      status: 'Requires User Input', response: null, slideIds: [], note: 'Response not assessed in Phase 2.' })) };\n}\n\ntry {\n const r=$('Reservation result').first().json;\n const analysis=analyzeRfp($('Validate upload').first().json.upload.text,r.artifact_id,new Date().toISOString());\n if(Buffer.byteLength(JSON.stringify(analysis),'utf8')>1572864)throw Error('ANALYSIS_LIMIT');\n return [{json:{valid:true,analysis},binary:$('Validate upload').first().binary}];\n} catch {return [{json:{valid:false,analysis:null}}];}"
+      },
+      "position": [
+        2070,
+        -300
+      ]
+    },
+    {
+      "id": "695af889-2da3-210b-965f-556a12dc949c",
+      "name": "Analyzed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        2300,
+        -300
+      ]
+    },
+    {
+      "id": "34446f69-9c46-3169-108f-5ec194f2d962",
+      "name": "Store private source",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/' + $('Reservation result').first().json.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "x-upsert",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "position": [
+        2530,
+        -400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d8d1272a-332a-0d4a-3493-2f64a6664a89",
+      "name": "Confirm storage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst expected='olivesoft-proposal-private/'+$('Reservation result').first().json.path;\nconst ok=[200,201].includes($json.statusCode)&&$json.body?.Key===expected;\nreturn [{json:{storage_ok:ok,analysis:ok?$('Analyze source').first().json.analysis:null}}];"
+      },
+      "position": [
+        2760,
+        -400
+      ]
+    },
+    {
+      "id": "4f5f4245-ef95-69a6-e587-d5b0d90af5f1",
+      "name": "Analysis failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{storage_ok:false,analysis:null}}];"
+      },
+      "position": [
+        2530,
+        -100
+      ]
+    },
+    {
+      "id": "e993d99c-0256-1577-d259-6f9ae9b1afc1",
+      "name": "Finalize ingestion",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.finish_rfp_ingestion($1::uuid,$2::uuid,$3::jsonb,$4::boolean) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Reservation result').first().json.artifact_id, $('Reservation result').first().json.lease_token, JSON.stringify($json.analysis), $json.storage_ok] }}"
+        }
+      },
+      "position": [
+        2990,
+        -200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "21fd1f06-e7e4-8ecd-2642-473d74bfa224",
+      "name": "Format result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst r=$json.response??$json;\nif(![200,201,400,401,404,409,413,415,503].includes(r.http_status)||!r.body)return [{json:{http_status:503,body:{code:'INGESTION_UNAVAILABLE'}}}];\nif([200,201].includes(r.http_status))return [{json:{http_status:r.http_status,body:{schema_version:1,job_id:null,lead_id:null,operation:'rfp_analysis',input:{proposalId:$('Validate upload').first().json.upload.proposalId},result:r.body,warnings:r.body.analysis?.warnings??[]}}}];\nreturn [{json:{http_status:r.http_status,body:r.body}}];"
+      },
+      "position": [
+        3220,
+        0
+      ]
+    },
+    {
+      "id": "2b664ea1-9fef-0064-dd28-d521d46e0085",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "private, no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      },
+      "position": [
+        3450,
+        0
+      ]
+    },
+    {
+      "id": "fb1a986d-4084-ee0f-80c6-c60619df5e54",
+      "name": "Setup and boundaries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "Phase 2 only. Bind POST RFP to api-key Header Auth; Verify Supabase user to OliveSoft Supabase Auth; SQL nodes to Postgres account; Store private source to OliveSoft Supabase Storage. Apply 008 + 009 and provision PRIVATE olivesoft-proposal-private bucket (text/plain). TXT endpoint limit: 256 KiB. No model/tools/generation. Disable execution persistence. See docs/proposal-generator/rfp-ingestion.md.",
+        "width": 800,
+        "height": 220
+      },
+      "position": [
+        900,
+        -600
+      ]
+    }
+  ],
+  "connections": {
+    "POST RFP": {
+      "main": [
+        [
+          {
+            "node": "Validate upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate upload": {
+      "main": [
+        [
+          {
+            "node": "Valid upload?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid upload?": {
+      "main": [
+        [
+          {
+            "node": "Verify Supabase user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Supabase user": {
+      "main": [
+        [
+          {
+            "node": "Validate verified identity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate verified identity": {
+      "main": [
+        [
+          {
+            "node": "Verified user?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verified user?": {
+      "main": [
+        [
+          {
+            "node": "Reserve source",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve source": {
+      "main": [
+        [
+          {
+            "node": "Reservation result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reservation result": {
+      "main": [
+        [
+          {
+            "node": "Source reserved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source reserved?": {
+      "main": [
+        [
+          {
+            "node": "Analyze source",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze source": {
+      "main": [
+        [
+          {
+            "node": "Analyzed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyzed?": {
+      "main": [
+        [
+          {
+            "node": "Store private source",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analysis failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store private source": {
+      "main": [
+        [
+          {
+            "node": "Confirm storage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm storage": {
+      "main": [
+        [
+          {
+            "node": "Finalize ingestion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analysis failed": {
+      "main": [
+        [
+          {
+            "node": "Finalize ingestion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize ingestion": {
+      "main": [
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format result": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

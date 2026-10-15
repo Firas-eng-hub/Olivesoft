@@ -1,0 +1,24 @@
+# Municipal service portal RFP (synthetic fixture)
+## Objectives
+Replace the paper service-request process with a bilingual online portal.
+## Technical requirements
+The portal must support French and English.
+The service shall provide an audit log for every case update.
+An offline mode is optional.
+## Mandatory requirements
+Bidders must submit a delivery schedule and a support plan.
+## Evaluation criteria
+Technical quality: 60%.
+Price: 30%.
+Support approach: 10%.
+## Dates
+Submission deadline: 2026-12-01
+Questions due: 2026-11-15
+## Deliverables
+An editable implementation plan and a deployed portal.
+Administrator training materials.
+## Constraints
+Hosting must remain in the European Union.
+Budget: TBD
+## Background
+The current portal receives 500 requests each month.

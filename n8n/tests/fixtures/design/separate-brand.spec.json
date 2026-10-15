@@ -1,0 +1,715 @@
+{
+  "schemaVersion": 1,
+  "proposalId": "synthetic-proposal-b",
+  "template": {
+    "id": "olivesoft-corporate",
+    "version": "1.0.0"
+  },
+  "format": {
+    "id": "16:9",
+    "width": 13.333,
+    "height": 7.5,
+    "unit": "inch"
+  },
+  "provisionalBrand": true,
+  "bidderProfileId": "bidder-b",
+  "clientProfileId": "buyer-b",
+  "brandOverride": {
+    "role": "bidder",
+    "profileId": "bidder-b",
+    "status": "provisional",
+    "colors": {
+      "navy.deep": "#102640",
+      "ink": "#162B45"
+    },
+    "fonts": {
+      "heading": "Aptos"
+    }
+  },
+  "tokens": {
+    "colors": {
+      "navy.deep": "#102640",
+      "navy.royal": "#111E52",
+      "teal.primary": "#10CFC1",
+      "mint.secondary": "#64DDA3",
+      "paper": "#F6F8FC",
+      "white": "#FFFFFF",
+      "ink": "#162B45",
+      "gray.muted": "#5E697E"
+    },
+    "fonts": {
+      "heading": "Aptos",
+      "body": "Arial",
+      "fallbacks": [
+        "Aptos",
+        "DejaVu Sans"
+      ],
+      "maxFamilies": 2
+    },
+    "type": {
+      "title": 34,
+      "cover": 48,
+      "section": 42,
+      "body": 20,
+      "table": 18,
+      "caption": 14,
+      "minimumBody": 16,
+      "minimumCaption": 12,
+      "lineHeight": 1.2,
+      "weights": [
+        400,
+        700
+      ]
+    },
+    "spacing": {
+      "margin": 0.65,
+      "gutter": 0.3,
+      "baseline": 0.1,
+      "padding": 0.12
+    },
+    "frames": {
+      "header": {
+        "x": 0.65,
+        "y": 0.65,
+        "w": 7.35,
+        "h": 0.3
+      },
+      "title": {
+        "x": 0.65,
+        "y": 1.15,
+        "w": 12.033,
+        "h": 0.92
+      },
+      "content": {
+        "x": 0.65,
+        "y": 2.4,
+        "w": 12.033,
+        "h": 3.9
+      },
+      "annotation": {
+        "x": 0.65,
+        "y": 2.12,
+        "w": 12.033,
+        "h": 0.25
+      },
+      "heroTitle": {
+        "x": 0.65,
+        "y": 1.65,
+        "w": 11,
+        "h": 1.75
+      },
+      "heroContent": {
+        "x": 0.65,
+        "y": 3.65,
+        "w": 11,
+        "h": 2.7
+      },
+      "footer": {
+        "x": 0.65,
+        "y": 6.6,
+        "w": 12.033,
+        "h": 0.25
+      },
+      "bidderLogo": {
+        "x": 10.65,
+        "y": 0.65,
+        "w": 2.033,
+        "h": 0.4
+      },
+      "clientLogo": {
+        "x": 8.35,
+        "y": 0.65,
+        "w": 2.033,
+        "h": 0.4
+      }
+    },
+    "surfaces": {
+      "light": {
+        "background": "paper",
+        "foreground": "ink",
+        "secondary": "gray.muted",
+        "card": "white"
+      },
+      "dark": {
+        "background": "navy.deep",
+        "foreground": "white",
+        "secondary": "white",
+        "card": "navy.royal"
+      }
+    },
+    "contrast": {
+      "normal": 4.5,
+      "large": 3
+    },
+    "density": {
+      "standardWords": 65,
+      "standardItems": 5,
+      "denseWords": 150,
+      "maxTitleWords": 15,
+      "remedy": "Split or simplify content; never silently truncate or shrink fonts."
+    },
+    "logo": {
+      "fit": "contain",
+      "preserveAspectRatio": true,
+      "clearSpace": 0.1,
+      "minimumWidth": 0.7,
+      "minimumHeight": 0.18,
+      "recolor": false,
+      "crop": false,
+      "stretch": false,
+      "roles": [
+        "bidder",
+        "client"
+      ],
+      "variants": {
+        "light": "on-light",
+        "dark": "on-dark"
+      },
+      "unapproved": "omit-with-warning"
+    },
+    "motif": {
+      "kind": "data-flow",
+      "layouts": [
+        "cover",
+        "divider"
+      ],
+      "region": {
+        "x": 11.9,
+        "y": 2.4,
+        "w": 0.7,
+        "h": 3.4
+      },
+      "gradient": [
+        "teal.primary",
+        "mint.secondary"
+      ],
+      "maxAnchors": 1,
+      "behindText": false,
+      "shadow": "none"
+    },
+    "chrome": {
+      "header": "proposal-title",
+      "footer": "bidder-name / client-name / page-number",
+      "align": "left",
+      "titleCase": "sentence",
+      "paragraphCase": "preserve",
+      "textFit": "reject-overflow",
+      "editable": true
+    },
+    "diagrams": {
+      "shape": "rectangle",
+      "connector": "orthogonal",
+      "lineColor": "teal.primary",
+      "labelColor": "ink",
+      "editable": true
+    },
+    "charts": {
+      "seriesColors": [
+        "navy.royal",
+        "teal.primary",
+        "mint.secondary"
+      ],
+      "labelColor": "ink",
+      "editable": true,
+      "requireSource": true,
+      "inventMissingData": false
+    }
+  },
+  "sources": [
+    {
+      "id": "fixture-design-source",
+      "url": null,
+      "documentId": "synthetic-phase5-design-fixture",
+      "page": 1,
+      "section": "Synthetic specification demonstration",
+      "excerpt": "Design demonstration — synthetic tender\nPrepared for Synthetic Buyer A\nDiscussion draft; scope and commitments require approval\nProposed: validate the priorities before commitment.\nClarify the agreed scope.\nEstablish traceable acceptance criteria.\nIdentify evidence gaps before submission.\nIllustrative before-state: requests arrive through separate channels.\nProposed business impact: make ownership and review steps explicit.\nProposed discovery and scope validation\nProposed integration boundaries\nProposed acceptance and handover\nSource systems — illustrative\nIngestion boundary — illustrative\nShared data layer — illustrative\nAccess boundary — illustrative\nReporting interface — illustrative\nOperations interface — illustrative\nDiscover requirements\nReview feasibility\nAgree acceptance criteria\nDiscovery — dates to agree\nDesign review — estimated sequence\nAcceptance — dates to agree\nScope baseline\nOwner to confirm\nDiscovery\nClient review required\nBoundary diagram\nOwner to confirm\nDesign\nJoint review required\nProposed: measure review completion.\nProposed: track unresolved requirements.\nTargets and baselines require user input.\nIllustrative scope ambiguity\nAssessment pending\nProposed scope review\nOwner to confirm\nIllustrative access dependency\nAssessment pending\nProposed access review\nOwner to confirm\nProposed client decision owner — person to confirm\nProposed bidder delivery owner — person to confirm\nProposed joint review forum — membership to agree\nSynthetic reference for layout testing only.\nThis is not an OliveSoft client or case study.\nFixture reuse permission applies only to this synthetic text.\nProposed design direction — approval pending\nReview the proposed scope and responsibilities.\nConfirm brand tokens and permitted assets.\nApprove the next phase explicitly; no contact details supplied.\nFixture requirement A\nResponse requires user input\nPending review\nFixture requirement B\nResponse requires user input\nPending review",
+      "retrievedAt": "2026-10-15T00:00:00Z"
+    }
+  ],
+  "slides": [
+    {
+      "schemaVersion": 1,
+      "id": "design-1",
+      "index": 1,
+      "layoutId": "cover-v1",
+      "family": "cover",
+      "surface": "dark",
+      "background": "#102640",
+      "content": {
+        "id": "design-1",
+        "purpose": "cover",
+        "title": "Valider le périmètre avant engagement",
+        "body": [
+          "Démonstration synthétique pour le client B.",
+          "Direction graphique provisoire à confirmer."
+        ],
+        "sourceIds": [
+          "fixture-design-source"
+        ],
+        "requirementIds": [],
+        "speakerNotes": "Synthetic design example; not verified bid content."
+      },
+      "elements": [
+        {
+          "id": "header",
+          "kind": "text",
+          "text": "Separate brand and content demonstration",
+          "frame": {
+            "x": 0.65,
+            "y": 0.65,
+            "w": 7.35,
+            "h": 0.3
+          },
+          "fontFace": "Arial",
+          "fontSize": 14,
+          "color": "#FFFFFF",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow"
+        },
+        {
+          "id": "title",
+          "kind": "text",
+          "text": "Valider le périmètre avant engagement",
+          "frame": {
+            "x": 0.65,
+            "y": 1.65,
+            "w": 11,
+            "h": 1.75
+          },
+          "fontFace": "Aptos",
+          "fontSize": 48,
+          "color": "#FFFFFF",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow",
+          "weight": 700
+        },
+        {
+          "id": "footer",
+          "kind": "text",
+          "text": "Synthetic Bidder B / Synthetic Buyer B / 1",
+          "frame": {
+            "x": 0.65,
+            "y": 6.6,
+            "w": 12.033,
+            "h": 0.25
+          },
+          "fontFace": "Arial",
+          "fontSize": 14,
+          "color": "#FFFFFF",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow"
+        },
+        {
+          "id": "body-0",
+          "kind": "text",
+          "text": "Démonstration synthétique pour le client B.",
+          "frame": {
+            "x": 0.77,
+            "y": 3.9050000000000002,
+            "w": 9.11,
+            "h": 0.43500000000000005
+          },
+          "fontFace": "Arial",
+          "fontSize": 20,
+          "color": "#FFFFFF",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow",
+          "bodyIndex": 0
+        },
+        {
+          "id": "body-1",
+          "kind": "text",
+          "text": "Direction graphique provisoire à confirmer.",
+          "frame": {
+            "x": 0.77,
+            "y": 4.796,
+            "w": 9.11,
+            "h": 0.43500000000000005
+          },
+          "fontFace": "Arial",
+          "fontSize": 20,
+          "color": "#FFFFFF",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow",
+          "bodyIndex": 1
+        },
+        {
+          "id": "motif",
+          "kind": "decoration",
+          "frame": {
+            "x": 11.9,
+            "y": 2.4,
+            "w": 0.7,
+            "h": 3.4
+          },
+          "style": "data-flow",
+          "gradient": [
+            "#10CFC1",
+            "#64DDA3"
+          ],
+          "behindText": false,
+          "editable": true
+        }
+      ],
+      "logos": [],
+      "bodyBindings": [
+        0,
+        1
+      ],
+      "warnings": [
+        "LOGO_OMITTED:bidder:dark:approval-required",
+        "LOGO_OMITTED:client:dark:approval-required"
+      ],
+      "checks": {
+        "contentPreserved": true,
+        "sourceReferencesPreserved": true,
+        "bounds": "specification-only",
+        "contrast": "token-pairs-passed",
+        "textOverflow": "not-rendered",
+        "fontFallback": "not-rendered",
+        "visualQA": "not-performed"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "design-8",
+      "index": 2,
+      "layoutId": "deliverables-v1",
+      "family": "deliverables",
+      "surface": "light",
+      "background": "#F6F8FC",
+      "content": {
+        "id": "design-8",
+        "purpose": "deliverables",
+        "title": "Define acceptance alongside each proposed deliverable",
+        "body": [
+          "Scope baseline",
+          "Owner to confirm",
+          "Discovery",
+          "Client review required",
+          "Boundary diagram",
+          "Owner to confirm",
+          "Design",
+          "Joint review required"
+        ],
+        "sourceIds": [
+          "fixture-design-source"
+        ],
+        "requirementIds": [],
+        "speakerNotes": "Synthetic design example; not verified bid content.",
+        "structure": {
+          "type": "table"
+        }
+      },
+      "elements": [
+        {
+          "id": "header",
+          "kind": "text",
+          "text": "Separate brand and content demonstration",
+          "frame": {
+            "x": 0.65,
+            "y": 0.65,
+            "w": 7.35,
+            "h": 0.3
+          },
+          "fontFace": "Arial",
+          "fontSize": 14,
+          "color": "#5E697E",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow"
+        },
+        {
+          "id": "title",
+          "kind": "text",
+          "text": "Define acceptance alongside each proposed deliverable",
+          "frame": {
+            "x": 0.65,
+            "y": 1.15,
+            "w": 12.033,
+            "h": 0.92
+          },
+          "fontFace": "Aptos",
+          "fontSize": 34,
+          "color": "#162B45",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow",
+          "weight": 700
+        },
+        {
+          "id": "footer",
+          "kind": "text",
+          "text": "Synthetic Bidder B / Synthetic Buyer B / 2",
+          "frame": {
+            "x": 0.65,
+            "y": 6.6,
+            "w": 12.033,
+            "h": 0.25
+          },
+          "fontFace": "Arial",
+          "fontSize": 14,
+          "color": "#5E697E",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow"
+        },
+        {
+          "id": "table",
+          "kind": "table",
+          "frame": {
+            "x": 0.65,
+            "y": 2.4,
+            "w": 12.033,
+            "h": 3.9
+          },
+          "columns": [
+            "Périmètre",
+            "Responsable",
+            "Phase",
+            "Critères d’acceptation"
+          ],
+          "rows": [
+            [
+              "Scope baseline",
+              "Owner to confirm",
+              "Discovery",
+              "Client review required"
+            ],
+            [
+              "Boundary diagram",
+              "Owner to confirm",
+              "Design",
+              "Joint review required"
+            ]
+          ],
+          "bodyIndices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "fontFace": "Arial",
+          "fontSize": 18,
+          "headerFill": "#111E52",
+          "headerColor": "#FFFFFF",
+          "color": "#162B45",
+          "editable": true,
+          "padding": 0.12
+        }
+      ],
+      "logos": [],
+      "bodyBindings": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "warnings": [
+        "DENSITY_REVIEW:structured-or-dense-layout",
+        "LOGO_OMITTED:bidder:light:approval-required",
+        "LOGO_OMITTED:client:light:approval-required"
+      ],
+      "checks": {
+        "contentPreserved": true,
+        "sourceReferencesPreserved": true,
+        "bounds": "specification-only",
+        "contrast": "token-pairs-passed",
+        "textOverflow": "not-rendered",
+        "fontFallback": "not-rendered",
+        "visualQA": "not-performed"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "design-14",
+      "index": 3,
+      "layoutId": "closing-v1",
+      "family": "closing",
+      "surface": "light",
+      "background": "#F6F8FC",
+      "content": {
+        "id": "design-14",
+        "purpose": "closing",
+        "title": "Resolve evidence gaps before the next approval",
+        "body": [
+          "Review the proposed scope and responsibilities.",
+          "Confirm brand tokens and permitted assets.",
+          "Approve the next phase explicitly; no contact details supplied."
+        ],
+        "sourceIds": [
+          "fixture-design-source"
+        ],
+        "requirementIds": [],
+        "speakerNotes": "Synthetic design example; not verified bid content."
+      },
+      "elements": [
+        {
+          "id": "header",
+          "kind": "text",
+          "text": "Separate brand and content demonstration",
+          "frame": {
+            "x": 0.65,
+            "y": 0.65,
+            "w": 7.35,
+            "h": 0.3
+          },
+          "fontFace": "Arial",
+          "fontSize": 14,
+          "color": "#5E697E",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow"
+        },
+        {
+          "id": "title",
+          "kind": "text",
+          "text": "Resolve evidence gaps before the next approval",
+          "frame": {
+            "x": 0.65,
+            "y": 1.15,
+            "w": 12.033,
+            "h": 0.92
+          },
+          "fontFace": "Aptos",
+          "fontSize": 34,
+          "color": "#162B45",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow",
+          "weight": 700
+        },
+        {
+          "id": "footer",
+          "kind": "text",
+          "text": "Synthetic Bidder B / Synthetic Buyer B / 3",
+          "frame": {
+            "x": 0.65,
+            "y": 6.6,
+            "w": 12.033,
+            "h": 0.25
+          },
+          "fontFace": "Arial",
+          "fontSize": 14,
+          "color": "#5E697E",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow"
+        },
+        {
+          "id": "body-0",
+          "kind": "text",
+          "text": "Review the proposed scope and responsibilities.",
+          "frame": {
+            "x": 0.77,
+            "y": 2.52,
+            "w": 7.9424399999999995,
+            "h": 1.515
+          },
+          "fontFace": "Arial",
+          "fontSize": 20,
+          "color": "#162B45",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow",
+          "bodyIndex": 0
+        },
+        {
+          "id": "body-1",
+          "kind": "text",
+          "text": "Confirm brand tokens and permitted assets.",
+          "frame": {
+            "x": 0.77,
+            "y": 4.665,
+            "w": 7.9424399999999995,
+            "h": 0.46199999999999997
+          },
+          "fontFace": "Arial",
+          "fontSize": 20,
+          "color": "#162B45",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow",
+          "bodyIndex": 1
+        },
+        {
+          "id": "body-2",
+          "kind": "text",
+          "text": "Approve the next phase explicitly; no contact details supplied.",
+          "frame": {
+            "x": 0.77,
+            "y": 5.718,
+            "w": 7.9424399999999995,
+            "h": 0.46199999999999997
+          },
+          "fontFace": "Arial",
+          "fontSize": 20,
+          "color": "#162B45",
+          "editable": true,
+          "align": "left",
+          "lineHeight": 1.2,
+          "fit": "reject-overflow",
+          "bodyIndex": 2
+        }
+      ],
+      "logos": [],
+      "bodyBindings": [
+        0,
+        1,
+        2
+      ],
+      "warnings": [
+        "LOGO_OMITTED:bidder:light:approval-required",
+        "LOGO_OMITTED:client:light:approval-required"
+      ],
+      "checks": {
+        "contentPreserved": true,
+        "sourceReferencesPreserved": true,
+        "bounds": "specification-only",
+        "contrast": "token-pairs-passed",
+        "textOverflow": "not-rendered",
+        "fontFallback": "not-rendered",
+        "visualQA": "not-performed"
+      }
+    }
+  ],
+  "warnings": [
+    "PROVISIONAL_BRAND:palette-fonts-logo-rules-await-approval",
+    "FONT_FALLBACK_UNTESTED:rendering-deferred-to-phase6",
+    "design-1:LOGO_OMITTED:bidder:dark:approval-required",
+    "design-1:LOGO_OMITTED:client:dark:approval-required",
+    "design-8:DENSITY_REVIEW:structured-or-dense-layout",
+    "design-8:LOGO_OMITTED:bidder:light:approval-required",
+    "design-8:LOGO_OMITTED:client:light:approval-required",
+    "design-14:LOGO_OMITTED:bidder:light:approval-required",
+    "design-14:LOGO_OMITTED:client:light:approval-required"
+  ],
+  "status": "design_spec_ready",
+  "visualQA": "not-performed"
+}

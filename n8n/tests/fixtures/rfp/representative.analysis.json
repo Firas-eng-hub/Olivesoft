@@ -1,0 +1,377 @@
+{
+  "schemaVersion": 1,
+  "sourceArtifactId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "method": "conservative-sections-v1",
+  "requirements": [
+    {
+      "id": "req-1",
+      "text": "The portal must support French and English.",
+      "mandatory": true,
+      "category": "technical",
+      "sourceIds": [
+        "src-2"
+      ]
+    },
+    {
+      "id": "req-2",
+      "text": "The service shall provide an audit log for every case update.",
+      "mandatory": true,
+      "category": "technical",
+      "sourceIds": [
+        "src-3"
+      ]
+    },
+    {
+      "id": "req-3",
+      "text": "An offline mode is optional.",
+      "mandatory": false,
+      "category": "technical",
+      "sourceIds": [
+        "src-4"
+      ]
+    },
+    {
+      "id": "req-4",
+      "text": "Bidders must submit a delivery schedule and a support plan.",
+      "mandatory": true,
+      "category": "administrative",
+      "sourceIds": [
+        "src-5"
+      ]
+    },
+    {
+      "id": "req-5",
+      "text": "Hosting must remain in the European Union.",
+      "mandatory": true,
+      "category": "other",
+      "sourceIds": [
+        "src-13"
+      ]
+    }
+  ],
+  "objectives": [
+    "Replace the paper service-request process with a bilingual online portal."
+  ],
+  "evaluationCriteria": [
+    "Technical quality: 60%.",
+    "Price: 30%.",
+    "Support approach: 10%."
+  ],
+  "dates": [
+    "Submission deadline: 2026-12-01",
+    "Questions due: 2026-11-15"
+  ],
+  "deliverables": [
+    "An editable implementation plan and a deployed portal.",
+    "Administrator training materials."
+  ],
+  "constraints": [
+    "Hosting must remain in the European Union.",
+    "Budget: TBD"
+  ],
+  "deadline": "2026-12-01",
+  "budget": null,
+  "sources": [
+    {
+      "id": "src-1",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Objectives",
+      "lineStart": 3,
+      "lineEnd": 3,
+      "excerpt": "Replace the paper service-request process with a bilingual online portal.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-2",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Technical requirements",
+      "lineStart": 5,
+      "lineEnd": 5,
+      "excerpt": "The portal must support French and English.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-3",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Technical requirements",
+      "lineStart": 6,
+      "lineEnd": 6,
+      "excerpt": "The service shall provide an audit log for every case update.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-4",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Technical requirements",
+      "lineStart": 7,
+      "lineEnd": 7,
+      "excerpt": "An offline mode is optional.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-5",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Mandatory requirements",
+      "lineStart": 9,
+      "lineEnd": 9,
+      "excerpt": "Bidders must submit a delivery schedule and a support plan.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-6",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Evaluation criteria",
+      "lineStart": 11,
+      "lineEnd": 11,
+      "excerpt": "Technical quality: 60%.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-7",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Evaluation criteria",
+      "lineStart": 12,
+      "lineEnd": 12,
+      "excerpt": "Price: 30%.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-8",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Evaluation criteria",
+      "lineStart": 13,
+      "lineEnd": 13,
+      "excerpt": "Support approach: 10%.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-9",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Dates",
+      "lineStart": 15,
+      "lineEnd": 15,
+      "excerpt": "Submission deadline: 2026-12-01",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-10",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Dates",
+      "lineStart": 16,
+      "lineEnd": 16,
+      "excerpt": "Questions due: 2026-11-15",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-11",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Deliverables",
+      "lineStart": 18,
+      "lineEnd": 18,
+      "excerpt": "An editable implementation plan and a deployed portal.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-12",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Deliverables",
+      "lineStart": 19,
+      "lineEnd": 19,
+      "excerpt": "Administrator training materials.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-13",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Constraints",
+      "lineStart": 21,
+      "lineEnd": 21,
+      "excerpt": "Hosting must remain in the European Union.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-14",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Constraints",
+      "lineStart": 22,
+      "lineEnd": 22,
+      "excerpt": "Budget: TBD",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    },
+    {
+      "id": "src-15",
+      "url": null,
+      "documentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "page": null,
+      "section": "## Background",
+      "lineStart": 24,
+      "lineEnd": 24,
+      "excerpt": "The current portal receives 500 requests each month.",
+      "retrievedAt": "2026-10-15T00:00:00.000Z"
+    }
+  ],
+  "facts": [
+    {
+      "kind": "objectives",
+      "text": "Replace the paper service-request process with a bilingual online portal.",
+      "sourceIds": [
+        "src-1"
+      ]
+    },
+    {
+      "kind": "evaluationCriteria",
+      "text": "Technical quality: 60%.",
+      "sourceIds": [
+        "src-6"
+      ]
+    },
+    {
+      "kind": "evaluationCriteria",
+      "text": "Price: 30%.",
+      "sourceIds": [
+        "src-7"
+      ]
+    },
+    {
+      "kind": "evaluationCriteria",
+      "text": "Support approach: 10%.",
+      "sourceIds": [
+        "src-8"
+      ]
+    },
+    {
+      "kind": "dates",
+      "text": "Submission deadline: 2026-12-01",
+      "sourceIds": [
+        "src-9"
+      ]
+    },
+    {
+      "kind": "dates",
+      "text": "Questions due: 2026-11-15",
+      "sourceIds": [
+        "src-10"
+      ]
+    },
+    {
+      "kind": "deliverables",
+      "text": "An editable implementation plan and a deployed portal.",
+      "sourceIds": [
+        "src-11"
+      ]
+    },
+    {
+      "kind": "deliverables",
+      "text": "Administrator training materials.",
+      "sourceIds": [
+        "src-12"
+      ]
+    },
+    {
+      "kind": "constraints",
+      "text": "Hosting must remain in the European Union.",
+      "sourceIds": [
+        "src-13"
+      ]
+    },
+    {
+      "kind": "constraints",
+      "text": "Budget: TBD",
+      "sourceIds": [
+        "src-14"
+      ]
+    }
+  ],
+  "unknowns": [
+    "Unresolved source fact: src-14",
+    "Budget amount/currency is not normalized; confirm from source or with the user."
+  ],
+  "warnings": [
+    "Conservative section-based extraction; human review required. Unclassified text is retained.",
+    "Unclassified source lines require human review."
+  ],
+  "unclassifiedSourceIds": [
+    "src-15"
+  ],
+  "quarantinedSourceIds": [],
+  "responseMapping": [
+    {
+      "requirementId": "req-1",
+      "sourceIds": [
+        "src-2"
+      ],
+      "status": "Requires User Input",
+      "response": null,
+      "slideIds": [],
+      "note": "Response not assessed in Phase 2."
+    },
+    {
+      "requirementId": "req-2",
+      "sourceIds": [
+        "src-3"
+      ],
+      "status": "Requires User Input",
+      "response": null,
+      "slideIds": [],
+      "note": "Response not assessed in Phase 2."
+    },
+    {
+      "requirementId": "req-3",
+      "sourceIds": [
+        "src-4"
+      ],
+      "status": "Requires User Input",
+      "response": null,
+      "slideIds": [],
+      "note": "Response not assessed in Phase 2."
+    },
+    {
+      "requirementId": "req-4",
+      "sourceIds": [
+        "src-5"
+      ],
+      "status": "Requires User Input",
+      "response": null,
+      "slideIds": [],
+      "note": "Response not assessed in Phase 2."
+    },
+    {
+      "requirementId": "req-5",
+      "sourceIds": [
+        "src-13"
+      ],
+      "status": "Requires User Input",
+      "response": null,
+      "slideIds": [],
+      "note": "Response not assessed in Phase 2."
+    }
+  ]
+}
