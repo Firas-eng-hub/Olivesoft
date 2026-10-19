@@ -49,10 +49,10 @@ test('bounded slide density and source/context limits reject oversized content',
 });
 test('export is inactive, credential/import-free, bounded, and has no later-phase integration',()=>{
  const w=JSON.parse(fs.readFileSync(path.join(base,'workflows/19_proposal_content.json')));
- assert.equal(w.active,false);assert.equal(w.settings.executionTimeout,240);assert.equal(w.settings.saveDataSuccessExecution,'none');
+ assert.equal(w.active,false);assert.equal(w.settings.executionTimeout,360);assert.equal(w.settings.saveDataSuccessExecution,'none');
  for(const n of w.nodes){assert.equal(n.credentials,undefined);if(n.type.endsWith('.code')){assert.doesNotMatch(n.parameters.jsCode,/require\(|\bimport\s/);new Function('$json','$',n.parameters.jsCode);}}
- assert.equal(w.nodes.filter(n=>n.type.endsWith('.agent')).length,2);
- assert.equal(w.nodes.filter(n=>n.type.endsWith('.lmChatOpenAi')).length,2);
+ assert.equal(w.nodes.filter(n=>n.type.endsWith('.agent')).length,3);
+ assert.equal(w.nodes.filter(n=>n.type.endsWith('.lmChatOpenAi')).length,3);
  assert.doesNotMatch(JSON.stringify(w),/api\/render|mcp.canva|sendEmail|executeWorkflow/);
  for(const n of w.nodes.filter(n=>n.type.endsWith('.if')))assert.equal(w.connections[n.name].main.length,2);
  const validate=new Function('$json',w.nodes.find(n=>n.name==='Validate request').parameters.jsCode);
