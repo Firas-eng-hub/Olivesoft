@@ -29,7 +29,7 @@ try {
 } catch { return fail(400,'INVALID_REQUEST'); }
 `},230,0);
 gate('Valid request?',460,0);
-node('Verify Supabase user','httpRequest',4.5,{url:'https://okhntgauzbumgidpuyvx.supabase.co/auth/v1/user',authentication:'genericCredentialType',genericAuthType:'httpHeaderAuth',sendHeaders:true,headerParameters:{parameters:[{name:'Authorization',value:"={{ $('Validate request').first().json.authorization }}"}]},options:{timeout:10000,redirect:{redirect:{followRedirects:false}},response:{response:{fullResponse:true,neverError:true,responseFormat:'json'}}}},690,-100,{onError:'continueRegularOutput'});
+node('Workspace identity','code',2,{jsCode:"// Temporary workspace mode (migration 016): the dashboard gates proposals with the team password\n// and n8n acts as one fixed workspace actor. Restore the Supabase /auth/v1/user request for per-user auth.\nreturn [{json:{statusCode:200,body:{id:'00000000-0000-4000-8000-000000000001',is_anonymous:false}}}];"},690,-100);
 node('Validate verified identity','code',2,{mode:'runOnceForAllItems',jsCode:`
 const response=$json;
 const user=response.body;
@@ -49,10 +49,10 @@ if(!r || ![200,201,202,400,401,404,409].includes(r.http_status))return [{json:{h
 return [{json:r}];
 `},1610,-200);
 node('Respond','respondToWebhook',1.5,{respondWith:'json',responseBody:'={{ JSON.stringify($json.body) }}',options:{responseCode:'={{ $json.http_status }}',responseHeaders:{entries:[{name:'Cache-Control',value:'private, no-store'},{name:'X-Content-Type-Options',value:'nosniff'}]}}},1840,0);
-node('Setup and boundaries','stickyNote',1,{content:'Phase 1 foundation only. Bind POST proposals to OLIVESOFT_N8N_UPLOAD_API_KEY; Verify Supabase user to OliveSoft Supabase Auth (Header Auth: apikey with publishable/anon key); repository to Postgres account. Migration 008 required. No scheduler/agents/rendering. User ID only from verified Auth response. Keep successful/failed execution data storage disabled: request includes bearer token. See docs/proposal-generator/foundation.md.',height:220,width:600},700,-500);
+node('Setup and boundaries','stickyNote',1,{content:'Phase 1 foundation only. Bind POST proposals to OLIVESOFT_N8N_UPLOAD_API_KEY; Workspace identity is a fixed actor (migration 016) until per-user auth returns; repository to Postgres account. Migration 008 required. No scheduler/agents/rendering. User ID only from verified Auth response. Keep successful/failed execution data storage disabled: request includes bearer token. See docs/proposal-generator/foundation.md.',height:220,width:600},700,-500);
 link('POST proposals','Validate request');link('Validate request','Valid request?');
-link('Valid request?','Verify Supabase user',0);link('Valid request?','Respond',1);
-link('Verify Supabase user','Validate verified identity');link('Validate verified identity','Verified user?');
+link('Valid request?','Workspace identity',0);link('Valid request?','Respond',1);
+link('Workspace identity','Validate verified identity');link('Validate verified identity','Verified user?');
 link('Verified user?','Proposal repository transaction',0);link('Verified user?','Respond',1);
 link('Proposal repository transaction','Format service response');link('Format service response','Respond');
 const workflow={name:'16_proposal_foundation',nodes,connections,settings:{executionOrder:'v1',timezone:'UTC',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false},active:false,pinData:{}};

@@ -20,7 +20,7 @@ const keys=b.operation==='get'?['operation','proposalId']:b.operation==='downloa
 if(Object.keys(b).sort().join()!==keys.sort().join()||(b.operation==='download'&&!uuid.test(b.artifactId??''))||(['generate','retry'].includes(b.operation)&&!/^[A-Za-z0-9_-]{8,120}$/.test(b.idempotencyKey??'')))return fail(400,'INVALID_REQUEST');
 return [{json:{valid:true,authorization,request:b}}];`);
 gate('Request valid?','={{ $json.valid }}');
-for(const name of ['Verify Supabase user','Validate verified identity']){const n=structuredClone(foundation.nodes.find(n=>n.name===name));if(name==='Validate verified identity')n.parameters.jsCode=n.parameters.jsCode.replace("const command=$('Validate request').first().json.command;","const command={operation:'get',input:{}};");nodes.push(n);}
+for(const name of ['Workspace identity','Validate verified identity']){const n=structuredClone(foundation.nodes.find(n=>n.name===name));if(name==='Validate verified identity')n.parameters.jsCode=n.parameters.jsCode.replace("const command=$('Validate request').first().json.command;","const command={operation:'get',input:{}};");nodes.push(n);}
 gate('Identity verified?','={{ $json.valid }}');
 sql('Claim delivery','SELECT public.proposal_delivery_begin($1::uuid,$2::uuid,$3::text,$4::text,$5::uuid) AS response;',"={{ [$json.actor,$('Validate request').first().json.request.proposalId,$('Validate request').first().json.request.idempotencyKey??null,$('Validate request').first().json.request.operation,$('Validate request').first().json.request.artifactId??null] }}");
 code('Claim result',"return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];");
@@ -83,8 +83,8 @@ const r=$json.response??$json;
 if(![200,202,400,401,404,409,503].includes(r.http_status)||!r.body)return [{json:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];
 return [{json:r}];`);
 const respond=structuredClone(foundation.nodes.find(n=>n.name==='Respond'));nodes.push(respond);
-link('POST proposal workflow','Validate request');link('Validate request','Request valid?');link('Request valid?','Verify Supabase user');link('Request valid?','Format result',1);
-link('Verify Supabase user','Validate verified identity');link('Validate verified identity','Identity verified?');link('Identity verified?','Claim delivery');link('Identity verified?','Format result',1);
+link('POST proposal workflow','Validate request');link('Validate request','Request valid?');link('Request valid?','Workspace identity');link('Request valid?','Format result',1);
+link('Workspace identity','Validate verified identity');link('Validate verified identity','Identity verified?');link('Identity verified?','Claim delivery');link('Identity verified?','Format result',1);
 link('Claim delivery','Claim result');link('Claim result','Download authorized?');link('Download authorized?','Sign private PPTX');link('Download authorized?','Delivery claimed?',1);link('Sign private PPTX','Download response');link('Download response','Format result');link('Delivery claimed?','Neutral profiles');link('Delivery claimed?','Format result',1);
 const chain=['Neutral profiles','Save absent profiles','Profiles persisted?','Content operation','Run existing content','Content ready?','Prepare render','Design input','Design ready?','Render editable PPTX','Validate rendered artifact','Artifact valid?','Mark upload','Upload permitted?','Restore artifact bytes','Store private PPTX','Storage confirmed?','Restore PDF bytes','Store private PDF','PDF storage confirmed?','Publish artifact','Format result','Respond'];
 for(let i=0;i<chain.length-1;i++)link(chain[i],chain[i+1]);

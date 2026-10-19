@@ -23,7 +23,7 @@ const valid=b && ['run','retry','get'].includes(b.operation) && /^[0-9a-f]{8}-[0
 if(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return [{json:{valid:false,http_status:401,body:{code:'UNAUTHORIZED'}}}];
 return [{json:valid?{valid:true,authorization,request:b}:{valid:false,http_status:400,body:{code:'INVALID_REQUEST'}}}];`,230,0);
 gate('Valid request?','={{ $json.valid }}',460,0);
-copy('Verify Supabase user',690,0);
+copy('Workspace identity',690,0);
 code('Validate verified identity',`
 const u=$json.body;
 if($json.statusCode!==200||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u?.id??'')||u?.is_anonymous!==false){
@@ -82,8 +82,8 @@ if(![200,202,400,401,404,409,503].includes(r.http_status)||!r.body)return [{json
 return [{json:{http_status:r.http_status,body:{schema_version:1,job_id:r.body.jobId??null,lead_id:null,operation:'proposal_content',input:{proposalId:$('Validate request').first().json.request?.proposalId??null},result:r.body,warnings:r.body.result?.warnings??[]}}}];`,5980,0);
 copy('Respond',6210,0);
 node('Setup and boundaries','stickyNote',1,{content:'Phase 4 content only. Apply 008–011 on reviewed Supabase schema. Bind webhook api-key, Supabase Auth apikey, Postgres account, both models to existing Z.ai OpenAI-compatible credential (base URL in credential). Frozen dependency snapshots, fenced 5-minute lease, explicit retries <=3, model calls <=2 per stage. Execution saving disabled. No research re-run, design, rendering, email or Canva. See docs/proposal-generator/content-pipeline.md.',height:220,width:850},2000,-600);
-link('POST proposal content','Validate request');link('Validate request','Valid request?');link('Valid request?','Verify Supabase user');link('Valid request?','Format result',1);
-link('Verify Supabase user','Validate verified identity');link('Validate verified identity','Verified user?');link('Verified user?','Claim content run');link('Verified user?','Format result',1);
+link('POST proposal content','Validate request');link('Validate request','Valid request?');link('Valid request?','Workspace identity');link('Valid request?','Format result',1);
+link('Workspace identity','Validate verified identity');link('Validate verified identity','Verified user?');link('Verified user?','Claim content run');link('Verified user?','Format result',1);
 link('Claim content run','Claim result');link('Claim result','Run claimed?');link('Run claimed?','Prepare handoff');link('Run claimed?','Format result',1);
 link('Prepare handoff','Dependencies valid?');link('Dependencies valid?','Strategy checkpoint?');link('Dependencies valid?','Record content failure',1);
 link('Strategy checkpoint?','Writer handoff');link('Strategy checkpoint?','Proposal strategist',1);

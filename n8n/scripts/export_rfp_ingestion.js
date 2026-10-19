@@ -39,7 +39,7 @@ try {
  return [{json:{valid:false,http_status:status,body:{code:'INVALID_UPLOAD'}}}];
 }`,230,0);
 gate('Valid upload?','={{ $json.valid }}',460,0);
-copy('Verify Supabase user',690,-100);
+copy('Workspace identity',690,-100);
 nodes.at(-1).parameters.headerParameters.parameters[0].value="={{ $('Validate upload').first().json.authorization }}";
 code('Validate verified identity',`
 const response=$json,user=response.body;
@@ -82,10 +82,10 @@ if(![200,201,400,401,404,409,413,415,503].includes(r.http_status)||!r.body)retur
 if([200,201].includes(r.http_status))return [{json:{http_status:r.http_status,body:{schema_version:1,job_id:null,lead_id:null,operation:'rfp_analysis',input:{proposalId:$('Validate upload').first().json.upload.proposalId},result:r.body,warnings:r.body.analysis?.warnings??[]}}}];
 return [{json:{http_status:r.http_status,body:r.body}}];`,3220,0);
 copy('Respond',3450,0);
-node('Setup and boundaries','stickyNote',1,{content:'Phase 2 only. Bind POST RFP to api-key Header Auth; Verify Supabase user to OliveSoft Supabase Auth; SQL nodes to Postgres account; Store private source to OliveSoft Supabase Storage. Apply 008 + 009 and provision PRIVATE olivesoft-proposal-private bucket (text/plain). TXT endpoint limit: 256 KiB. No model/tools/generation. Disable execution persistence. See docs/proposal-generator/rfp-ingestion.md.',width:800,height:220},900,-600);
+node('Setup and boundaries','stickyNote',1,{content:'Phase 2 only. Bind POST RFP to api-key Header Auth; Workspace identity is a fixed actor (migration 016); SQL nodes to Postgres account; Store private source to OliveSoft Supabase Storage. Apply 008 + 009 and provision PRIVATE olivesoft-proposal-private bucket (text/plain). TXT endpoint limit: 256 KiB. No model/tools/generation. Disable execution persistence. See docs/proposal-generator/rfp-ingestion.md.',width:800,height:220},900,-600);
 link('POST RFP','Validate upload');link('Validate upload','Valid upload?');
-link('Valid upload?','Verify Supabase user');link('Valid upload?','Format result',1);
-link('Verify Supabase user','Validate verified identity');link('Validate verified identity','Verified user?');
+link('Valid upload?','Workspace identity');link('Valid upload?','Format result',1);
+link('Workspace identity','Validate verified identity');link('Validate verified identity','Verified user?');
 link('Verified user?','Reserve source');link('Verified user?','Format result',1);
 link('Reserve source','Reservation result');link('Reservation result','Source reserved?');
 link('Source reserved?','Analyze source');link('Source reserved?','Format result',1);

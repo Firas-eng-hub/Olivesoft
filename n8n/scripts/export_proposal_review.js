@@ -13,7 +13,7 @@ const authorization=String($json.headers?.authorization??'');
 if(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return [{json:{valid:false,http_status:401,body:{code:'UNAUTHORIZED'}}}];
 try{return [{json:{valid:true,authorization,request:validateReviewCommand($json.body)}}];}catch{return [{json:{valid:false,http_status:400,body:{code:'INVALID_REQUEST'}}}];}`);
 gate('Request valid?','={{ $json.valid }}');
-for(const name of ['Verify Supabase user','Validate verified identity']){const n=structuredClone(foundation.nodes.find(n=>n.name===name));if(name==='Validate verified identity')n.parameters.jsCode=n.parameters.jsCode.replace("const command=$('Validate request').first().json.command;","const command={operation:'get',input:{}};");nodes.push(n);}
+for(const name of ['Workspace identity','Validate verified identity']){const n=structuredClone(foundation.nodes.find(n=>n.name===name));if(name==='Validate verified identity')n.parameters.jsCode=n.parameters.jsCode.replace("const command=$('Validate request').first().json.command;","const command={operation:'get',input:{}};");nodes.push(n);}
 gate('Identity verified?','={{ $json.valid }}');
 sql('Load current content','SELECT public.proposal_review_load($1::uuid,$2::uuid) AS response;',"={{ [$json.actor,$('Validate request').first().json.request.proposalId] }}");
 code('Load result',"return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];");
@@ -27,7 +27,7 @@ gate('Result valid?','={{ $json.valid }}');
 sql('Persist review or revision','SELECT public.proposal_review_save($1::uuid,$2::uuid,$3::jsonb,$4::jsonb,$5::jsonb) AS response;',"={{ [$('Validate verified identity').first().json.actor,$('Validate request').first().json.request.proposalId,JSON.stringify($('Validate request').first().json.request),JSON.stringify($json.content),JSON.stringify($json.report)] }}");
 code('Format result',"const r=$json.response??$json; return [{json:[200,400,401,404,409,503].includes(r.http_status)&&r.body?r:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];");
 nodes.push(structuredClone(foundation.nodes.find(n=>n.name==='Respond')));
-const chain=['POST proposal review','Validate request','Request valid?','Verify Supabase user','Validate verified identity','Identity verified?','Load current content','Load result','Content ready?','Review or revise','Result valid?','Persist review or revision','Format result','Respond'];
+const chain=['POST proposal review','Validate request','Request valid?','Workspace identity','Validate verified identity','Identity verified?','Load current content','Load result','Content ready?','Review or revise','Result valid?','Persist review or revision','Format result','Respond'];
 for(let i=0;i<chain.length-1;i++)link(chain[i],chain[i+1]);
 for(const name of ['Request valid?','Identity verified?','Content ready?','Result valid?'])link(name,'Format result',1);
 const file=path.join(root,'workflows/23_proposal_review.json');

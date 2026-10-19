@@ -24,7 +24,7 @@ async function execute(graph,body,opts={}){
  while(name){
   assert.ok(++steps<75,`Graph loop at ${name}`);const n=nodes.get(name);let branch=0;
   const $=name=>({first:()=>outputs.get(name)}),expr=s=>new Function('$json','$',`return (${s.slice(3,-2).trim()})`)(item.json,$);
-  if(n.type.endsWith('.code'))item=(await new AsyncFunction('$json','$input','$',n.parameters.jsCode).call({helpers:{prepareBinaryData:async(bytes,fileName,mimeType)=>({data:bytes.toString('base64'),fileName,mimeType})}},item.json,{first:()=>item,all:()=>[item]},$))[0];
+  if(n.type.endsWith('.code')&&name!=='Workspace identity')item=(await new AsyncFunction('$json','$input','$',n.parameters.jsCode).call({helpers:{prepareBinaryData:async(bytes,fileName,mimeType)=>({data:bytes.toString('base64'),fileName,mimeType})}},item.json,{first:()=>item,all:()=>[item]},$))[0];
   else if(n.type.endsWith('.if'))branch=expr(n.parameters.conditions.conditions[0].leftValue)?0:1;
   else if(n.type.endsWith('.postgres')){
    if(opts.sqlFailure===name)item={json:{error:{message:'SECRET SQL ERROR'}}};
@@ -32,7 +32,7 @@ async function execute(graph,body,opts={}){
     const cols=r.stdout.trim().split('\t');
     item={json:name==='Content operation'?{operation:cols[0],key:cols[1]}:name==='Prepare render'?{response:JSON.parse(cols[0]),context:JSON.parse(cols[1]),result:JSON.parse(cols[2])}:{response:JSON.parse(cols[0])}};
    }
-  }else if(name==='Verify Supabase user')item={json:opts.auth??{statusCode:200,body:{id:opts.actor??owner,is_anonymous:false}}};
+  }else if(name==='Workspace identity')item={json:opts.auth??{statusCode:200,body:{id:opts.actor??owner,is_anonymous:false}}};
   else if(n.type.endsWith('.agent')){
    modelCalls++;const c=outputs.get('Prepare handoff').json.catalog;
    const selection=name==='Proposal strategist'?{objectiveIds:c.objectiveIds.slice(0,1),actionIds:c.actionIds,requirementIds:c.requiredIds}:{slides:[...c.objectiveIds.slice(0,1),...c.requiredIds,...c.actionIds].map(id=>({titleKey:id.startsWith('requirement:')?'response':id.startsWith('action:')?'approach':'context',itemIds:[id]}))};

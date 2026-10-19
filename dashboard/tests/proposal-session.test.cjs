@@ -2,55 +2,47 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const filename=path.resolve(__dirname,'../lib/proposal-session.ts'),compiled=new Module(filename,module);
 compiled._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
 const {proposalSessionEndpoint:session,withProposalSession:guard}=compiled.exports;
-const config={url:'https://project.supabase.co',anonKey:'synthetic-project-key',secure:true},token='synthetic-user-session-00000000000000';
+const config={password:'synthetic-team-password',secure:true};
 const origin='https://dashboard.example.test';
 const req=(method='GET',body,extra={})=>new Request(origin+'/api/proposals/session',{method,headers:{...(method!=='GET'?{origin,'content-type':'application/json'}:{}),...extra},...(body!==undefined?{body:JSON.stringify(body)}:{})});
-const cookie={cookie:'olivesoft_proposal_session='+token};
-test('normal sign-in keeps provider tokens out of JSON and stores only an HttpOnly host-only secure cookie',async()=>{
- const r=await session(req('POST',{email:'user@example.test',password:'synthetic-password'}),config,async(url,init)=>{
-  assert.equal(url,config.url+'/auth/v1/token?grant_type=password');assert.equal(init.headers.apikey,config.anonKey);assert.equal(init.redirect,'error');
-  assert.deepEqual(JSON.parse(init.body),{email:'user@example.test',password:'synthetic-password'});
-  return Response.json({access_token:token,refresh_token:'refresh-secret',expires_in:3600,user:{id:'owner-id',is_anonymous:false}});
- });
+async function signIn(){const r=await session(req('POST',{password:config.password}),config);return r.headers.get('set-cookie').split(';')[0];}
+test('team password sign-in stores only a signed HttpOnly host-only secure cookie',async()=>{
+ const r=await session(req('POST',{password:config.password}),config);
  assert.deepEqual(await r.json(),{authenticated:true});const c=r.headers.get('set-cookie');
- for(const flag of ['HttpOnly','SameSite=Strict','Secure','Path=/api/proposals','Max-Age=3600'])assert.ok(c.includes(flag));
- assert.ok(c.includes(token));assert.doesNotMatch(c,/refresh-secret|Domain=/);assert.equal(r.headers.get('cache-control'),'private, no-store');
+ for(const flag of ['HttpOnly','SameSite=Strict','Secure','Path=/api/proposals','Max-Age=43200'])assert.ok(c.includes(flag));
+ assert.doesNotMatch(c,new RegExp(config.password));assert.doesNotMatch(c,/Domain=/);assert.equal(r.headers.get('cache-control'),'private, no-store');
+ assert.deepEqual(await (await session(req('GET',undefined,{cookie:c.split(';')[0]}),config)).json(),{authenticated:true});
 });
-test('cookie session identity is verified with Auth rather than trusting client claims',async()=>{
- assert.deepEqual(await (await session(req(),config,()=>{throw Error('no network');})).json(),{authenticated:false});
- const valid=await session(req('GET',undefined,cookie),config,async(url,init)=>{assert.equal(url,config.url+'/auth/v1/user');assert.equal(init.headers.authorization,'Bearer '+token);return Response.json({id:'owner',is_anonymous:false});});
- assert.deepEqual(await valid.json(),{authenticated:true});
- for(const response of [Response.json({id:'owner',is_anonymous:true}),Response.json({code:'SECRET'},{status:401})]){
-  const invalid=await session(req('GET',undefined,cookie),config,async()=>response);assert.deepEqual(await invalid.json(),{authenticated:false});assert.match(invalid.headers.get('set-cookie'),/Max-Age=0/);
+test('wrong password, malformed bodies, cross-origin actions and missing config fail closed',async()=>{
+ assert.equal((await session(req(),null)).status,503);
+ assert.equal((await session(req('POST',{password:'wrong'}),config)).status,401);
+ assert.equal((await session(req('POST',{password:config.password},{origin:'https://attacker.test'}),config)).status,403);
+ for(const body of [{},{password:''},{password:config.password,ownerId:'forged'},{password:'x'.repeat(5000)},{email:'a@b.test',password:config.password}])assert.equal((await session(req('POST',body),config)).status,400);
+});
+test('forged, expired or foreign-key cookies are rejected and cleared',async()=>{
+ const good=await signIn(),[,value]=good.split('='),[expires,mac]=value.split('.');
+ for(const forged of [`olivesoft_proposal_session=${expires}.${'A'.repeat(43)}`,`olivesoft_proposal_session=1000000000.${mac}`,'olivesoft_proposal_session=garbage']){
+  const r=await session(req('GET',undefined,{cookie:forged}),config);assert.deepEqual(await r.json(),{authenticated:false});assert.match(r.headers.get('set-cookie'),/Max-Age=0/);
  }
+ assert.deepEqual(await (await session(req('GET',undefined,{cookie:good}),{...config,password:'rotated-password'})).json(),{authenticated:false});
 });
-test('missing config, malformed/oversized sign-in and cross-origin actions fail closed before provider calls',async()=>{
- const no=()=>{throw Error('no network');};assert.equal((await session(req(),null,no)).status,503);
- assert.equal((await session(req('POST',{email:'e',password:'p'},{origin:'https://attacker.test'}),config,no)).status,403);
- for(const body of [{email:'bad',password:'p'},{email:'a@b.test',password:'p',ownerId:'forged'},{email:'a@b.test',password:'x'.repeat(5000)}])assert.equal((await session(req('POST',body),config,no)).status,400);
- assert.equal((await session(req('DELETE',undefined,{...cookie,origin:'https://attacker.test'}),config,no)).status,403);
+test('guard forwards a valid cookie as a server-only bearer and never trusts client bearer headers',async()=>{
+ const cookie=await signIn(),body={operation:'create',input:{request:{title:'Example'}}};
+ const r=await guard(req('POST',body,{cookie}),async authenticated=>{
+  assert.match(authenticated.headers.get('authorization'),/^Bearer [0-9]{10}\.[A-Za-z0-9_-]{43}$/);assert.equal(authenticated.headers.get('cookie'),null);assert.deepEqual(await authenticated.json(),body);return Response.json({ok:true});
+ },config);assert.equal(r.status,200);
+ const no=()=>{throw Error('handler must not run');};
+ assert.equal((await guard(req(),no,config)).status,401);
+ assert.equal((await guard(req('GET',undefined,{authorization:'Bearer '+'a'.repeat(40)}),no,config)).status,401,'client bearer headers no longer bypass the team password');
+ assert.equal((await guard(req('POST',body,{cookie,origin:'https://attacker.test'}),no,config)).status,403);
+ assert.equal((await guard(req('GET',undefined,{cookie}),no,null)).status,503);
 });
-test('provider denial and errors are sanitized; anonymous tokens never become browser sessions',async()=>{
- for(const [status,expected] of [[400,401],[401,401],[422,401],[429,429],[500,503]]){
-  const r=await session(req('POST',{email:'a@b.test',password:'p'}),config,async()=>new Response('SECRET',{status}));assert.equal(r.status,expected);assert.doesNotMatch(await r.text(),/SECRET/);
- }
- const invalid=await session(req('POST',{email:'a@b.test',password:'p'}),config,async()=>Response.json({access_token:token,expires_in:3600,user:{id:'owner',is_anonymous:true}}));assert.equal(invalid.status,503);assert.equal(invalid.headers.get('set-cookie'),null);
-});
-test('browser cookie is forwarded as server-only bearer, preserving payload and leaving owner verification to n8n',async()=>{
- const body={operation:'create',input:{request:{title:'Example'}}};
- const r=await guard(req('POST',body,cookie),async authenticated=>{
-  assert.equal(authenticated.headers.get('authorization'),'Bearer '+token);assert.equal(authenticated.headers.get('cookie'),null);assert.deepEqual(await authenticated.json(),body);return Response.json({code:'UNAUTHORIZED'},{status:401});
- });assert.equal(r.status,401,'Forged or revoked cookies do not bypass downstream Auth checks');
- const no=()=>{throw Error('handler must not run');};assert.equal((await guard(req(),no)).status,401);
- assert.equal((await guard(req('POST',body,{...cookie,origin:'https://attacker.test'}),no)).status,403);
- const bearer=req('GET',undefined,{authorization:'Bearer '+token});await guard(bearer,async forwarded=>{assert.equal(forwarded,bearer);return Response.json({ok:true});});
-});
-test('sign-out revokes the current provider session and clears the cookie even during provider outage',async()=>{
- const r=await session(req('DELETE',undefined,cookie),config,async(url,init)=>{assert.equal(url,config.url+'/auth/v1/logout?scope=local');assert.equal(init.method,'POST');throw Error('SECRET');});
+test('sign-out clears the cookie',async()=>{
+ const r=await session(req('DELETE',undefined,{cookie:await signIn()}),config);
  assert.deepEqual(await r.json(),{authenticated:false});assert.match(r.headers.get('set-cookie'),/Max-Age=0/);
 });
-test('proposal frontend contains account sign-in and no access token input or bearer forwarding',()=>{
+test('proposal frontend asks only for the team password and holds no tokens',()=>{
  const ui=fs.readFileSync(path.resolve(__dirname,'../components/ProposalWorkspace.tsx'),'utf8'),review=fs.readFileSync(path.resolve(__dirname,'../components/ProposalReviewPanel.tsx'),'utf8');
- assert.match(ui,/autoComplete="username"/);assert.match(ui,/autoComplete="current-password"/);
+ assert.match(ui,/Team password/);assert.match(ui,/autoComplete="current-password"/);assert.doesNotMatch(ui,/type="email"/);
  for(const content of [ui,review])assert.doesNotMatch(content,/Supabase access token|Bearer |localStorage|sessionStorage/);
 });

@@ -36,7 +36,9 @@ test('export is credential-free, inactive, import-free, fail closed and response
  for(const name of ['Valid request?','Verified user?'])assert.equal(workflow.connections[name].main[1][0].node,'Respond');
  assert.equal(workflow.settings.saveDataErrorExecution,'none');
  assert.equal(workflow.settings.saveDataSuccessExecution,'none');
- assert.equal(workflow.nodes.find(n=>n.name==='Verify Supabase user').parameters.options.redirect.redirect.followRedirects,false);
+ const identity=workflow.nodes.find(n=>n.name==='Workspace identity');
+ assert.ok(identity.type.endsWith('.code'));
+ assert.deepEqual(new Function(identity.parameters.jsCode)()[0].json,{statusCode:200,body:{id:'00000000-0000-4000-8000-000000000001',is_anonymous:false}});
  assert.equal(run('Format service response',{$json:{error:{message:'SQL secret'}}}).body.code,'PERSISTENCE_UNAVAILABLE');
  const source=fs.readFileSync(path.join(__dirname,'../contracts/proposal-validation.js'),'utf8');
  assert.ok(workflow.nodes.find(n=>n.name==='Validate request').parameters.jsCode.startsWith(source));

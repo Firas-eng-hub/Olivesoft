@@ -33,7 +33,6 @@ async function jsonResponse(response: Response) {
 export default function ProposalWorkspace({ configured }: { configured: boolean }) {
   const [authenticated, setAuthenticated] = useState(false);
   const [checking, setChecking] = useState(configured);
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,9 +49,9 @@ export default function ProposalWorkspace({ configured }: { configured: boolean 
     event.preventDefault(); if (busy) return;
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/proposals/session", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email.trim(), password }) });
+      const response = await fetch("/api/proposals/session", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }) });
       const body = await response.json();
-      if (!response.ok) throw Error(body.code === "INVALID_SIGN_IN" ? "Email or password is incorrect, or the account is not confirmed." : body.code === "TOO_MANY_ATTEMPTS" ? "Too many attempts. Please try again later." : "Sign-in is currently unavailable. Please try again.");
+      if (!response.ok) throw Error(body.code === "INVALID_SIGN_IN" ? "The team password is incorrect." : body.code === "TOO_MANY_ATTEMPTS" ? "Too many attempts. Please try again later." : "Sign-in is currently unavailable. Please try again.");
       setPassword(""); setAuthenticated(body.authenticated === true);
     } catch (cause) { setError(problem(cause)); } finally { setBusy(false); }
   }
@@ -66,7 +65,7 @@ export default function ProposalWorkspace({ configured }: { configured: boolean 
     <h1>From RFP to editable proposal</h1>
     <p>Create a private proposal, follow its saved progress and download the PowerPoint for review.</p>
     {error && <p className="proposal-error" role="alert">{error}</p>}
-    {!configured ? <section className="proposal-panel" role="status"><h2>Generation is not configured</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Accept opportunity and generate</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel"><h2>Sign in</h2><p>Sign in with your account to access your private proposals.</p><form onSubmit={signIn}><label>Email<input type="email" autoComplete="username" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <><button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button><ConnectedWorkspace /></>}
+    {!configured ? <section className="proposal-panel" role="status"><h2>Generation is not configured</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Accept opportunity and generate</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel"><h2>Team access</h2><p>Enter the OliveSoft team password to create and follow proposals.</p><form onSubmit={signIn}><label>Team password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <><button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button><ConnectedWorkspace /></>}
   </main>;
 }
 

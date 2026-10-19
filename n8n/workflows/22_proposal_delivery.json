@@ -66,43 +66,16 @@
     },
     {
       "parameters": {
-        "url": "https://okhntgauzbumgidpuyvx.supabase.co/auth/v1/user",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "={{ $('Validate request').first().json.authorization }}"
-            }
-          ]
-        },
-        "options": {
-          "redirect": {
-            "redirect": {
-              "followRedirects": false
-            }
-          },
-          "response": {
-            "response": {
-              "fullResponse": true,
-              "neverError": true,
-              "responseFormat": "json"
-            }
-          },
-          "timeout": 10000
-        }
+        "jsCode": "// Temporary workspace mode (migration 016): the dashboard gates proposals with the team password\n// and n8n acts as one fixed workspace actor. Restore the Supabase /auth/v1/user request for per-user auth.\nreturn [{json:{statusCode:200,body:{id:'00000000-0000-4000-8000-000000000001',is_anonymous:false}}}];"
       },
       "id": "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
-      "name": "Verify Supabase user",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
+      "name": "Workspace identity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         704,
         -96
-      ],
-      "onError": "continueRegularOutput"
+      ]
     },
     {
       "parameters": {
@@ -934,7 +907,7 @@
       "main": [
         [
           {
-            "node": "Verify Supabase user",
+            "node": "Workspace identity",
             "type": "main",
             "index": 0
           }
@@ -948,7 +921,7 @@
         ]
       ]
     },
-    "Verify Supabase user": {
+    "Workspace identity": {
       "main": [
         [
           {
@@ -1371,7 +1344,7 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "pinData": {},
   "settings": {
     "saveExecutionProgress": false,
@@ -1397,7 +1370,7 @@
     {
       "id": "d5702509-3072-311a-5c13-5d1534fcf306",
       "name": "Verify individual identity",
-      "description": "Verify Supabase user through Identity verified?; preserves the existing authenticated workflow behavior.",
+      "description": "Workspace identity (fixed actor, migration 016) through Identity verified?; restore Supabase user verification for per-user auth.",
       "nodeIds": [
         "9849ddda-18a8-cd57-ebf0-54ffcb1092d5",
         "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",

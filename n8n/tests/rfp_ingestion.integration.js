@@ -46,12 +46,12 @@ async function upload(proposalId,text,opts={}) {
   const n=nodes.get(name);let branch=0;
   const $=name=>({first:()=>outputs.get(name)});
   const expr=s=>new Function('$json','$',`return (${s.slice(3,-2).trim()})`)(item.json,$);
-  if(n.type.endsWith('.code')) {
+  if(n.type.endsWith('.code')&&n.name!=='Workspace identity') {
    item=(await new AsyncFunction('$json','$input','$',n.parameters.jsCode).call({helpers:{getBinaryDataBuffer:async()=>bytes}},item.json,{first:()=>item},$))[0];
   } else if(n.type.endsWith('.if')) branch=expr(n.parameters.conditions.conditions[0].leftValue)?0:1;
   else if(n.type.endsWith('.postgres')) {
    item={json:{response:sql(n.parameters.query.replace(/ AS response;$/,''),expr(n.parameters.options.queryReplacement))}};
-  } else if(n.name==='Verify Supabase user') {
+  } else if(n.name==='Workspace identity') {
    authCalls++;item={json:opts.authResponse??{statusCode:200,body:{id:opts.actor??owner,is_anonymous:false}}};
   } else if(n.name==='Store private source') {
    storageCalls++;const url=expr(n.parameters.url);

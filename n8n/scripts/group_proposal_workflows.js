@@ -16,7 +16,7 @@ function groupWorkflow(wf){
   while((outgoing.get(last)??[]).length===1){const next=outgoing.get(last)[0];if(!eligible(next)||used.has(next)||(incoming.get(next)??[]).length!==1||names.includes(next))break;names.push(next);last=next;}
   if(names.length<2)continue;
   const members=[...names,...names.flatMap(name=>models.get(name)??[])];members.forEach(name=>used.add(name));
-  const label=n.name==='Verify Supabase user'?'Verify individual identity':n.name==='Format result'?'Return persisted result':n.name==='Neutral profiles'?'Prepare company context':n.name;
+  const label=n.name==='Workspace identity'?'Resolve workspace identity':n.name==='Format result'?'Return persisted result':n.name==='Neutral profiles'?'Prepare company context':n.name;
   const hex=createHash('sha256').update(wf.name+':'+members.join('|')).digest('hex').slice(0,32);
   groups.push({id:hex.replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5'),name:label,description:`${names[0]} through ${names.at(-1)}; preserves the existing authenticated workflow behavior.`.slice(0,145),nodeIds:members.map(name=>nodes.get(name).id)});
  }

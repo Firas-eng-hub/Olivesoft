@@ -23,10 +23,10 @@ async function execute(body,opts={}) {
   if(++steps>35)throw Error('Graph loop');const n=nodes.get(name);let branch=0;
   const $=name=>({first:()=>outputs.get(name)});
   const expr=s=>new Function('$json','$',`return (${s.slice(3,-2).trim()})`)(item.json,$);
-  if(n.type.endsWith('.code'))item=(await new AsyncFunction('$json','$input','$',n.parameters.jsCode)(item.json,{first:()=>item},$))[0];
+  if(n.type.endsWith('.code')&&n.name!=='Workspace identity')item=(await new AsyncFunction('$json','$input','$',n.parameters.jsCode)(item.json,{first:()=>item},$))[0];
   else if(n.type.endsWith('.if'))branch=expr(n.parameters.conditions.conditions[0].leftValue)?0:1;
   else if(n.type.endsWith('.postgres'))item={json:{response:sql(n.parameters.query.replace(/ AS response;$/,''),expr(n.parameters.options.queryReplacement))}};
-  else if(n.name==='Verify Supabase user')item={json:opts.auth??{statusCode:200,body:{id:opts.actor??owner,is_anonymous:false}}};
+  else if(n.name==='Workspace identity')item={json:opts.auth??{statusCode:200,body:{id:opts.actor??owner,is_anonymous:false}}};
   else if(n.name==='Extract official sources'){
    providerCalls++;assert.equal(n.parameters.url,'https://api.tavily.com/extract');
    const params=JSON.parse(expr(n.parameters.jsonBody));assert.deepEqual(params.urls,body.pages);assert.equal(params.include_images,true);

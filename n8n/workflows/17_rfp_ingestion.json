@@ -68,42 +68,15 @@
     },
     {
       "id": "2603a83a-e2c3-50e8-f48e-5a0507434015",
-      "name": "Verify Supabase user",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "onError": "continueRegularOutput",
+      "name": "Workspace identity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         690,
         -100
       ],
       "parameters": {
-        "url": "https://okhntgauzbumgidpuyvx.supabase.co/auth/v1/user",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "={{ $('Validate upload').first().json.authorization }}"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 10000,
-          "redirect": {
-            "redirect": {
-              "followRedirects": false
-            }
-          },
-          "response": {
-            "response": {
-              "fullResponse": true,
-              "neverError": true,
-              "responseFormat": "json"
-            }
-          }
-        }
+        "jsCode": "// Temporary workspace mode (migration 016): the dashboard gates proposals with the team password\n// and n8n acts as one fixed workspace actor. Restore the Supabase /auth/v1/user request for per-user auth.\nreturn [{json:{statusCode:200,body:{id:'00000000-0000-4000-8000-000000000001',is_anonymous:false}}}];"
       }
     },
     {
@@ -403,7 +376,7 @@
         -600
       ],
       "parameters": {
-        "content": "Phase 2 only. Bind POST RFP to api-key Header Auth; Verify Supabase user to OliveSoft Supabase Auth; SQL nodes to Postgres account; Store private source to OliveSoft Supabase Storage. Apply 008 + 009 and provision PRIVATE olivesoft-proposal-private bucket (text/plain). TXT endpoint limit: 256 KiB. No model/tools/generation. Disable execution persistence. See docs/proposal-generator/rfp-ingestion.md.",
+        "content": "Phase 2 only. Bind POST RFP to api-key Header Auth; Workspace identity (fixed workspace actor, migration 016) to OliveSoft Supabase Auth; SQL nodes to Postgres account; Store private source to OliveSoft Supabase Storage. Apply 008 + 009 and provision PRIVATE olivesoft-proposal-private bucket (text/plain). TXT endpoint limit: 256 KiB. No model/tools/generation. Disable execution persistence. See docs/proposal-generator/rfp-ingestion.md.",
         "width": 800,
         "height": 220
       }
@@ -436,7 +409,7 @@
       "main": [
         [
           {
-            "node": "Verify Supabase user",
+            "node": "Workspace identity",
             "type": "main",
             "index": 0
           }
@@ -450,7 +423,7 @@
         ]
       ]
     },
-    "Verify Supabase user": {
+    "Workspace identity": {
       "main": [
         [
           {
@@ -615,7 +588,7 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "pinData": {},
   "settings": {
     "saveExecutionProgress": false,
@@ -639,7 +612,7 @@
     {
       "id": "c39aab9b-6485-6583-744a-fe6671be91b8",
       "name": "Verify individual identity",
-      "description": "Verify Supabase user through Verified user?; preserves the existing authenticated workflow behavior.",
+      "description": "Workspace identity (fixed actor, migration 016) through Verified user?; restore Supabase user verification for per-user auth.",
       "nodeIds": [
         "2603a83a-e2c3-50e8-f48e-5a0507434015",
         "db8acce2-17c2-497e-9e07-c32ba98bcb09",

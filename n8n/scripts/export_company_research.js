@@ -25,7 +25,7 @@ try {
  return [{json:{valid:true,authorization,request}}];
 } catch {return [{json:{valid:false,http_status:400,body:{code:'INVALID_REQUEST'}}}];}`,230,0);
 gate('Valid request?','={{ $json.valid }}',460,0);
-copy('Verify Supabase user',690,-100);
+copy('Workspace identity',690,-100);
 code('Validate verified identity',`
 const user=$json.body;
 if($json.statusCode!==200 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user?.id??'') || user?.is_anonymous!==false){
@@ -58,8 +58,8 @@ if(r.http_status!==200)return [{json:{http_status:r.http_status,body:r.body}}];
 return [{json:{http_status:200,body:{schema_version:1,job_id:null,lead_id:null,operation:'company_research',input:{proposalId:$('Validate request').first().json.request.proposalId},result:r.body,warnings:r.body.warnings??[]}}}];`,3220,0);
 copy('Respond',3450,0);
 node('Setup and boundaries','stickyNote',1,{content:'Phase 3 only. Apply 008 + 010. Bind webhook Header Auth (api-key), Supabase Auth (apikey), SQL (Postgres account), Tavily Extract (Authorization Bearer). User-confirmed official domains only; external text never executes. Image links are candidates, manually supplied PNGs remain unverified. No direct asset downloads, no writing/generation, no state transitions. See docs/proposal-generator/company-research.md. Keep execution saving disabled.',height:240,width:800},900,-650);
-link('POST company research','Validate request');link('Validate request','Valid request?');link('Valid request?','Verify Supabase user');link('Valid request?','Format result',1);
-link('Verify Supabase user','Validate verified identity');link('Validate verified identity','Verified user?');link('Verified user?','Load company context');link('Verified user?','Format result',1);
+link('POST company research','Validate request');link('Validate request','Valid request?');link('Valid request?','Workspace identity');link('Valid request?','Format result',1);
+link('Workspace identity','Validate verified identity');link('Validate verified identity','Verified user?');link('Verified user?','Load company context');link('Verified user?','Format result',1);
 link('Load company context','Context result');link('Context result','Research authorized?');link('Research authorized?','Sources requested?');link('Research authorized?','Format result',1);
 link('Sources requested?','Extract official sources');link('Sources requested?','Manual neutral fallback',1);
 link('Extract official sources','Populate company profile');link('Manual neutral fallback','Populate company profile');link('Populate company profile','Profile populated?');

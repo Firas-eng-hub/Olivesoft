@@ -38,5 +38,5 @@ test('review export is inactive, credential-free and only verifies identity or p
  for(const [name,types] of Object.entries(wf.connections)){assert.ok(names.has(name));for(const ports of Object.values(types))for(const edges of ports)for(const e of edges)assert.ok(names.has(e.node));}
  assert.ok(wf.nodes.every(n=>!n.credentials && !/email|gmail|smtp|sendMail/i.test(n.type)));
  for(const n of wf.nodes.filter(n=>n.type.endsWith('.code')))assert.doesNotMatch(n.parameters.jsCode,/require\(|\$env|process\.env|fetch\(/);
- const http=wf.nodes.filter(n=>n.type.endsWith('.httpRequest'));assert.equal(http.length,1);assert.equal(http[0].name,'Verify Supabase user');
+ assert.equal(wf.nodes.filter(n=>n.type.endsWith('.httpRequest')).length,0);assert.ok(wf.nodes.find(n=>n.name==='Workspace identity').type.endsWith('.code'));
 });
