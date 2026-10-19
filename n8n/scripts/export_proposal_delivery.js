@@ -50,7 +50,7 @@ SELECT a.response,c.context,c.result FROM advanced a LEFT JOIN proposal_private.
 code('Design input',`
 if(!$json.response?.proceed||!$json.result||!$json.context)return [{json:{valid:false}}];
 const p=$('Claim result').first().json.proposal,c=$json.context;
-return [{json:{valid:true,contentWarnings:$json.result.warnings,design_input:{schemaVersion:1,template:{id:'olivesoft-corporate',version:'1.0.0'},proposal:{id:p.id,title:c.request.title,clientName:c.request.clientName,bidderName:c.request.bidderName,language:c.request.language},profiles:c.profiles,slides:$json.result.slides,sources:$json.result.sources}}}];`);
+return [{json:{valid:true,contentWarnings:$json.result.warnings,design_input:{schemaVersion:1,template:{id:'olivesoft-corporate',version:String(c.request.templateVersion??'olivesoft-corporate@1.0.0').split('@')[1]},proposal:{id:p.id,title:c.request.title,clientName:c.request.clientName,bidderName:c.request.bidderName,language:c.request.language},profiles:c.profiles,slides:$json.result.slides,sources:$json.result.sources}}}];`);
 gate('Design ready?','={{ $json.valid }}');
 http('Render editable PPTX','https://olivesoft-og6r.vercel.app/api/render',"={{ JSON.stringify({job_id:$('Claim result').first().json.job_id,lead_id:null,design_input:$json.design_input}) }}",[],65000);
 code('Validate rendered artifact',`

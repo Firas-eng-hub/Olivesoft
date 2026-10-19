@@ -7,11 +7,32 @@ import fontkit from '@pdf-lib/fontkit';
 import JSZip from 'jszip';
 const require=createRequire(import.meta.url);
 const PptxGenJS=require('pptxgenjs');
-const {resolvePresentationDesign,designContrast,template:pinnedTemplate}=require('./design-runtime.cjs');
-const regular=fontkit.create(readFileSync(new URL('./fonts/DejaVuSans.ttf',import.meta.url)));
-const bold=fontkit.create(readFileSync(new URL('./fonts/DejaVuSans-Bold.ttf',import.meta.url)));
+const {resolvePresentationDesign,designContrast,template:pinnedTemplate,templates}=require('./design-runtime.cjs');
+const file=name=>readFileSync(new URL(name,import.meta.url));
+// v1 measures with DejaVu; brand templates (v2+) measure and draw with Raleway (OFL, bundled).
+const fontSets={
+ dejavu:{face:'DejaVu Sans',regular:fontkit.create(file('./fonts/DejaVuSans.ttf')),bold:fontkit.create(file('./fonts/DejaVuSans-Bold.ttf'))},
+ raleway:{face:'Raleway',regular:fontkit.create(file('./fonts/Raleway-400.ttf')),bold:fontkit.create(file('./fonts/Raleway-800.ttf'))},
+};
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const hex=c=>c.replace('#','');
+export function templateFor(ref) {
+ const t=templates?.[ref?.version]??(ref?.version===pinnedTemplate.version?pinnedTemplate:null);
+ if(!t || ref?.id!==t.id)throw Error('TEMPLATE_VERSION_NOT_FOUND');
+ return t;
+}
+export const fontSetFor=t=>t.tokens.fonts.body==='Raleway'?fontSets.raleway:fontSets.dejavu;
+/** Approved brand assets pinned by checksum in the template (v2+); null for provisional templates. */
+export function brandAssets(t) {
+ if(!t.brand)return null;
+ const load=(spec,name)=>{const bytes=file('./assets/'+name);if(hash(bytes)!==spec.sha256)throw Error('BRAND_ASSET_CHECKSUM');return {bytes,aspect:spec.aspect};};
+ return {onLight:load(t.brand.logo.onLight,'logo-on-light.png'),onDark:load(t.brand.logo.onDark,'logo-on-dark.png'),gradient:file('./assets/accent-gradient.png')};
+}
+export function fitLogo(frame,aspect,align='right') {
+ let w=frame.w,h=w/aspect;
+ if(h>frame.h){h=frame.h;w=h*aspect;}
+ return {x:align==='right'?frame.x+frame.w-w:frame.x,y:frame.y+(frame.h-h)/2,w,h};
+}
 function wrap(text,font,size,width) {
  const measure=s=>font.layout(s).glyphs.reduce((n,g)=>n+g.advanceWidth,0)/font.unitsPerEm*size/72;
  const lines=[];
@@ -26,8 +47,9 @@ function wrap(text,font,size,width) {
  return lines;
 }
 export function prepareDesign(input) {
- if(input?.template?.id!==pinnedTemplate.id || input?.template?.version!==pinnedTemplate.version)throw Error('TEMPLATE_VERSION_NOT_FOUND');
- const template=pinnedTemplate;
+ const template=templateFor(input?.template);
+ const fonts=fontSetFor(template),brand=brandAssets(template);
+ const regular=fonts.regular,bold=fonts.bold;
  const spec=resolvePresentationDesign(template,input);
  const diagnostics=[],repairs=[];
  const add=(s,e,severity,code,fix)=>diagnostics.push({slideId:s.id,elementId:e?.id??null,severity,code,recommendedFix:fix});
@@ -61,8 +83,8 @@ export function prepareDesign(input) {
   for(const warning of s.warnings)add(s,null,'warning',warning,'Review before external use.');
   for(const e of s.elements) {
    if(e.fontFace) {
-    if(e.fontFace!=='DejaVu Sans')repairs.push({slideId:s.id,elementId:e.id,attempt:1,action:`Use configured fallback DejaVu Sans instead of ${e.fontFace}.`});
-    e.fontFace='DejaVu Sans';
+    if(e.fontFace!==fonts.face)repairs.push({slideId:s.id,elementId:e.id,attempt:1,action:`Use measured font ${fonts.face} instead of ${e.fontFace}.`});
+    e.fontFace=fonts.face;
    }
    if(e.kind==='text') {
     const card=s.elements.find(c=>c.kind==='shape' && c.frame.x<=e.frame.x && c.frame.y<=e.frame.y && c.frame.x+c.frame.w>=e.frame.x+e.frame.w-.001 && c.frame.y+c.frame.h>=e.frame.y+e.frame.h-.001);
@@ -76,12 +98,13 @@ export function prepareDesign(input) {
   }
   if(s.logos.length)add(s,null,'failure','ASSET_BYTES_UNAVAILABLE','Supply approved checksum-verified asset bytes through an authorized asset adapter.');
  }
- const report={schemaVersion:1,proposalId:spec.proposalId,template:spec.template,provisionalBrand:true,
-  checks:{fontMetrics:'DejaVu Sans regular/bold',overflow:'measured-preflight-only',contrast:'essential-text-pairs',rendering:'unavailable',visualInspection:'not-performed',secondaryRenderer:'unavailable',archive:'pending'},
-  fonts:{requested:spec.tokens.fonts,used:'DejaVu Sans',embedded:false,warning:'Recipient font substitution remains unverified.'},
+ const report={schemaVersion:1,proposalId:spec.proposalId,template:spec.template,provisionalBrand:template.provisionalBrand,
+  checks:{fontMetrics:`${fonts.face} regular/bold`,overflow:'measured-preflight-only',contrast:'essential-text-pairs',rendering:'unavailable',visualInspection:'not-performed',secondaryRenderer:'unavailable',archive:'pending'},
+  fonts:{requested:spec.tokens.fonts,used:fonts.face,embedded:false,warning:brand?'PPTX names Raleway with Arial fallback; install Raleway (OFL) for exact layout. The PDF embeds it.':'Recipient font substitution remains unverified.'},
+  brand:brand?{logo:'olivesoft.fr (approved, checksum-pinned)',source:template.brand.source}:null,
   repairPolicy:{maximumAttemptsPerElement:2,appliedAttempts:repairs.some(r=>r.attempt===2)?2:1,contentEdits:false},repairs,diagnostics,
   rubric:{target:4,scale:[0,5],scores:null,reason:'No rendered-slide inspection.'},
-  warnings:[...spec.warnings,'PROVISIONAL_BRAND','NO_APPROVED_LOGOS','RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
+  warnings:[...spec.warnings,...(brand?[]:['PROVISIONAL_BRAND','NO_APPROVED_LOGOS']),'RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
  report.status=diagnostics.some(d=>d.severity==='failure')?'failed':'structural-only';
  return {spec,report};
 }
@@ -130,22 +153,50 @@ export async function validateDesignArchive(bytes,spec) {
 export async function renderDesign(input) {
  const {spec,report}=prepareDesign(input);
  if(report.status==='failed')return {bytes:null,spec,report};
+ const template=templateFor(input.template),brand=brandAssets(template),v=spec.tokens,accent=v.chrome.accent??{};
+ const png=bytes=>'image/png;base64,'+bytes.toString('base64');
  const pptx=new PptxGenJS();
  pptx.defineLayout({name:'CORPORATE',width:spec.format.width,height:spec.format.height});pptx.layout='CORPORATE';
- pptx.title=input.proposal.title;pptx.author=input.proposal.bidderName;pptx.lang=input.proposal.language==='fr'?'fr-FR':'en-US';
+ pptx.title=input.proposal.title;pptx.author=input.proposal.bidderName;pptx.company=input.proposal.bidderName;pptx.lang=input.proposal.language==='fr'?'fr-FR':'en-US';
  for(const s of spec.slides) {
   const slide=pptx.addSlide();slide.background={color:hex(s.background)};
+  const dark=s.surface==='dark';
+  if(brand && dark)slide.addImage({data:png(brand.gradient),x:0,y:0,w:.14,h:spec.format.height,objectName:'brand-band'});
+  if(brand && !dark) {
+   const title=s.elements.find(e=>e.id==='title');
+   if(title)slide.addShape(pptx.ShapeType.rect,{x:title.frame.x-.2,y:title.frame.y+.08,w:.07,h:.42,line:{color:hex(v.colors[accent.titleBar]),transparency:100},fill:{color:hex(v.colors[accent.titleBar])},objectName:'title-accent'});
+   const footer=s.elements.find(e=>e.id==='footer');
+   if(footer)slide.addShape(pptx.ShapeType.line,{x:footer.frame.x,y:footer.frame.y-.1,w:footer.frame.w,h:0,line:{color:hex(accent.footerRule),width:.75},objectName:'footer-rule'});
+  }
   for(const e of s.elements) {
    const f=e.frame;
-   if(e.kind==='text')slide.addText(e.renderText,{...f,fontFace:e.fontFace,fontSize:e.fontSize,bold:e.weight===700,color:hex(e.color),margin:0,align:'left',valign:'top',breakLine:false,lineSpacingMultiple:spec.tokens.type.lineHeight,objectName:e.id});
-   else if(e.kind==='shape')slide.addShape(pptx.ShapeType.rect,{...f,line:{color:hex(e.fill),transparency:100},fill:{color:hex(e.fill)},objectName:e.id});
+   if(e.kind==='text') {
+    const heading=brand && e.id==='title';
+    slide.addText(e.renderText,{...f,fontFace:e.fontFace,fontSize:e.fontSize,bold:e.weight===700,color:hex(heading && !dark?v.colors['navy.royal']:e.color),margin:0,align:'left',valign:'top',breakLine:false,lineSpacingMultiple:v.type.lineHeight,objectName:e.id});
+   }
+   else if(e.kind==='shape') {
+    slide.addShape(pptx.ShapeType.rect,{...f,line:brand?{color:hex(accent.cardBorder),width:.75}:{color:hex(e.fill),transparency:100},fill:{color:hex(e.fill)},objectName:e.id});
+    if(brand)slide.addShape(pptx.ShapeType.rect,{x:f.x,y:f.y,w:f.w,h:.05,line:{color:hex(v.colors[accent.cardStripe]),transparency:100},fill:{color:hex(v.colors[accent.cardStripe])},objectName:e.id+'-stripe'});
+   }
    else if(e.kind==='connector')slide.addShape(pptx.ShapeType.line,{x:Math.min(e.start.x,e.end.x),y:Math.min(e.start.y,e.end.y),w:Math.abs(e.end.x-e.start.x),h:Math.abs(e.end.y-e.start.y),flipH:e.end.x<e.start.x,flipV:e.end.y<e.start.y,line:{color:hex(e.color),width:1.5,beginArrowType:'none',endArrowType:'triangle'},objectName:e.id});
-   else if(e.kind==='table')slide.addTable(e.renderRows.map((r,i)=>r.map(text=>({text,options:{fill:hex(i===0?e.headerFill:spec.tokens.colors.white),color:hex(i===0?e.headerColor:e.color),bold:i===0}}))),{...f,colW:Array(e.columns.length).fill(f.w/e.columns.length),rowH:f.h/e.renderRows.length,fontFace:e.fontFace,fontSize:e.fontSize,margin:e.padding*72,border:{type:'solid',pt:.5,color:hex(spec.tokens.colors.paper)},autoPage:false,verbose:false});
+   else if(e.kind==='table')slide.addTable(e.renderRows.map((r,i)=>r.map(text=>({text,options:{fill:hex(i===0?e.headerFill:brand && i%2===0?accent.tableStripe:v.colors.white),color:hex(i===0?e.headerColor:e.color),bold:i===0}}))),{...f,colW:Array(e.columns.length).fill(f.w/e.columns.length),rowH:f.h/e.renderRows.length,fontFace:e.fontFace,fontSize:e.fontSize,margin:e.padding*72,border:{type:'solid',pt:.5,color:hex(brand?accent.cardBorder:v.colors.paper)},autoPage:false,verbose:false});
    else if(e.kind==='chart')slide.addChart(pptx.ChartType.bar,[{name:e.unit,labels:e.points.map(p=>p.label),values:e.points.map(p=>p.value)}],{...f,fontFace:e.fontFace,fontSize:14,dataLabelFontFace:e.fontFace,dataLabelFontSize:14,dataLabelColor:hex(e.labelColor),catAxisLabelColor:hex(e.labelColor),valAxisLabelColor:hex(e.labelColor),catAxisLabelFontFace:e.fontFace,catAxisLabelFontSize:e.fontSize,valAxisLabelFontFace:e.fontFace,valAxisLabelFontSize:14,valAxisMinVal:0,showLegend:false,showValue:true,chartColors:e.seriesColors.map(hex),showTitle:false});
-   else if(e.kind==='decoration')for(let i=0;i<7;i++)slide.addShape(pptx.ShapeType.ellipse,{x:f.x+(i%2)*.25,y:f.y+i*.45,w:.09,h:.09,line:{transparency:100},fill:{color:hex(e.gradient[i%2])}});
+   else if(e.kind==='decoration') {
+    // v2 replaces the dot motif with the logo's gradient as a slim vertical accent.
+    if(brand)slide.addImage({data:png(brand.gradient),x:f.x+f.w-.08,y:f.y,w:.08,h:f.h,objectName:e.id});
+    else for(let i=0;i<7;i++)slide.addShape(pptx.ShapeType.ellipse,{x:f.x+(i%2)*.25,y:f.y+i*.45,w:.09,h:.09,line:{transparency:100},fill:{color:hex(e.gradient[i%2])}});
+   }
    else throw Error('UNSUPPORTED_RENDER_ELEMENT');
   }
-  slide.addNotes(JSON.stringify({speakerNotes:s.content.speakerNotes,sources:spec.sources.filter(ref=>s.content.sourceIds.includes(ref.id)),requirementIds:s.content.requirementIds,template:spec.template,provisionalBrand:true}));
+  if(brand) {
+   const logo=dark?brand.onDark:brand.onLight;
+   slide.addImage({data:png(logo.bytes),...fitLogo(v.frames.bidderLogo,logo.aspect),objectName:'bidder-logo',altText:`${input.proposal.bidderName} logo`});
+   const notes=[s.content.speakerNotes,
+    ...spec.sources.filter(ref=>s.content.sourceIds.includes(ref.id)).map(ref=>`Source ${ref.id}: ${ref.section??''} ${ref.url??ref.documentId??''}`.trim()),
+    s.content.requirementIds.length?`Requirements: ${s.content.requirementIds.join(', ')}`:null].filter(Boolean);
+   slide.addNotes(notes.join('\n')||' ');
+  }
+  else slide.addNotes(JSON.stringify({speakerNotes:s.content.speakerNotes,sources:spec.sources.filter(ref=>s.content.sourceIds.includes(ref.id)),requirementIds:s.content.requirementIds,template:spec.template,provisionalBrand:true}));
  }
  const bytes=Buffer.from(await pptx.write({outputType:'nodebuffer'}));
  report.checks.archive=await validateDesignArchive(bytes,spec);

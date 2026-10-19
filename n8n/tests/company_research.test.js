@@ -64,7 +64,7 @@ test('export is deterministic, inactive, credential-free, import-free with fixed
  for(const [name,edges] of Object.entries(wf.connections)){assert.ok(names.has(name));for(const output of edges.main)for(const edge of output)assert.ok(names.has(edge.node));}
  for(const n of wf.nodes){assert.equal(n.credentials,undefined);if(n.type.endsWith('.code')){assert.doesNotMatch(n.parameters.jsCode,/require\(|\bimport\s|\beval\(/);new (Object.getPrototypeOf(async function(){}).constructor)(n.parameters.jsCode);}}
  for(const name of ['Validate request','Populate company profile'])assert.ok(wf.nodes.find(n=>n.name===name).parameters.jsCode.startsWith(source));
- const http=wf.nodes.filter(n=>n.type.endsWith('.httpRequest'));assert.equal(http.length,2);
+ const http=wf.nodes.filter(n=>n.type.endsWith('.httpRequest'));assert.equal(http.length,1); // Workspace identity (migration 016) replaced the Supabase user request.
  assert.equal(http.find(n=>n.name==='Extract official sources').parameters.url,'https://api.tavily.com/extract');
  assert.ok(http.every(n=>n.parameters.options.redirect.redirect.followRedirects===false));
  assert.equal(wf.settings.saveDataErrorExecution,'none');assert.equal(wf.settings.saveDataSuccessExecution,'none');

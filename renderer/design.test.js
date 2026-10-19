@@ -71,3 +71,21 @@ test('design bundle contains an intact PDF for all fifteen slide families',async
  assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256);assert.equal(bytes.length,file.size_bytes);
  const pdf=await PDFDocument.load(bytes);assert.equal(pdf.getPageCount(),15);assert.equal(pdf.getTitle(),input.slides[0].title);assert.equal(r.qa_report.pdfExport.pageCount,15);
 });
+test('brand template 2.0.0 renders the approved OliveSoft logo in Raleway with no overflow, in PPTX and PDF',async()=>{
+ const input=fixture();input.template.version='2.0.0';
+ const result=await renderDesign(input);
+ assert.equal(result.report.status,'structural-only');assert.equal(result.report.provisionalBrand,false);
+ assert.equal(result.report.fonts.used,'Raleway');assert.ok(!result.report.warnings.includes('PROVISIONAL_BRAND'));
+ assert.equal(result.report.diagnostics.filter(d=>d.severity==='failure').length,0);
+ const zip=await JSZip.loadAsync(result.bytes);
+ const media=Object.keys(zip.files).filter(n=>n.startsWith('ppt/media/'));assert.ok(media.length>=2,'logo and gradient images embedded');
+ for(let i=1;i<=15;i++)assert.match(await zip.file(`ppt/slides/slide${i}.xml`).async('string'),/name="bidder-logo"/);
+ assert.match(await zip.file('ppt/slides/slide2.xml').async('string'),/typeface="Raleway"/);
+ const {renderDesignPdf}=await import('./design-pdf.js');
+ const pdf=await renderDesignPdf(result.spec);assert.equal(pdf.pageCount,15);assert.equal(pdf.bytes.subarray(0,4).toString(),'%PDF');
+});
+test('a template asset whose bytes no longer match the pinned checksum is rejected',async()=>{
+ const {brandAssets,templateFor}=await import('./design.js');
+ const t=structuredClone(templateFor({id:'olivesoft-corporate',version:'2.0.0'}));t.brand.logo.onLight.sha256='0'.repeat(64);
+ assert.throws(()=>brandAssets(t),/BRAND_ASSET_CHECKSUM/);
+});

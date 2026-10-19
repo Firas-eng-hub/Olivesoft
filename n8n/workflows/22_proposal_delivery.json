@@ -442,7 +442,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nif(!$json.response?.proceed||!$json.result||!$json.context)return [{json:{valid:false}}];\nconst p=$('Claim result').first().json.proposal,c=$json.context;\nreturn [{json:{valid:true,contentWarnings:$json.result.warnings,design_input:{schemaVersion:1,template:{id:'olivesoft-corporate',version:'1.0.0'},proposal:{id:p.id,title:c.request.title,clientName:c.request.clientName,bidderName:c.request.bidderName,language:c.request.language},profiles:c.profiles,slides:$json.result.slides,sources:$json.result.sources}}}];"
+        "jsCode": "\nif(!$json.response?.proceed||!$json.result||!$json.context)return [{json:{valid:false}}];\nconst p=$('Claim result').first().json.proposal,c=$json.context;\nreturn [{json:{valid:true,contentWarnings:$json.result.warnings,design_input:{schemaVersion:1,template:{id:'olivesoft-corporate',version:String(c.request.templateVersion??'olivesoft-corporate@1.0.0').split('@')[1]},proposal:{id:p.id,title:c.request.title,clientName:c.request.clientName,bidderName:c.request.bidderName,language:c.request.language},profiles:c.profiles,slides:$json.result.slides,sources:$json.result.sources}}}];"
       },
       "id": "bacbfb029eea0a2de4a7906397821eb5",
       "name": "Design input",
