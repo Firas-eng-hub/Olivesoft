@@ -1,0 +1,37 @@
+{
+  "source": "n8n public API GET /api/v1/workflows on https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net",
+  "checkedAt": "2026-10-19",
+  "note": "Repo exports carry no workflow id. This map links each export to its live workflow. Live names differ for 01, 03, 08, 12 and 13.",
+  "workflows": {
+    "00_intake.json": { "liveName": "00_intake", "id": "HLRFqAAfEMRXhFbw", "active": true },
+    "01_tender_detection.json": { "liveName": "wf1_tender_detection", "id": "hiy8UJ2hy94RQCJo", "active": true, "drift": "live has 17 nodes, repo export has 12; live calls wf2_prospect_research (yCkgzoyxGkFdWFto)" },
+    "02_prospect_research.json": { "liveName": "02_prospect_research", "id": "qcN9uUV2kKWmfsO7", "active": true },
+    "03_knowledge_ingestion.json": { "liveName": "knowledge_ingestion", "id": "1nspjntygwd5WWej", "active": true },
+    "04_rag_search.json": { "liveName": "04_rag_search", "id": "xQWRueCw6zpLkfCT", "active": true },
+    "05_requirement_matching.json": { "liveName": "05_requirement_matching", "id": "9RXlfrAqDJlMfke0", "active": true },
+    "06_proposal_generation.json": { "liveName": "06_proposal_generation", "id": "WZmKWIoyOeqKEdbn", "active": true, "status": "legacy, to retire in plan step 2.5" },
+    "07_job_runner.json": { "liveName": "07_job_runner", "id": "zmS9cdIWyLRBg3zb", "active": true },
+    "08_read_api.json": { "liveName": "wf5_api", "id": "HFwm7nYrcDS4adfZ", "active": true },
+    "09_actions.json": { "liveName": "09_actions", "id": "VP8TbYQVyHunpCTs", "active": true },
+    "10_error_handler.json": { "liveName": "10_error_handler", "id": "3qyIiBfrSWIGE0PD", "active": true },
+    "11_rag_evaluation.json": { "liveName": "11_rag_evaluation", "id": "HEZQc2ELKZTASdGb", "active": false },
+    "12_knowledge_upload.json": { "liveName": "OliveSoft Knowledge Upload to Supabase (draft)", "id": "dvXGNUUukgVpkZgL", "active": true },
+    "13_tender_discovery.json": { "liveName": "tender_discovery", "id": "I3bURz1ImcNBPhqr", "active": true },
+    "14_opportunity_scan.json": { "liveName": "14_opportunity_scan", "id": "i4S6GuhlVYPwC3yk", "active": true },
+    "15_opportunity_api.json": { "liveName": "15_opportunity_api", "id": "F9ynrtrOPJ98NskB", "active": true },
+    "16_proposal_foundation.json": { "liveName": "16_proposal_foundation", "id": "SKQnENKBtWWmjPRb", "active": true },
+    "17_rfp_ingestion.json": { "liveName": "17_rfp_ingestion", "id": "ZTWLq7L4KEivVa0B", "active": true },
+    "18_company_research.json": { "liveName": "18_company_research", "id": "jxvVMDP708OVUP2R", "active": true },
+    "19_proposal_content.json": { "liveName": "19_proposal_content", "id": "Yg1Afj2FQsICaJ01", "active": true },
+    "20_presentation_design.json": { "liveName": "20_presentation_design", "id": "fxxuvstKbaz2TFAY", "active": true },
+    "21_presentation_render.json": { "liveName": "21_presentation_render", "id": "NhidllmAI7QRu5fZ", "active": true },
+    "22_proposal_delivery.json": { "liveName": "22_proposal_delivery", "id": "THlIjhYIJAdwVSZ8", "active": true },
+    "23_proposal_review.json": { "liveName": "23_proposal_review", "id": "Z9o3eoHvDVpvFq1t", "active": true }
+  },
+  "liveOnly": {
+    "wf2_prospect_research": { "id": "yCkgzoyxGkFdWFto", "active": true, "note": "duplicate of 02, still called by wf1_tender_detection" },
+    "wf3_rag_matching": { "id": "s3hsG3EMPMUWzBbK", "active": true, "note": "legacy duplicate of 05; not called by any workflow checked" },
+    "wf5_api (copy)": { "id": "0mNs0bVednnezQkb", "active": false },
+    "inactive tests": ["00_test_echo", "testrag", "testrag (Gemini)", "TEST — RAG matching (sans Postgres)", "wf3 — RAG matching (final)", "wf4_proposal_generation", "wfrag modifier", "renderer_smoke", "research_smoke", "create_proposal_bucket", "proposal_bucket_check", "dhiya"]
+  }
+}
