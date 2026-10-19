@@ -1,0 +1,659 @@
+{
+  "name": "24_accept_and_generate",
+  "nodes": [
+    {
+      "id": "b7432cc88bc0c689c48259ad09df0e8e",
+      "name": "Start (accepted lead)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "e1e99cad09196ede5f8ba7b333605fb0",
+      "name": "Accept flow contract",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -320
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 260,
+        "content": "## 24 accept and generate\nCalled by 15 after an opportunity is accepted (and by its retry path), without waiting.\n1. Seed one workspace proposal from the lead (migration 017).\n2. Ingest the lead-derived offer text through 17.\n3. Generate PPTX + PDF through 22.\nEvery step is idempotent per lead; progress lands in proposal_private.lead_generations for the Proposals tab."
+      }
+    },
+    {
+      "id": "b7627a7235f19d4fa8a024a975e72116",
+      "name": "Validate lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const id=String($json.lead_id??'');\nif(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw Error('INVALID_LEAD');\nreturn [{json:{lead_id:id.toLowerCase()}}];"
+      }
+    },
+    {
+      "id": "c5a30cb9a9d3ad29e85f5666550b99b4",
+      "name": "Mark seeding",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,'running','seeding') AS mark;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($json) }}"
+        }
+      }
+    },
+    {
+      "id": "ba74bec1e668839da3b3ebe5ccdf4b2b",
+      "name": "Seed proposal",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.proposal_seed_from_lead($1::uuid) AS seed;",
+        "options": {
+          "queryReplacement": "={{ $('Validate lead').first().json.lead_id }}"
+        }
+      }
+    },
+    {
+      "id": "ec0a402d172b136e98cca05a841e0c86",
+      "name": "Plan generation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const lead_id=$('Validate lead').first().json.lead_id,s=$json.seed??{};\nif(s.ok!==true)return [{json:{lead_id,ok:false,code:String(s.code??'SEED_FAILED')}}];\nreturn [{json:{lead_id,ok:true,proposal_id:s.proposal_id,rfp_text:s.rfp_text,need_rfp:s.rfp_status!=='analyzed',operation:s.delivery_state==='failed'?'retry':'generate'}}];"
+      }
+    },
+    {
+      "id": "d94103f858e2cd7bbff918899678935f",
+      "name": "Seeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1c2b3ef979a18b3c9b692bf01857069b",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9c243fe123b7101152521db63b322b7c",
+      "name": "Needs offer text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "68e7a1cbb84e4b692ae928593d55becb",
+              "leftValue": "={{ $json.need_rfp }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0bafbf643c21e95d76cc7e770718691a",
+      "name": "Mark rfp",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,'running','rfp') AS mark;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($json) }}"
+        }
+      }
+    },
+    {
+      "id": "18103fcc5139262538e7015528c969f9",
+      "name": "Ingest offer text",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/webhook/olivesoft/v1/proposals/rfp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "authorization",
+              "value": "Bearer workspace-accept-flow-0000000001"
+            },
+            {
+              "name": "x-proposal-id",
+              "value": "={{ $('Plan generation').first().json.proposal_id }}"
+            },
+            {
+              "name": "idempotency-key",
+              "value": "=lead-rfp-{{ $('Plan generation').first().json.lead_id }}"
+            },
+            {
+              "name": "x-rfp-filename",
+              "value": "=offer-{{ $('Plan generation').first().json.lead_id }}.txt"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain; charset=utf-8",
+        "body": "={{ $('Plan generation').first().json.rfp_text }}",
+        "options": {
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "834dac9a271794382ab747f7b5d13ce6",
+      "name": "Check offer text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const p=$('Plan generation').first().json,r=$json;\nconst ok=[200,201].includes(r.statusCode)&&r.body?.result?.status==='analyzed';\nreturn [{json:{lead_id:p.lead_id,ok,code:ok?null:'RFP_'+String(r.body?.code??r.body?.result?.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
+      }
+    },
+    {
+      "id": "d1e373a05c858c1bdd4c48d3e7ef53c3",
+      "name": "Offer analysed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cba5e09882f1ef13db9e8365218f9571",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ad5a1f2938cdee8a935a8f91a7718b0e",
+      "name": "Ready to generate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const p=$('Plan generation').first().json;\nreturn [{json:{lead_id:p.lead_id,proposal_id:p.proposal_id,operation:p.operation}}];"
+      }
+    },
+    {
+      "id": "723dff6182185370c77e0d7af186e5b8",
+      "name": "Mark generating",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3080,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,'running','generating') AS mark;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($json) }}"
+        }
+      }
+    },
+    {
+      "id": "1a8048a9cd40d80b4121fe697562a485",
+      "name": "Generate proposal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "position": [
+        3300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/webhook/olivesoft/v1/proposals/workflow",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "authorization",
+              "value": "Bearer workspace-accept-flow-0000000001"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({operation:$('Ready to generate').first().json.operation,proposalId:$('Ready to generate').first().json.proposal_id,idempotencyKey:'lead-gen-'+$('Ready to generate').first().json.lead_id}) }}",
+        "options": {
+          "timeout": 560000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "06740d8494d139d90d3bc46f65ac3930",
+      "name": "Check generation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const p=$('Ready to generate').first().json,r=$json,state=r.body?.state;\nif(r.statusCode===200&&state==='ready')return [{json:{lead_id:p.lead_id,ok:true,state:'ready',stage:'ready'}}];\nif(r.statusCode===202||state==='running')return [{json:{lead_id:p.lead_id,ok:true,state:'running',stage:'generating'}}];\nreturn [{json:{lead_id:p.lead_id,ok:false,code:'GENERATION_'+String(r.body?.code??r.body?.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
+      }
+    },
+    {
+      "id": "31912ee1b46da2e81d13f872e46b74d2",
+      "name": "Generated?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3740,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2cda2d06970e345375e8ad1b24e7f29a",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "049d45bb20a259d6caa6a8e4b5ed7b94",
+      "name": "Mark result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3960,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'state',$1::jsonb->>'stage') AS mark;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($json) }}"
+        }
+      }
+    },
+    {
+      "id": "b6fa234b8dbedb45c5ba9429c1b56da5",
+      "name": "Mark failed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        4180,
+        260
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,'failed','failed',$1::jsonb->>'code') AS mark;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($json) }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start (accepted lead)": {
+      "main": [
+        [
+          {
+            "node": "Validate lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate lead": {
+      "main": [
+        [
+          {
+            "node": "Mark seeding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark seeding": {
+      "main": [
+        [
+          {
+            "node": "Seed proposal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed proposal": {
+      "main": [
+        [
+          {
+            "node": "Plan generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan generation": {
+      "main": [
+        [
+          {
+            "node": "Seeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seeded?": {
+      "main": [
+        [
+          {
+            "node": "Needs offer text?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs offer text?": {
+      "main": [
+        [
+          {
+            "node": "Mark rfp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ready to generate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark rfp": {
+      "main": [
+        [
+          {
+            "node": "Ingest offer text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ingest offer text": {
+      "main": [
+        [
+          {
+            "node": "Check offer text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check offer text": {
+      "main": [
+        [
+          {
+            "node": "Offer analysed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer analysed?": {
+      "main": [
+        [
+          {
+            "node": "Ready to generate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to generate": {
+      "main": [
+        [
+          {
+            "node": "Mark generating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark generating": {
+      "main": [
+        [
+          {
+            "node": "Generate proposal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate proposal": {
+      "main": [
+        [
+          {
+            "node": "Check generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check generation": {
+      "main": [
+        [
+          {
+            "node": "Generated?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generated?": {
+      "main": [
+        [
+          {
+            "node": "Mark result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionTimeout": 900,
+    "errorWorkflow": "3qyIiBfrSWIGE0PD",
+    "timezone": "UTC",
+    "executionOrder": "v1",
+    "availableInMCP": true
+  }
+}
