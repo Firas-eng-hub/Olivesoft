@@ -243,7 +243,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const p=$('Plan generation').first().json,r=$json;\nlet body={};try{body=typeof r.body==='string'?JSON.parse(r.body||'{}'):(r.body??{});}catch{body={};}\nconst ok=[200,201].includes(r.statusCode)&&body.result?.status==='analyzed';\nreturn [{json:{lead_id:p.lead_id,ok,code:ok?null:'RFP_'+String((body.reason?body.code+'_'+body.reason:body.code)??body.result?.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
+        "jsCode": "const p=$('Plan generation').first().json,r=$json;\nlet body={};try{body=(v=>typeof v==='string'?JSON.parse(v||'{}'):(v??{}))(r.data??r.body);}catch{body={};}\nconst ok=[200,201].includes(r.statusCode);\nreturn [{json:{lead_id:p.lead_id,ok,code:ok?null:'RFP_'+String((body.reason?body.code+'_'+body.reason:body.code)??body.result?.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
       }
     },
     {
@@ -366,7 +366,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const p=$('Ready to generate').first().json,r=$json;\nlet body={};try{body=typeof r.body==='string'?JSON.parse(r.body||'{}'):(r.body??{});}catch{body={};}\nconst state=body.state;\nif(r.statusCode===200&&state==='ready')return [{json:{lead_id:p.lead_id,ok:true,state:'ready',stage:'ready'}}];\nif(r.statusCode===202||state==='running')return [{json:{lead_id:p.lead_id,ok:true,state:'running',stage:'generating'}}];\nreturn [{json:{lead_id:p.lead_id,ok:false,code:'GENERATION_'+String(body.code??body.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
+        "jsCode": "const p=$('Ready to generate').first().json,r=$json;\nlet body={};try{body=(v=>typeof v==='string'?JSON.parse(v||'{}'):(v??{}))(r.data??r.body);}catch{body={};}\nconst state=body.state;\nif(r.statusCode===200&&(state==='ready'||state===undefined))return [{json:{lead_id:p.lead_id,ok:true,state:'ready',stage:'ready'}}];\nif(r.statusCode===202||state==='running')return [{json:{lead_id:p.lead_id,ok:true,state:'running',stage:'generating'}}];\nreturn [{json:{lead_id:p.lead_id,ok:false,code:'GENERATION_'+String(body.code??body.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
       }
     },
     {
