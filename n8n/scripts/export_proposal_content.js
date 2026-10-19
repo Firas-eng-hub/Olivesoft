@@ -55,7 +55,7 @@ function agent(name,prompt,system,model,x,y,{maxTokens,timeout,retry}){
 agent('Proposal strategist',"={{ $('Prepare handoff').first().json.strategyInput }}",prompts.strategy,'deepseek-v4-pro',2760,-120,{maxTokens:16000,timeout:150000,retry:false});
 code('Validate strategy',service+`
 try {const p=$('Prepare handoff').first().json;return [{json:{valid:true,strategy:agentStrategy(p.catalog,$json.output)}}];}
-catch{return [{json:{valid:false}}];}`,2990,-120);
+catch(e){return [{json:{valid:false,error:String(e?.message??e).slice(0,120)}}];}`,2990,-120);
 gate('Strategy valid?','={{ $json.valid }}',3220,-120);
 const params=(step,value)=>`={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token,'${step}',JSON.stringify(${value})] }}`;
 sql('Save strategy','SELECT public.proposal_content_advance($1::uuid,$2::uuid,$3::text,$4::jsonb) AS response;',params('strategy','$json.strategy'),3450,-120);
@@ -67,26 +67,37 @@ const strategy=p.strategy??$json.checkpoint.strategy;
 if(strategy?.method!=='cited-agent-strategy-v2')return [{json:{valid:false}}];
 return [{json:{valid:true,catalog:p.catalog,context:p.context,strategy,writingInput:JSON.stringify(agentWritingInput(p.catalog,strategy))}}];`,4140,0);
 gate('Writer ready?','={{ $json.valid }}',4370,0);
-agent('Proposal writer','={{ $json.writingInput }}',prompts.writing,'deepseek-flash',4600,0,{maxTokens:8000,timeout:75000,retry:true});
+agent('Proposal writer','={{ $json.writingInput }}',prompts.writing,'deepseek-flash',4600,0,{maxTokens:16000,timeout:90000,retry:true});
 code('Validate writing',service+`
 const p=$('Writer handoff').first().json;
 try {return [{json:agentWrite(p.catalog,p.strategy,$json.output,p.context,false)}];}
-catch{return [{json:{valid:false,feedback:['Return one valid JSON object that follows the schema.']}}];}`,4830,0);
+catch(e){return [{json:{valid:false,error:String(e?.message??e).slice(0,120),feedback:['Return one valid JSON object that follows the schema.']}}];}`,4830,0);
 gate('Writing valid?','={{ $json.valid }}',5060,0);
 code('Revision handoff',`
 const p=$('Writer handoff').first().json;
 return [{json:{revisionInput:JSON.stringify({task:'Fix every problem listed in feedback and return the complete JSON object again.',feedback:$json.feedback,previous:String($('Proposal writer').first().json.output??'').slice(0,60000),plan:JSON.parse(p.writingInput)})}}];`,5290,240);
-agent('Proposal writer revision','={{ $json.revisionInput }}',prompts.writing,'deepseek-flash',5520,240,{maxTokens:8000,timeout:75000,retry:true});
+agent('Proposal writer revision','={{ $json.revisionInput }}',prompts.writing,'deepseek-flash',5520,240,{maxTokens:16000,timeout:90000,retry:true});
 code('Validate revision',service+`
 const p=$('Writer handoff').first().json;
 try {return [{json:agentWrite(p.catalog,p.strategy,$json.output,p.context,true)}];}
-catch{return [{json:{valid:false}}];}`,5750,240);
+catch(e){return [{json:{valid:false,error:String(e?.message??e).slice(0,120)}}];}`,5750,240);
 gate('Revision valid?','={{ $json.valid }}',5980,240);
 sql('Save writing','SELECT public.proposal_content_advance($1::uuid,$2::uuid,$3::text,$4::jsonb) AS response;',params('writing','$json.result'),6210,0);
 code('Writing saved',"return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];",6440,0);
 gate('Writing persisted?','={{ $json.proceed === true }}',6670,0);
 sql('Publish checked content','SELECT public.proposal_content_advance($1::uuid,$2::uuid,$3::text,$4::jsonb) AS response;',params('checking','$json.checkpoint.writing'),6900,0);
-sql('Record content failure','SELECT public.proposal_content_advance($1::uuid,$2::uuid,$3::text,$4::jsonb) AS response;',params('failed',"{}"),6210,600);
+code('Collect diagnostic',`
+// Bounded failure diagnostic (migration 020): validator feedback and model output sizes only.
+const safe=n=>{try{return $(n).first().json;}catch{return null;}};
+const model=n=>{const j=safe(n);if(!j)return null;const o=j.output;return {type:typeof o,length:typeof o==='string'?o.length:0,head:typeof o==='string'?o.slice(0,300):null,nodeError:!!j.error};};
+const check=n=>{const j=safe(n);return j?{valid:j.valid??null,error:j.error??null,feedback:(j.feedback??[]).slice(0,15)}:null;};
+const detail={dependencies:safe('Prepare handoff')?.valid??null,strategy:model('Proposal strategist'),strategyCheck:check('Validate strategy'),
+ writerReady:safe('Writer handoff')?.valid??null,writer:model('Proposal writer'),writing:check('Validate writing'),
+ revision:model('Proposal writer revision'),revisionCheck:check('Validate revision')};
+let text=JSON.stringify(detail);if(text.length>7000)text=JSON.stringify({...detail,writing:{...detail.writing,feedback:[]},revisionCheck:{...detail.revisionCheck,feedback:[]},truncated:true});
+return [{json:{detail:text}}];`,5980,600);
+sql('Save diagnostic','SELECT public.proposal_content_diagnose($1::uuid,$2::uuid,$3::jsonb) AS response;',"={{ [$('Claim result').first().json.job_id,$('Claim result').first().json.lease_token,$json.detail] }}",6100,600);
+sql('Record content failure','SELECT public.proposal_content_advance($1::uuid,$2::uuid,$3::text,$4::jsonb) AS response;',params('failed',"{}"),6330,600);
 code('Format result',`
 const r=$json.response??$json;
 if(![200,202,400,401,404,409,503].includes(r.http_status)||!r.body)return [{json:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];
@@ -96,14 +107,15 @@ node('Setup and boundaries','stickyNote',1,{content:'Agents D and E (Step 7). D:
 link('POST proposal content','Validate request');link('Validate request','Valid request?');link('Valid request?','Workspace identity');link('Valid request?','Format result',1);
 link('Workspace identity','Validate verified identity');link('Validate verified identity','Verified user?');link('Verified user?','Claim content run');link('Verified user?','Format result',1);
 link('Claim content run','Claim result');link('Claim result','Run claimed?');link('Run claimed?','Prepare handoff');link('Run claimed?','Format result',1);
-link('Prepare handoff','Dependencies valid?');link('Dependencies valid?','Strategy checkpoint?');link('Dependencies valid?','Record content failure',1);
+link('Prepare handoff','Dependencies valid?');link('Dependencies valid?','Strategy checkpoint?');link('Dependencies valid?','Collect diagnostic',1);
 link('Strategy checkpoint?','Writer handoff');link('Strategy checkpoint?','Proposal strategist',1);
-link('Proposal strategist','Validate strategy');link('Validate strategy','Strategy valid?');link('Strategy valid?','Save strategy');link('Strategy valid?','Record content failure',1);
+link('Proposal strategist','Validate strategy');link('Validate strategy','Strategy valid?');link('Strategy valid?','Save strategy');link('Strategy valid?','Collect diagnostic',1);
 link('Save strategy','Strategy saved');link('Strategy saved','Strategy persisted?');link('Strategy persisted?','Writer handoff');link('Strategy persisted?','Format result',1);
-link('Writer handoff','Writer ready?');link('Writer ready?','Proposal writer');link('Writer ready?','Record content failure',1);
+link('Writer handoff','Writer ready?');link('Writer ready?','Proposal writer');link('Writer ready?','Collect diagnostic',1);
 link('Proposal writer','Validate writing');link('Validate writing','Writing valid?');link('Writing valid?','Save writing');link('Writing valid?','Revision handoff',1);
-link('Revision handoff','Proposal writer revision');link('Proposal writer revision','Validate revision');link('Validate revision','Revision valid?');link('Revision valid?','Save writing');link('Revision valid?','Record content failure',1);
+link('Revision handoff','Proposal writer revision');link('Proposal writer revision','Validate revision');link('Validate revision','Revision valid?');link('Revision valid?','Save writing');link('Revision valid?','Collect diagnostic',1);
 link('Save writing','Writing saved');link('Writing saved','Writing persisted?');link('Writing persisted?','Publish checked content');link('Writing persisted?','Format result',1);
+link('Collect diagnostic','Save diagnostic');link('Save diagnostic','Record content failure');
 link('Publish checked content','Format result');link('Record content failure','Format result');link('Format result','Respond');
 fs.writeFileSync(path.join(root,'workflows/19_proposal_content.json'),JSON.stringify({name:'19_proposal_content',nodes,connections,active:false,pinData:{},settings:{executionOrder:'v1',timezone:'UTC',executionTimeout:360,saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false}},null,2)+'\n');
 
