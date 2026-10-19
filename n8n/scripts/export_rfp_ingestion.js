@@ -31,12 +31,16 @@ const item=$input.first(),headers=item.json.headers??{};
 const authorization=String(headers.authorization??'');
 if(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return [{json:{valid:false,http_status:401,body:{code:'UNAUTHORIZED'}}}];
 try {
- const bytes=await this.helpers.getBinaryDataBuffer(0,'data');
- const upload=validateRfpUpload(headers,bytes);
- return [{json:{valid:true,authorization,upload},binary:item.binary}];
+ // Webhook v2 may deliver text/plain as a string body instead of binary; accept both.
+ const raw=item.binary?.data?await this.helpers.getBinaryDataBuffer(0,'data'):typeof item.json.body==='string'?Buffer.from(item.json.body,'utf8'):null;
+ if(!raw)throw Error('NO_BODY');
+ const upload=validateRfpUpload(headers,raw);
+ const binary=item.binary?.data?item.binary:{data:await this.helpers.prepareBinaryData(raw,upload.filename,'text/plain')};
+ return [{json:{valid:true,authorization,upload},binary}];
 } catch(e) {
- const status=e.message==='FILE_SIZE'?413:e.message==='UNSUPPORTED_FILE'?415:400;
- return [{json:{valid:false,http_status:status,body:{code:'INVALID_UPLOAD'}}}];
+ const reason=['INVALID_IDENTITY','UNSUPPORTED_FILE','FILE_SIZE','INVALID_TEXT','EMPTY_TEXT','NO_BODY'].includes(e.message)?e.message:'BODY_UNREADABLE';
+ const status=reason==='FILE_SIZE'?413:reason==='UNSUPPORTED_FILE'?415:400;
+ return [{json:{valid:false,http_status:status,body:{code:'INVALID_UPLOAD',reason}}}];
 }`,230,0);
 gate('Valid upload?','={{ $json.valid }}',460,0);
 copy('Workspace identity',690,-100);

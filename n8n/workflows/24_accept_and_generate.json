@@ -179,9 +179,6 @@
       "name": "Ingest offer text",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 5000,
       "position": [
         2200,
         0
@@ -227,11 +224,14 @@
             "response": {
               "fullResponse": true,
               "neverError": true,
-              "responseFormat": "json"
+              "responseFormat": "text"
             }
           }
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
     },
     {
       "id": "834dac9a271794382ab747f7b5d13ce6",
@@ -243,7 +243,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const p=$('Plan generation').first().json,r=$json;\nconst ok=[200,201].includes(r.statusCode)&&r.body?.result?.status==='analyzed';\nreturn [{json:{lead_id:p.lead_id,ok,code:ok?null:'RFP_'+String(r.body?.code??r.body?.result?.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
+        "jsCode": "const p=$('Plan generation').first().json,r=$json;\nlet body={};try{body=typeof r.body==='string'?JSON.parse(r.body||'{}'):(r.body??{});}catch{body={};}\nconst ok=[200,201].includes(r.statusCode)&&body.result?.status==='analyzed';\nreturn [{json:{lead_id:p.lead_id,ok,code:ok?null:'RFP_'+String((body.reason?body.code+'_'+body.reason:body.code)??body.result?.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
       }
     },
     {
@@ -315,9 +315,6 @@
       "name": "Generate proposal",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 5000,
       "position": [
         3300,
         0
@@ -350,11 +347,14 @@
             "response": {
               "fullResponse": true,
               "neverError": true,
-              "responseFormat": "json"
+              "responseFormat": "text"
             }
           }
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
     },
     {
       "id": "06740d8494d139d90d3bc46f65ac3930",
@@ -366,7 +366,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const p=$('Ready to generate').first().json,r=$json,state=r.body?.state;\nif(r.statusCode===200&&state==='ready')return [{json:{lead_id:p.lead_id,ok:true,state:'ready',stage:'ready'}}];\nif(r.statusCode===202||state==='running')return [{json:{lead_id:p.lead_id,ok:true,state:'running',stage:'generating'}}];\nreturn [{json:{lead_id:p.lead_id,ok:false,code:'GENERATION_'+String(r.body?.code??r.body?.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
+        "jsCode": "const p=$('Ready to generate').first().json,r=$json;\nlet body={};try{body=typeof r.body==='string'?JSON.parse(r.body||'{}'):(r.body??{});}catch{body={};}\nconst state=body.state;\nif(r.statusCode===200&&state==='ready')return [{json:{lead_id:p.lead_id,ok:true,state:'ready',stage:'ready'}}];\nif(r.statusCode===202||state==='running')return [{json:{lead_id:p.lead_id,ok:true,state:'running',stage:'generating'}}];\nreturn [{json:{lead_id:p.lead_id,ok:false,code:'GENERATION_'+String(body.code??body.error??r.statusCode??'UNAVAILABLE').slice(0,60)}}];"
       }
     },
     {
@@ -647,13 +647,13 @@
   "active": false,
   "pinData": {},
   "settings": {
-    "saveManualExecutions": true,
+    "executionOrder": "v1",
+    "executionTimeout": 900,
+    "timezone": "UTC",
+    "errorWorkflow": "3qyIiBfrSWIGE0PD",
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all",
-    "executionTimeout": 900,
-    "errorWorkflow": "3qyIiBfrSWIGE0PD",
-    "timezone": "UTC",
-    "executionOrder": "v1",
+    "saveManualExecutions": true,
     "availableInMCP": true
   }
 }
