@@ -392,6 +392,170 @@
           "responseCode": "={{ JSON.stringify({code:'INVALID_ACCEPTANCE',message:'A lead ID and valid guidance fields are required.'}) }}"
         }
       }
+    },
+    {
+      "id": "3d9ca7df4e621b5507ff26007cb93972",
+      "name": "Start proposal generation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        790,
+        20
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "XSTtG2HuhwsrXG1V"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "05484b905606c97c255ee3e2972f3f9c",
+      "name": "POST /olivesoft/v1/opportunities/proposal/retry",
+      "webhookId": "e0984b38-f6b4-4f51-8c01-15614d9cca7c",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -610,
+        520
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/opportunities/proposal/retry",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      }
+    },
+    {
+      "id": "9f09fa92698d54425696d711009adb66",
+      "name": "Validate retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -390,
+        520
+      ],
+      "parameters": {
+        "jsCode": "const id=String(($json.body??$json).lead_id??'');\nconst ok=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);\nreturn [{json:{lead_id:ok?id.toLowerCase():'00000000-0000-0000-0000-000000000000'}}];"
+      }
+    },
+    {
+      "id": "78f2d1ea1b54331a0fe7ddea57584e61",
+      "name": "Retry allowed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -170,
+        520
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ($1::jsonb->>'lead_id') AS lead_id, EXISTS(SELECT 1 FROM public.opportunity_acceptances a WHERE a.lead_id=($1::jsonb->>'lead_id')::uuid) AS accepted;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($json) }}"
+        }
+      }
+    },
+    {
+      "id": "aa5f7db86af169e350873eb88c1cff3c",
+      "name": "Accepted lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        50,
+        520
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "53babf78e2a0e766bec4e4f720b1c2fa",
+              "leftValue": "={{ $json.accepted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6bf40164eaf97c332877e6aed85e50e3",
+      "name": "Restart proposal generation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        270,
+        460
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "XSTtG2HuhwsrXG1V"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "822b41d22157db9788450d9e32e515c3",
+      "name": "Respond retry started",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        490,
+        460
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({lead_id:$('Retry allowed').first().json.lead_id,state:'queued'}) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "e6657b67d4d0f1de27ccbb9c42b2e3cd",
+      "name": "Respond retry refused",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        270,
+        600
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({code:'NOT_ACCEPTED',message:'Accept the opportunity before generating its proposal.'}) }}",
+        "options": {
+          "responseCode": 409
+        }
+      }
     }
   ],
   "connections": {
@@ -560,6 +724,79 @@
         [
           {
             "node": "Respond candidate queued",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond accepted": {
+      "main": [
+        [
+          {
+            "node": "Start proposal generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /olivesoft/v1/opportunities/proposal/retry": {
+      "main": [
+        [
+          {
+            "node": "Validate retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate retry": {
+      "main": [
+        [
+          {
+            "node": "Retry allowed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry allowed": {
+      "main": [
+        [
+          {
+            "node": "Accepted lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted lead?": {
+      "main": [
+        [
+          {
+            "node": "Restart proposal generation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond retry refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restart proposal generation": {
+      "main": [
+        [
+          {
+            "node": "Respond retry started",
             "type": "main",
             "index": 0
           }

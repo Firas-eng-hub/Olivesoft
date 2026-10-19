@@ -27,6 +27,7 @@
       "name": "TED recent IT notices",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         230,
         -170
@@ -58,8 +59,7 @@
             }
           }
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "757e4c9e-fd3c-410b-b0f0-246de82dc1bf",
@@ -79,6 +79,7 @@
       "name": "Tavily new IT opportunities",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         230,
         190
@@ -94,8 +95,7 @@
         "options": {
           "timeout": 30000
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "0cd06c68-0c33-4854-844e-9bdab88d01fd",
@@ -138,8 +138,8 @@
         "model": {
           "__rl": true,
           "cachedResultName": "GLM-4.6",
-          "mode": "list",
-          "value": "glm-4.6"
+          "mode": "id",
+          "value": "deepseek-flash"
         },
         "options": {}
       }
@@ -342,12 +342,12 @@
       ]
     }
   },
+  "active": true,
+  "pinData": {},
   "settings": {
     "timezone": "Africa/Tunis",
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "active": true,
-  "pinData": {},
   "tags": []
 }

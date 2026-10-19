@@ -97,3 +97,6 @@ body{background:var(--bg)}.app-shell{background:radial-gradient(circle at 57% -1
 .proposal-info-foot{gap:10px}.proposal-info-foot span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:1050px){.proposal-layout{grid-template-columns:minmax(0,220px) minmax(0,1fr)}.proposal-bottom{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.proposal-layout{grid-template-columns:minmax(0,1fr)}.preview-slide{min-height:300px;padding:20px}.preview-slide-content{max-width:100%;margin-top:0}.preview-slide h3{font-size:27px}.preview-actions{gap:16px}}
+
+/* Accept flow: generated proposal preview (Proposals tab) */
+.tiny-dot.red{background:#ee959b}.proposal-pdf{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#0f1420}

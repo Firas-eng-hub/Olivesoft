@@ -295,14 +295,14 @@
       "parameters": {
         "model": {
           "__rl": true,
-          "value": "glm-5.3",
+          "value": "deepseek-v4-pro",
           "mode": "id"
         },
         "responsesApiEnabled": false,
         "options": {
           "temperature": 0.1,
-          "maxTokens": 6000,
-          "timeout": 40000,
+          "maxTokens": 8000,
+          "timeout": 90000,
           "maxRetries": 0,
           "responseFormat": "json_object"
         }
@@ -467,14 +467,14 @@
       "parameters": {
         "model": {
           "__rl": true,
-          "value": "glm-5.3",
+          "value": "deepseek-flash",
           "mode": "id"
         },
         "responsesApiEnabled": false,
         "options": {
           "temperature": 0.1,
-          "maxTokens": 6000,
-          "timeout": 40000,
+          "maxTokens": 8000,
+          "timeout": 90000,
           "maxRetries": 0,
           "responseFormat": "json_object"
         }
