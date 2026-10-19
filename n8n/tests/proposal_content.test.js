@@ -51,8 +51,12 @@ test('export is inactive, credential/import-free, bounded, and has no later-phas
  const w=JSON.parse(fs.readFileSync(path.join(base,'workflows/19_proposal_content.json')));
  assert.equal(w.active,false);assert.equal(w.settings.executionTimeout,360);assert.equal(w.settings.saveDataSuccessExecution,'none');
  for(const n of w.nodes){assert.equal(n.credentials,undefined);if(n.type.endsWith('.code')){assert.doesNotMatch(n.parameters.jsCode,/require\(|\bimport\s/);new Function('$json','$',n.parameters.jsCode);}}
- assert.equal(w.nodes.filter(n=>n.type.endsWith('.agent')).length,3);
- assert.equal(w.nodes.filter(n=>n.type.endsWith('.lmChatOpenAi')).length,3);
+ assert.equal(w.nodes.filter(n=>n.type.endsWith('.agent')).length,1);
+ assert.equal(w.nodes.filter(n=>n.type.endsWith('.lmChatOpenAi')).length,1);
+ // Agent E calls DeepSeek directly with thinking disabled (deepseek-flash otherwise reasons until max_tokens).
+ const writers=w.nodes.filter(n=>n.type.endsWith('.httpRequest'));
+ assert.deepEqual(writers.map(n=>n.name),['Proposal writer','Proposal writer revision']);
+ for(const n of writers){assert.equal(n.parameters.url,'https://api.deepseek.com/chat/completions');assert.match(n.parameters.jsonBody,/thinking:{type:'disabled'}/);assert.equal(n.parameters.nodeCredentialType,'openAiApi');}
  assert.doesNotMatch(JSON.stringify(w),/api\/render|mcp.canva|sendEmail|executeWorkflow/);
  for(const n of w.nodes.filter(n=>n.type.endsWith('.if')))assert.equal(w.connections[n.name].main.length,2);
  const validate=new Function('$json',w.nodes.find(n=>n.name==='Validate request').parameters.jsCode);

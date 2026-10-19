@@ -65,21 +65,28 @@ code('Writer handoff',service+`
 const p=$('Prepare handoff').first().json;
 const strategy=p.strategy??$json.checkpoint.strategy;
 if(strategy?.method!=='cited-agent-strategy-v2')return [{json:{valid:false}}];
-return [{json:{valid:true,catalog:p.catalog,context:p.context,strategy,writingInput:JSON.stringify(agentWritingInput(p.catalog,strategy))}}];`,4140,0);
+return [{json:{valid:true,catalog:p.catalog,context:p.context,strategy,writingInput:JSON.stringify(agentWritingInput(p.catalog,strategy)),writingSystem:AGENT_PROMPTS.writing}}];`,4140,0);
 gate('Writer ready?','={{ $json.valid }}',4370,0);
-agent('Proposal writer','={{ $json.writingInput }}',prompts.writing,'deepseek-flash',4600,0,{maxTokens:16000,timeout:90000,retry:true});
+// Agent E calls DeepSeek directly: the chat-model node cannot disable thinking, and deepseek-flash
+// otherwise spends its whole token budget reasoning and returns no text.
+function writerCall(name,input,x,y){
+ node(name,'httpRequest',4.2,{method:'POST',url:'https://api.deepseek.com/chat/completions',authentication:'predefinedCredentialType',nodeCredentialType:'openAiApi',
+  sendBody:true,specifyBody:'json',jsonBody:"={{ JSON.stringify({model:'deepseek-flash',temperature:0.2,max_tokens:8000,response_format:{type:'json_object'},thinking:{type:'disabled'},messages:[{role:'system',content:$('Writer handoff').first().json.writingSystem},{role:'user',content:"+input+"}]}) }}",
+  options:{timeout:90000,response:{response:{neverError:true,responseFormat:'json'}}}},x,y,{onError:'continueRegularOutput',retryOnFail:true,maxTries:2,waitBetweenTries:2000});
+}
+writerCall('Proposal writer','$json.writingInput',4600,0);
 code('Validate writing',service+`
 const p=$('Writer handoff').first().json;
-try {return [{json:agentWrite(p.catalog,p.strategy,$json.output,p.context,false)}];}
+try {return [{json:agentWrite(p.catalog,p.strategy,String($json.choices?.[0]?.message?.content??$json.output??''),p.context,false)}];}
 catch(e){return [{json:{valid:false,error:String(e?.message??e).slice(0,120),feedback:['Return one valid JSON object that follows the schema.']}}];}`,4830,0);
 gate('Writing valid?','={{ $json.valid }}',5060,0);
 code('Revision handoff',`
 const p=$('Writer handoff').first().json;
-return [{json:{revisionInput:JSON.stringify({task:'Fix every problem listed in feedback and return the complete JSON object again.',feedback:$json.feedback,previous:String($('Proposal writer').first().json.output??'').slice(0,60000),plan:JSON.parse(p.writingInput)})}}];`,5290,240);
-agent('Proposal writer revision','={{ $json.revisionInput }}',prompts.writing,'deepseek-flash',5520,240,{maxTokens:16000,timeout:90000,retry:true});
+return [{json:{revisionInput:JSON.stringify({task:'Fix every problem listed in feedback and return the complete JSON object again.',feedback:$json.feedback,previous:String($('Proposal writer').first().json.choices?.[0]?.message?.content??'').slice(0,60000),plan:JSON.parse(p.writingInput)})}}];`,5290,240);
+writerCall('Proposal writer revision','$json.revisionInput',5520,240);
 code('Validate revision',service+`
 const p=$('Writer handoff').first().json;
-try {return [{json:agentWrite(p.catalog,p.strategy,$json.output,p.context,true)}];}
+try {return [{json:agentWrite(p.catalog,p.strategy,String($json.choices?.[0]?.message?.content??$json.output??''),p.context,true)}];}
 catch(e){return [{json:{valid:false,error:String(e?.message??e).slice(0,120)}}];}`,5750,240);
 gate('Revision valid?','={{ $json.valid }}',5980,240);
 sql('Save writing','SELECT public.proposal_content_advance($1::uuid,$2::uuid,$3::text,$4::jsonb) AS response;',params('writing','$json.result'),6210,0);
@@ -89,7 +96,7 @@ sql('Publish checked content','SELECT public.proposal_content_advance($1::uuid,$
 code('Collect diagnostic',`
 // Bounded failure diagnostic (migration 020): validator feedback and model output sizes only.
 const safe=n=>{try{return $(n).first().json;}catch{return null;}};
-const model=n=>{const j=safe(n);if(!j)return null;const o=j.output;return {type:typeof o,length:typeof o==='string'?o.length:0,head:typeof o==='string'?o.slice(0,300):null,nodeError:!!j.error};};
+const model=n=>{const j=safe(n);if(!j)return null;const o=j.output??j.choices?.[0]?.message?.content;const finish=j.choices?.[0]?.finish_reason??null;return {type:typeof o,length:typeof o==='string'?o.length:0,head:typeof o==='string'?o.slice(0,300):null,nodeError:!!j.error,finish,tokens:j.usage?.completion_tokens??null};};
 const check=n=>{const j=safe(n);return j?{valid:j.valid??null,error:j.error??null,feedback:(j.feedback??[]).slice(0,15)}:null;};
 const detail={dependencies:safe('Prepare handoff')?.valid??null,strategy:model('Proposal strategist'),strategyCheck:check('Validate strategy'),
  writerReady:safe('Writer handoff')?.valid??null,writer:model('Proposal writer'),writing:check('Validate writing'),
