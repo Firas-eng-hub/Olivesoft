@@ -4,6 +4,7 @@
     {
       "id": "7504a412-ba54-9d88-a8a5-3422367c2577",
       "name": "POST proposals",
+      "webhookId": "proposal-foundation-v1",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
@@ -16,8 +17,7 @@
         "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "webhookId": "proposal-foundation-v1"
+      }
     },
     {
       "id": "84027e64-03f6-29d8-99e3-fdb65f30849a",
@@ -68,6 +68,7 @@
       "name": "Verify Supabase user",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
       "position": [
         690,
         -100
@@ -100,8 +101,7 @@
             }
           }
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
@@ -152,6 +152,7 @@
       "name": "Proposal repository transaction",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
+      "onError": "continueRegularOutput",
       "position": [
         1380,
         -200
@@ -162,8 +163,7 @@
         "options": {
           "queryReplacement": "={{ [$json.actor, $json.operation, $json.input_json] }}"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "210315dd-3452-887e-e1ab-9c28b452c13e",
@@ -328,16 +328,17 @@
       ]
     }
   },
+  "active": true,
+  "pinData": {},
   "settings": {
-    "executionOrder": "v1",
-    "timezone": "UTC",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
-    "saveManualExecutions": false,
-    "saveExecutionProgress": false
+    "timezone": "UTC",
+    "executionOrder": "v1",
+    "availableInMCP": true
   },
-  "active": false,
-  "pinData": {},
   "nodeGroups": [
     {
       "id": "b71c5cb7-2d1d-b80f-59b1-acbbd9742985",

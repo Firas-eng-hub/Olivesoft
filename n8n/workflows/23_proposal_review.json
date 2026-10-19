@@ -4,6 +4,7 @@
     {
       "id": "beb23ecf5b24e8ffade16b7cc3b37034",
       "name": "POST proposal review",
+      "webhookId": "proposal-review-v1",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
@@ -16,8 +17,7 @@
         "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "webhookId": "proposal-review-v1"
+      }
     },
     {
       "id": "bd8402b492fb6332339af68cdc140678",
@@ -68,6 +68,7 @@
       "name": "Verify Supabase user",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
       "position": [
         690,
         -100
@@ -100,8 +101,7 @@
             }
           }
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "8027e59f-761f-9f29-b4bf-7ba064bf3d5d",
@@ -152,6 +152,7 @@
       "name": "Load current content",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
+      "onError": "continueRegularOutput",
       "position": [
         1320,
         0
@@ -162,8 +163,7 @@
         "options": {
           "queryReplacement": "={{ [$json.actor,$('Validate request').first().json.request.proposalId] }}"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "a65da6a7d59b673bf48a452a25518a56",
@@ -258,6 +258,7 @@
       "name": "Persist review or revision",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
+      "onError": "continueRegularOutput",
       "position": [
         2420,
         0
@@ -268,8 +269,7 @@
         "options": {
           "queryReplacement": "={{ [$('Validate verified identity').first().json.actor,$('Validate request').first().json.request.proposalId,JSON.stringify($('Validate request').first().json.request),JSON.stringify($json.content),JSON.stringify($json.report)] }}"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "0cd498b66728a79a55538d50811f2554",
@@ -488,15 +488,15 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "pinData": {},
   "settings": {
-    "executionOrder": "v1",
-    "executionTimeout": 60,
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
-    "saveManualExecutions": false,
-    "saveExecutionProgress": false
+    "executionTimeout": 60,
+    "executionOrder": "v1"
   },
   "nodeGroups": [
     {

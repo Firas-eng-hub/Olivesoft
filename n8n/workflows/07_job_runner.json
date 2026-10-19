@@ -37,8 +37,8 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -464,
-        -32
+        -560,
+        -48
       ],
       "parameters": {
         "operation": "executeQuery",
@@ -86,9 +86,10 @@
       "name": "Run research",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
+      "onError": "continueErrorOutput",
       "position": [
-        -352,
-        0
+        -368,
+        -288
       ],
       "parameters": {
         "workflowId": {
@@ -103,8 +104,7 @@
         "options": {
           "waitForSubWorkflow": true
         }
-      },
-      "onError": "continueErrorOutput"
+      }
     },
     {
       "id": "pg-status",
@@ -112,8 +112,8 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -80,
-        -96
+        -48,
+        64
       ],
       "parameters": {
         "operation": "executeQuery",
@@ -241,6 +241,7 @@
       "name": "Run proposal generation",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
+      "onError": "continueErrorOutput",
       "position": [
         -16,
         464
@@ -258,8 +259,7 @@
         "options": {
           "waitForSubWorkflow": true
         }
-      },
-      "onError": "continueErrorOutput"
+      }
     },
     {
       "id": "4824e646-9f31-40fd-a5e9-5b9603c42efe",
@@ -392,6 +392,7 @@
       "name": "Run matching",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
+      "onError": "continueErrorOutput",
       "position": [
         1360,
         480
@@ -409,8 +410,7 @@
         "options": {
           "waitForSubWorkflow": true
         }
-      },
-      "onError": "continueErrorOutput"
+      }
     },
     {
       "id": "timer-runner",
@@ -672,12 +672,12 @@
       ]
     }
   },
+  "active": true,
+  "pinData": {},
   "settings": {
     "timezone": "Africa/Tunis",
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "active": true,
-  "pinData": {},
   "tags": []
 }

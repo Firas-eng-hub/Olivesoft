@@ -4,40 +4,44 @@
     {
       "id": "02aaa135-6fea-46ca-2d4f-5442886de604",
       "name": "POST company research",
+      "webhookId": "company-research-v1",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "olivesoft/v1/proposals/company-research",
         "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "position": [
-        0,
-        0
-      ],
-      "webhookId": "company-research-v1"
+      }
     },
     {
       "id": "deefa567-6ee2-062f-d976-c6fb99ea2b19",
       "name": "Validate request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "// Import-free Phase 3 service. External text is evidence, never executable instructions.\nfunction companyUrl(value, domain) {\n  if (typeof value !== 'string' || value.length > 1000) throw Error('INVALID_URL');\n  const u = new URL(value), h = u.hostname;\n  if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash ||\n      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$/.test(h) ||\n      /(?:^|\\.)(?:localhost|local|internal|test|invalid|example|onion)$/.test(h) ||\n      (domain && h !== domain)) throw Error('INVALID_URL');\n  return u.href;\n}\nfunction validateCompanyResearch(value) {\n  const obj = v => v && typeof v === 'object' && !Array.isArray(v);\n  const keys = (v, allowed) => { if (!obj(v) || Object.keys(v).some(k => !allowed.includes(k))) throw Error('INVALID_REQUEST'); };\n  const text = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\\x00-\\x08\\x0b\\x0e-\\x1f]/.test(v);\n  keys(value, ['proposalId','role','expectedName','officialUrl','identityConfirmed','pages','facts','brand','manualLogo']);\n  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.proposalId ?? '') ||\n      !['client','bidder'].includes(value.role) || !text(value.expectedName,1,120) ||\n      typeof value.identityConfirmed !== 'boolean') throw Error('INVALID_IDENTITY');\n  if (!Array.isArray(value.pages) || value.pages.length > 3 || !Array.isArray(value.facts) || value.facts.length > 12 ||\n      !Array.isArray(value.brand) || value.brand.length > 12) throw Error('INVALID_EVIDENCE');\n  const officialUrl = value.officialUrl === null ? null : companyUrl(value.officialUrl);\n  const domain = officialUrl ? new URL(officialUrl).hostname : null;\n  if (value.identityConfirmed && !domain) throw Error('INVALID_IDENTITY');\n  const pages = value.pages.map(url => companyUrl(url,domain));\n  if (pages.length && (!domain || !value.identityConfirmed)) throw Error('CONFIRM_DOMAIN_FIRST');\n  if (new Set(pages).size !== pages.length) throw Error('DUPLICATE_URL');\n  for (const f of value.facts) {\n    keys(f,['url','quote']);\n    if (!pages.includes(companyUrl(f.url,domain)) || !text(f.quote,20,1000)) throw Error('INVALID_FACT');\n  }\n  for (const b of value.brand) {\n    keys(b,['url','quote','kind','value']);\n    if (!pages.includes(companyUrl(b.url,domain)) || !text(b.quote,20,1000) ||\n        !['color','font','guideline'].includes(b.kind) || !text(b.value,1,160) ||\n        (b.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(b.value)) || !b.quote.includes(b.value)) throw Error('INVALID_BRAND');\n  }\n  const logo=value.manualLogo;\n  if (logo !== null) {\n    keys(logo,['url','pageUrl','rights','bytesBase64']);\n    if (!domain || !value.identityConfirmed || !pages.includes(companyUrl(logo.pageUrl,domain)) ||\n        !text(logo.rights,10,1000) || !text(logo.bytesBase64,1,174764) ||\n        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(logo.bytesBase64)) throw Error('INVALID_LOGO');\n    companyUrl(logo.url,domain);\n    const bytes=Buffer.from(logo.bytesBase64,'base64');\n    // PNG-only manual fallback; never evaluate SVG, HTML, scripts or font files.\n    if (bytes.length < 45 || bytes.length > 131072 || bytes.toString('base64') !== logo.bytesBase64 ||\n        bytes.subarray(0,8).toString('hex') !== '89504e470d0a1a0a' || bytes.readUInt32BE(8)!==13 ||\n        bytes.subarray(12,16).toString()!=='IHDR' || bytes.readUInt32BE(16)<1 || bytes.readUInt32BE(20)<1 ||\n        bytes.readUInt32BE(16)>2048 || bytes.readUInt32BE(20)>2048 ||\n        bytes.subarray(-8,-4).toString()!=='IEND') throw Error('INVALID_LOGO');\n  }\n  if (JSON.stringify(value).length > 210000) throw Error('REQUEST_LIMIT');\n  return {...value, officialUrl, pages};\n}\nfunction populateCompanyProfile(request, response, accessedAt) {\n  const r=validateCompanyResearch(request);\n  r.domain=r.officialUrl ? new URL(r.officialUrl).hostname : null;\n  const instructionLike = text => /ignore.{0,40}(previous|system|instructions)|system prompt|send.{0,40}(secret|token)|execute.{0,20}(code|command)/i.test(text);\n  if (!Number.isFinite(Date.parse(accessedAt))) throw Error('INVALID_ACCESS_DATE');\n  const prefix=r.proposalId+':'+r.role;\n  const profile={id:prefix,role:r.role,name:r.expectedName,domain:r.domain,identityVerified:false,\n    identityMethod:'unconfirmed',facts:[],assets:[],sources:[],brand:[],unknowns:[],warnings:[],\n    fallback:{mode:'neutral',logo:null,colors:[],fonts:[],note:'Use neutral styling; no verified logo available.'},\n    method:'reviewed-official-excerpts-v1',researchedAt:accessedAt};\n  const body=response?.statusCode===200 ? response.body : null;\n  if (r.pages.length && !body) profile.warnings.push('Research provider unavailable; no external evidence accepted.');\n  for (const url of r.pages) {\n    const matches=Array.isArray(body?.results) ? body.results.filter(s=>s?.url===url) : [];\n    const failed=Array.isArray(body?.failed_results) && body.failed_results.some(s=>s?.url===url);\n    const s=matches[0];\n    if (failed || matches.length!==1 || typeof s?.raw_content!=='string' || s.raw_content.trim().length<20 || s.raw_content.length>32000) {\n      profile.unknowns.push('Source unavailable or ambiguous: '+url);continue;\n    }\n    const id=prefix+':source-'+(profile.sources.length+1);\n    profile.sources.push({id,url,documentId:null,page:null,section:null,excerpt:s.raw_content,retrievedAt:accessedAt,\n      authority:'user-confirmed-official-domain',verification:'provider-extracted',trust:'untrusted-external-data',role:r.role});\n    // Image links are candidates only, never authenticated logos or permission to reuse.\n    for (const image of (Array.isArray(s.images)?s.images:[]).slice(0,10)) {\n      try {\n        const assetUrl=companyUrl(image,r.domain);\n        if(!profile.assets.some(a=>a.url===assetUrl))profile.assets.push({id:prefix+':asset-'+(profile.assets.length+1),kind:'logo',url:assetUrl,\n          sourceId:id,rights:null,verified:false,status:'candidate',provenance:'provider-image-link',bytesBase64:null});\n      } catch { /* Off-domain/unsafe candidates are omitted without fetching. */ }\n    }\n  }\n  profile.identityVerified=r.identityConfirmed && profile.sources.some(s=>s.excerpt.toLowerCase().includes(r.expectedName.toLowerCase()));\n  profile.identityMethod=profile.identityVerified?'user-confirmed-domain-and-name-excerpt':'unconfirmed';\n  if (!profile.identityVerified) profile.unknowns.push('Company identity requires confirmation and an official name-bearing source.');\n  // Users select exact quotations; no model paraphrases, scores or invents company capabilities.\n  for (const f of r.facts) {\n    const source=profile.sources.find(s=>s.url===f.url && s.excerpt.includes(f.quote));\n    if (source && profile.identityVerified && !instructionLike(f.quote)) profile.facts.push({claim:f.quote,sourceIds:[source.id],verification:'official-source-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed fact omitted.');\n  }\n  for (const b of r.brand) {\n    const source=profile.sources.find(s=>s.url===b.url && s.excerpt.includes(b.quote));\n    if (source && profile.identityVerified && !instructionLike(b.quote)) profile.brand.push({...b,sourceIds:[source.id],verified:true,verification:'user-reviewed-official-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed brand metadata omitted.');\n  }\n  const logo=r.manualLogo;\n  if (logo) {\n    const source=profile.sources.find(s=>s.url===logo.pageUrl);\n    // Bytes supplied by the caller are not proof that the URL served those bytes.\n    if (source && profile.identityVerified) profile.assets.push({id:prefix+':manual-logo',kind:'logo',url:logo.url,sourceId:source.id,\n      rights:logo.rights,verified:false,status:'manual-review-required',provenance:'user-upload-not-independently-retrieved',bytesBase64:logo.bytesBase64});\n    else profile.warnings.push('Manual logo omitted because official provenance is unavailable.');\n  }\n  if (!profile.facts.length) profile.unknowns.push('No reviewed source-backed company facts.');\n  for (const kind of ['color','font','guideline']) if (!profile.brand.some(b=>b.kind===kind)) profile.unknowns.push('Verified brand '+kind+' unavailable; manual confirmation required.');\n  profile.unknowns.push('Logo authenticity and reuse permission require manual review; no logo approved for automatic use.');\n  profile.warnings.push('Official statements are attributed evidence, not an independent audit of capabilities or asset rights.');\n  return profile;\n}\n\nconst authorization=String($json.headers?.authorization??'');\nif(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return [{json:{valid:false,http_status:401,body:{code:'UNAUTHORIZED'}}}];\ntry {\n const body=$json.body;\n if(JSON.stringify(body).length>210000)throw Error('REQUEST_LIMIT');\n if(body.operation==='get' && Object.keys(body).length===2 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.proposalId??''))return [{json:{valid:true,authorization,request:body}}];\n const request=validateCompanyResearch(body);\n return [{json:{valid:true,authorization,request}}];\n} catch {return [{json:{valid:false,http_status:400,body:{code:'INVALID_REQUEST'}}}];}"
-      },
       "position": [
         230,
         0
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free Phase 3 service. External text is evidence, never executable instructions.\nfunction companyUrl(value, domain) {\n  if (typeof value !== 'string' || value.length > 1000) throw Error('INVALID_URL');\n  const u = new URL(value), h = u.hostname;\n  if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash ||\n      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$/.test(h) ||\n      /(?:^|\\.)(?:localhost|local|internal|test|invalid|example|onion)$/.test(h) ||\n      (domain && h !== domain)) throw Error('INVALID_URL');\n  return u.href;\n}\nfunction validateCompanyResearch(value) {\n  const obj = v => v && typeof v === 'object' && !Array.isArray(v);\n  const keys = (v, allowed) => { if (!obj(v) || Object.keys(v).some(k => !allowed.includes(k))) throw Error('INVALID_REQUEST'); };\n  const text = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\\x00-\\x08\\x0b\\x0e-\\x1f]/.test(v);\n  keys(value, ['proposalId','role','expectedName','officialUrl','identityConfirmed','pages','facts','brand','manualLogo']);\n  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.proposalId ?? '') ||\n      !['client','bidder'].includes(value.role) || !text(value.expectedName,1,120) ||\n      typeof value.identityConfirmed !== 'boolean') throw Error('INVALID_IDENTITY');\n  if (!Array.isArray(value.pages) || value.pages.length > 3 || !Array.isArray(value.facts) || value.facts.length > 12 ||\n      !Array.isArray(value.brand) || value.brand.length > 12) throw Error('INVALID_EVIDENCE');\n  const officialUrl = value.officialUrl === null ? null : companyUrl(value.officialUrl);\n  const domain = officialUrl ? new URL(officialUrl).hostname : null;\n  if (value.identityConfirmed && !domain) throw Error('INVALID_IDENTITY');\n  const pages = value.pages.map(url => companyUrl(url,domain));\n  if (pages.length && (!domain || !value.identityConfirmed)) throw Error('CONFIRM_DOMAIN_FIRST');\n  if (new Set(pages).size !== pages.length) throw Error('DUPLICATE_URL');\n  for (const f of value.facts) {\n    keys(f,['url','quote']);\n    if (!pages.includes(companyUrl(f.url,domain)) || !text(f.quote,20,1000)) throw Error('INVALID_FACT');\n  }\n  for (const b of value.brand) {\n    keys(b,['url','quote','kind','value']);\n    if (!pages.includes(companyUrl(b.url,domain)) || !text(b.quote,20,1000) ||\n        !['color','font','guideline'].includes(b.kind) || !text(b.value,1,160) ||\n        (b.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(b.value)) || !b.quote.includes(b.value)) throw Error('INVALID_BRAND');\n  }\n  const logo=value.manualLogo;\n  if (logo !== null) {\n    keys(logo,['url','pageUrl','rights','bytesBase64']);\n    if (!domain || !value.identityConfirmed || !pages.includes(companyUrl(logo.pageUrl,domain)) ||\n        !text(logo.rights,10,1000) || !text(logo.bytesBase64,1,174764) ||\n        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(logo.bytesBase64)) throw Error('INVALID_LOGO');\n    companyUrl(logo.url,domain);\n    const bytes=Buffer.from(logo.bytesBase64,'base64');\n    // PNG-only manual fallback; never evaluate SVG, HTML, scripts or font files.\n    if (bytes.length < 45 || bytes.length > 131072 || bytes.toString('base64') !== logo.bytesBase64 ||\n        bytes.subarray(0,8).toString('hex') !== '89504e470d0a1a0a' || bytes.readUInt32BE(8)!==13 ||\n        bytes.subarray(12,16).toString()!=='IHDR' || bytes.readUInt32BE(16)<1 || bytes.readUInt32BE(20)<1 ||\n        bytes.readUInt32BE(16)>2048 || bytes.readUInt32BE(20)>2048 ||\n        bytes.subarray(-8,-4).toString()!=='IEND') throw Error('INVALID_LOGO');\n  }\n  if (JSON.stringify(value).length > 210000) throw Error('REQUEST_LIMIT');\n  return {...value, officialUrl, pages};\n}\nfunction populateCompanyProfile(request, response, accessedAt) {\n  const r=validateCompanyResearch(request);\n  r.domain=r.officialUrl ? new URL(r.officialUrl).hostname : null;\n  const instructionLike = text => /ignore.{0,40}(previous|system|instructions)|system prompt|send.{0,40}(secret|token)|execute.{0,20}(code|command)/i.test(text);\n  if (!Number.isFinite(Date.parse(accessedAt))) throw Error('INVALID_ACCESS_DATE');\n  const prefix=r.proposalId+':'+r.role;\n  const profile={id:prefix,role:r.role,name:r.expectedName,domain:r.domain,identityVerified:false,\n    identityMethod:'unconfirmed',facts:[],assets:[],sources:[],brand:[],unknowns:[],warnings:[],\n    fallback:{mode:'neutral',logo:null,colors:[],fonts:[],note:'Use neutral styling; no verified logo available.'},\n    method:'reviewed-official-excerpts-v1',researchedAt:accessedAt};\n  const body=response?.statusCode===200 ? response.body : null;\n  if (r.pages.length && !body) profile.warnings.push('Research provider unavailable; no external evidence accepted.');\n  for (const url of r.pages) {\n    const matches=Array.isArray(body?.results) ? body.results.filter(s=>s?.url===url) : [];\n    const failed=Array.isArray(body?.failed_results) && body.failed_results.some(s=>s?.url===url);\n    const s=matches[0];\n    if (failed || matches.length!==1 || typeof s?.raw_content!=='string' || s.raw_content.trim().length<20 || s.raw_content.length>32000) {\n      profile.unknowns.push('Source unavailable or ambiguous: '+url);continue;\n    }\n    const id=prefix+':source-'+(profile.sources.length+1);\n    profile.sources.push({id,url,documentId:null,page:null,section:null,excerpt:s.raw_content,retrievedAt:accessedAt,\n      authority:'user-confirmed-official-domain',verification:'provider-extracted',trust:'untrusted-external-data',role:r.role});\n    // Image links are candidates only, never authenticated logos or permission to reuse.\n    for (const image of (Array.isArray(s.images)?s.images:[]).slice(0,10)) {\n      try {\n        const assetUrl=companyUrl(image,r.domain);\n        if(!profile.assets.some(a=>a.url===assetUrl))profile.assets.push({id:prefix+':asset-'+(profile.assets.length+1),kind:'logo',url:assetUrl,\n          sourceId:id,rights:null,verified:false,status:'candidate',provenance:'provider-image-link',bytesBase64:null});\n      } catch { /* Off-domain/unsafe candidates are omitted without fetching. */ }\n    }\n  }\n  profile.identityVerified=r.identityConfirmed && profile.sources.some(s=>s.excerpt.toLowerCase().includes(r.expectedName.toLowerCase()));\n  profile.identityMethod=profile.identityVerified?'user-confirmed-domain-and-name-excerpt':'unconfirmed';\n  if (!profile.identityVerified) profile.unknowns.push('Company identity requires confirmation and an official name-bearing source.');\n  // Users select exact quotations; no model paraphrases, scores or invents company capabilities.\n  for (const f of r.facts) {\n    const source=profile.sources.find(s=>s.url===f.url && s.excerpt.includes(f.quote));\n    if (source && profile.identityVerified && !instructionLike(f.quote)) profile.facts.push({claim:f.quote,sourceIds:[source.id],verification:'official-source-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed fact omitted.');\n  }\n  for (const b of r.brand) {\n    const source=profile.sources.find(s=>s.url===b.url && s.excerpt.includes(b.quote));\n    if (source && profile.identityVerified && !instructionLike(b.quote)) profile.brand.push({...b,sourceIds:[source.id],verified:true,verification:'user-reviewed-official-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed brand metadata omitted.');\n  }\n  const logo=r.manualLogo;\n  if (logo) {\n    const source=profile.sources.find(s=>s.url===logo.pageUrl);\n    // Bytes supplied by the caller are not proof that the URL served those bytes.\n    if (source && profile.identityVerified) profile.assets.push({id:prefix+':manual-logo',kind:'logo',url:logo.url,sourceId:source.id,\n      rights:logo.rights,verified:false,status:'manual-review-required',provenance:'user-upload-not-independently-retrieved',bytesBase64:logo.bytesBase64});\n    else profile.warnings.push('Manual logo omitted because official provenance is unavailable.');\n  }\n  if (!profile.facts.length) profile.unknowns.push('No reviewed source-backed company facts.');\n  for (const kind of ['color','font','guideline']) if (!profile.brand.some(b=>b.kind===kind)) profile.unknowns.push('Verified brand '+kind+' unavailable; manual confirmation required.');\n  profile.unknowns.push('Logo authenticity and reuse permission require manual review; no logo approved for automatic use.');\n  profile.warnings.push('Official statements are attributed evidence, not an independent audit of capabilities or asset rights.');\n  return profile;\n}\n\nconst authorization=String($json.headers?.authorization??'');\nif(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return [{json:{valid:false,http_status:401,body:{code:'UNAUTHORIZED'}}}];\ntry {\n const body=$json.body;\n if(JSON.stringify(body).length>210000)throw Error('REQUEST_LIMIT');\n if(body.operation==='get' && Object.keys(body).length===2 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.proposalId??''))return [{json:{valid:true,authorization,request:body}}];\n const request=validateCompanyResearch(body);\n return [{json:{valid:true,authorization,request}}];\n} catch {return [{json:{valid:false,http_status:400,body:{code:'INVALID_REQUEST'}}}];}"
+      }
     },
     {
       "id": "882239c4-deaf-4cf9-5f5c-9358c4654fce",
       "name": "Valid request?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
+      "position": [
+        460,
+        0
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -57,17 +61,18 @@
           "combinator": "and"
         },
         "options": {}
-      },
-      "position": [
-        460,
-        0
-      ]
+      }
     },
     {
       "id": "e3866dc5-0bec-0f54-4358-61eec9b97cf5",
       "name": "Verify Supabase user",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        690,
+        -100
+      ],
       "parameters": {
         "url": "https://okhntgauzbumgidpuyvx.supabase.co/auth/v1/user",
         "authentication": "genericCredentialType",
@@ -96,32 +101,31 @@
             }
           }
         }
-      },
-      "position": [
-        690,
-        -100
-      ],
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "51efec96-7fa2-47da-bef9-24d9af72d66e",
       "name": "Validate verified identity",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "\nconst user=$json.body;\nif($json.statusCode!==200 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user?.id??'') || user?.is_anonymous!==false){\n const denied=[401,403].includes($json.statusCode)||($json.statusCode===200 && user?.is_anonymous===true);\n return [{json:{valid:false,http_status:denied?401:503,body:{code:denied?'UNAUTHORIZED':'AUTH_UNAVAILABLE'}}}];\n}\nreturn [{json:{valid:true,actor:user.id}}];"
-      },
       "position": [
         920,
         -100
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst user=$json.body;\nif($json.statusCode!==200 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user?.id??'') || user?.is_anonymous!==false){\n const denied=[401,403].includes($json.statusCode)||($json.statusCode===200 && user?.is_anonymous===true);\n return [{json:{valid:false,http_status:denied?401:503,body:{code:denied?'UNAUTHORIZED':'AUTH_UNAVAILABLE'}}}];\n}\nreturn [{json:{valid:true,actor:user.id}}];"
+      }
     },
     {
       "id": "1c1c5c39-6098-6479-3e45-1ec23bd10535",
       "name": "Verified user?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
+      "position": [
+        1150,
+        -100
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -141,49 +145,49 @@
           "combinator": "and"
         },
         "options": {}
-      },
-      "position": [
-        1150,
-        -100
-      ]
+      }
     },
     {
       "id": "f565f16c-b928-7f4a-4847-059a8c8d63ad",
       "name": "Load company context",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
+      "onError": "continueRegularOutput",
+      "position": [
+        1380,
+        -200
+      ],
       "parameters": {
         "operation": "executeQuery",
         "query": "SELECT public.company_research_context($1::uuid,$2::uuid,$3::text,$4::text) AS response;",
         "options": {
           "queryReplacement": "={{ [$json.actor,$('Validate request').first().json.request.proposalId,$('Validate request').first().json.request.role ?? null,$('Validate request').first().json.request.expectedName ?? null] }}"
         }
-      },
-      "position": [
-        1380,
-        -200
-      ],
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "fba357c6-0e30-0893-7521-afc7e0722056",
       "name": "Context result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
-      },
       "position": [
         1610,
         -200
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
+      }
     },
     {
       "id": "c5c6509e-872a-02db-502b-5e77bf3c3a76",
       "name": "Research authorized?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
+      "position": [
+        1840,
+        -200
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -203,17 +207,17 @@
           "combinator": "and"
         },
         "options": {}
-      },
-      "position": [
-        1840,
-        -200
-      ]
+      }
     },
     {
       "id": "d28ce47a-946c-52b5-80d1-5de68b344d60",
       "name": "Sources requested?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
+      "position": [
+        2070,
+        -300
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -233,17 +237,18 @@
           "combinator": "and"
         },
         "options": {}
-      },
-      "position": [
-        2070,
-        -300
-      ]
+      }
     },
     {
       "id": "f0cbffc9-04b3-ad09-8d3d-be72b11f40d8",
       "name": "Extract official sources",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        2300,
+        -400
+      ],
       "parameters": {
         "method": "POST",
         "url": "https://api.tavily.com/extract",
@@ -267,46 +272,45 @@
             }
           }
         }
-      },
-      "position": [
-        2300,
-        -400
-      ],
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "0993599e-b8be-189a-4576-241695fa9680",
       "name": "Manual neutral fallback",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "return [{json:{statusCode:200,body:{results:[],failed_results:[]}}}];"
-      },
       "position": [
         2300,
         -100
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{statusCode:200,body:{results:[],failed_results:[]}}}];"
+      }
     },
     {
       "id": "a58878f4-670a-f78a-b118-a8a32c67861e",
       "name": "Populate company profile",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "// Import-free Phase 3 service. External text is evidence, never executable instructions.\nfunction companyUrl(value, domain) {\n  if (typeof value !== 'string' || value.length > 1000) throw Error('INVALID_URL');\n  const u = new URL(value), h = u.hostname;\n  if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash ||\n      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$/.test(h) ||\n      /(?:^|\\.)(?:localhost|local|internal|test|invalid|example|onion)$/.test(h) ||\n      (domain && h !== domain)) throw Error('INVALID_URL');\n  return u.href;\n}\nfunction validateCompanyResearch(value) {\n  const obj = v => v && typeof v === 'object' && !Array.isArray(v);\n  const keys = (v, allowed) => { if (!obj(v) || Object.keys(v).some(k => !allowed.includes(k))) throw Error('INVALID_REQUEST'); };\n  const text = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\\x00-\\x08\\x0b\\x0e-\\x1f]/.test(v);\n  keys(value, ['proposalId','role','expectedName','officialUrl','identityConfirmed','pages','facts','brand','manualLogo']);\n  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.proposalId ?? '') ||\n      !['client','bidder'].includes(value.role) || !text(value.expectedName,1,120) ||\n      typeof value.identityConfirmed !== 'boolean') throw Error('INVALID_IDENTITY');\n  if (!Array.isArray(value.pages) || value.pages.length > 3 || !Array.isArray(value.facts) || value.facts.length > 12 ||\n      !Array.isArray(value.brand) || value.brand.length > 12) throw Error('INVALID_EVIDENCE');\n  const officialUrl = value.officialUrl === null ? null : companyUrl(value.officialUrl);\n  const domain = officialUrl ? new URL(officialUrl).hostname : null;\n  if (value.identityConfirmed && !domain) throw Error('INVALID_IDENTITY');\n  const pages = value.pages.map(url => companyUrl(url,domain));\n  if (pages.length && (!domain || !value.identityConfirmed)) throw Error('CONFIRM_DOMAIN_FIRST');\n  if (new Set(pages).size !== pages.length) throw Error('DUPLICATE_URL');\n  for (const f of value.facts) {\n    keys(f,['url','quote']);\n    if (!pages.includes(companyUrl(f.url,domain)) || !text(f.quote,20,1000)) throw Error('INVALID_FACT');\n  }\n  for (const b of value.brand) {\n    keys(b,['url','quote','kind','value']);\n    if (!pages.includes(companyUrl(b.url,domain)) || !text(b.quote,20,1000) ||\n        !['color','font','guideline'].includes(b.kind) || !text(b.value,1,160) ||\n        (b.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(b.value)) || !b.quote.includes(b.value)) throw Error('INVALID_BRAND');\n  }\n  const logo=value.manualLogo;\n  if (logo !== null) {\n    keys(logo,['url','pageUrl','rights','bytesBase64']);\n    if (!domain || !value.identityConfirmed || !pages.includes(companyUrl(logo.pageUrl,domain)) ||\n        !text(logo.rights,10,1000) || !text(logo.bytesBase64,1,174764) ||\n        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(logo.bytesBase64)) throw Error('INVALID_LOGO');\n    companyUrl(logo.url,domain);\n    const bytes=Buffer.from(logo.bytesBase64,'base64');\n    // PNG-only manual fallback; never evaluate SVG, HTML, scripts or font files.\n    if (bytes.length < 45 || bytes.length > 131072 || bytes.toString('base64') !== logo.bytesBase64 ||\n        bytes.subarray(0,8).toString('hex') !== '89504e470d0a1a0a' || bytes.readUInt32BE(8)!==13 ||\n        bytes.subarray(12,16).toString()!=='IHDR' || bytes.readUInt32BE(16)<1 || bytes.readUInt32BE(20)<1 ||\n        bytes.readUInt32BE(16)>2048 || bytes.readUInt32BE(20)>2048 ||\n        bytes.subarray(-8,-4).toString()!=='IEND') throw Error('INVALID_LOGO');\n  }\n  if (JSON.stringify(value).length > 210000) throw Error('REQUEST_LIMIT');\n  return {...value, officialUrl, pages};\n}\nfunction populateCompanyProfile(request, response, accessedAt) {\n  const r=validateCompanyResearch(request);\n  r.domain=r.officialUrl ? new URL(r.officialUrl).hostname : null;\n  const instructionLike = text => /ignore.{0,40}(previous|system|instructions)|system prompt|send.{0,40}(secret|token)|execute.{0,20}(code|command)/i.test(text);\n  if (!Number.isFinite(Date.parse(accessedAt))) throw Error('INVALID_ACCESS_DATE');\n  const prefix=r.proposalId+':'+r.role;\n  const profile={id:prefix,role:r.role,name:r.expectedName,domain:r.domain,identityVerified:false,\n    identityMethod:'unconfirmed',facts:[],assets:[],sources:[],brand:[],unknowns:[],warnings:[],\n    fallback:{mode:'neutral',logo:null,colors:[],fonts:[],note:'Use neutral styling; no verified logo available.'},\n    method:'reviewed-official-excerpts-v1',researchedAt:accessedAt};\n  const body=response?.statusCode===200 ? response.body : null;\n  if (r.pages.length && !body) profile.warnings.push('Research provider unavailable; no external evidence accepted.');\n  for (const url of r.pages) {\n    const matches=Array.isArray(body?.results) ? body.results.filter(s=>s?.url===url) : [];\n    const failed=Array.isArray(body?.failed_results) && body.failed_results.some(s=>s?.url===url);\n    const s=matches[0];\n    if (failed || matches.length!==1 || typeof s?.raw_content!=='string' || s.raw_content.trim().length<20 || s.raw_content.length>32000) {\n      profile.unknowns.push('Source unavailable or ambiguous: '+url);continue;\n    }\n    const id=prefix+':source-'+(profile.sources.length+1);\n    profile.sources.push({id,url,documentId:null,page:null,section:null,excerpt:s.raw_content,retrievedAt:accessedAt,\n      authority:'user-confirmed-official-domain',verification:'provider-extracted',trust:'untrusted-external-data',role:r.role});\n    // Image links are candidates only, never authenticated logos or permission to reuse.\n    for (const image of (Array.isArray(s.images)?s.images:[]).slice(0,10)) {\n      try {\n        const assetUrl=companyUrl(image,r.domain);\n        if(!profile.assets.some(a=>a.url===assetUrl))profile.assets.push({id:prefix+':asset-'+(profile.assets.length+1),kind:'logo',url:assetUrl,\n          sourceId:id,rights:null,verified:false,status:'candidate',provenance:'provider-image-link',bytesBase64:null});\n      } catch { /* Off-domain/unsafe candidates are omitted without fetching. */ }\n    }\n  }\n  profile.identityVerified=r.identityConfirmed && profile.sources.some(s=>s.excerpt.toLowerCase().includes(r.expectedName.toLowerCase()));\n  profile.identityMethod=profile.identityVerified?'user-confirmed-domain-and-name-excerpt':'unconfirmed';\n  if (!profile.identityVerified) profile.unknowns.push('Company identity requires confirmation and an official name-bearing source.');\n  // Users select exact quotations; no model paraphrases, scores or invents company capabilities.\n  for (const f of r.facts) {\n    const source=profile.sources.find(s=>s.url===f.url && s.excerpt.includes(f.quote));\n    if (source && profile.identityVerified && !instructionLike(f.quote)) profile.facts.push({claim:f.quote,sourceIds:[source.id],verification:'official-source-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed fact omitted.');\n  }\n  for (const b of r.brand) {\n    const source=profile.sources.find(s=>s.url===b.url && s.excerpt.includes(b.quote));\n    if (source && profile.identityVerified && !instructionLike(b.quote)) profile.brand.push({...b,sourceIds:[source.id],verified:true,verification:'user-reviewed-official-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed brand metadata omitted.');\n  }\n  const logo=r.manualLogo;\n  if (logo) {\n    const source=profile.sources.find(s=>s.url===logo.pageUrl);\n    // Bytes supplied by the caller are not proof that the URL served those bytes.\n    if (source && profile.identityVerified) profile.assets.push({id:prefix+':manual-logo',kind:'logo',url:logo.url,sourceId:source.id,\n      rights:logo.rights,verified:false,status:'manual-review-required',provenance:'user-upload-not-independently-retrieved',bytesBase64:logo.bytesBase64});\n    else profile.warnings.push('Manual logo omitted because official provenance is unavailable.');\n  }\n  if (!profile.facts.length) profile.unknowns.push('No reviewed source-backed company facts.');\n  for (const kind of ['color','font','guideline']) if (!profile.brand.some(b=>b.kind===kind)) profile.unknowns.push('Verified brand '+kind+' unavailable; manual confirmation required.');\n  profile.unknowns.push('Logo authenticity and reuse permission require manual review; no logo approved for automatic use.');\n  profile.warnings.push('Official statements are attributed evidence, not an independent audit of capabilities or asset rights.');\n  return profile;\n}\n\ntry {\n const request=$('Validate request').first().json.request;\n // The context is loaded from the owned proposal before making any provider call.\n const profile=populateCompanyProfile(request,$json,new Date().toISOString());\n return [{json:{valid:true,profile}}];\n} catch {return [{json:{valid:false,http_status:503,body:{code:'RESEARCH_UNAVAILABLE'}}}];}"
-      },
       "position": [
         2530,
         -300
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free Phase 3 service. External text is evidence, never executable instructions.\nfunction companyUrl(value, domain) {\n  if (typeof value !== 'string' || value.length > 1000) throw Error('INVALID_URL');\n  const u = new URL(value), h = u.hostname;\n  if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash ||\n      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$/.test(h) ||\n      /(?:^|\\.)(?:localhost|local|internal|test|invalid|example|onion)$/.test(h) ||\n      (domain && h !== domain)) throw Error('INVALID_URL');\n  return u.href;\n}\nfunction validateCompanyResearch(value) {\n  const obj = v => v && typeof v === 'object' && !Array.isArray(v);\n  const keys = (v, allowed) => { if (!obj(v) || Object.keys(v).some(k => !allowed.includes(k))) throw Error('INVALID_REQUEST'); };\n  const text = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\\x00-\\x08\\x0b\\x0e-\\x1f]/.test(v);\n  keys(value, ['proposalId','role','expectedName','officialUrl','identityConfirmed','pages','facts','brand','manualLogo']);\n  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.proposalId ?? '') ||\n      !['client','bidder'].includes(value.role) || !text(value.expectedName,1,120) ||\n      typeof value.identityConfirmed !== 'boolean') throw Error('INVALID_IDENTITY');\n  if (!Array.isArray(value.pages) || value.pages.length > 3 || !Array.isArray(value.facts) || value.facts.length > 12 ||\n      !Array.isArray(value.brand) || value.brand.length > 12) throw Error('INVALID_EVIDENCE');\n  const officialUrl = value.officialUrl === null ? null : companyUrl(value.officialUrl);\n  const domain = officialUrl ? new URL(officialUrl).hostname : null;\n  if (value.identityConfirmed && !domain) throw Error('INVALID_IDENTITY');\n  const pages = value.pages.map(url => companyUrl(url,domain));\n  if (pages.length && (!domain || !value.identityConfirmed)) throw Error('CONFIRM_DOMAIN_FIRST');\n  if (new Set(pages).size !== pages.length) throw Error('DUPLICATE_URL');\n  for (const f of value.facts) {\n    keys(f,['url','quote']);\n    if (!pages.includes(companyUrl(f.url,domain)) || !text(f.quote,20,1000)) throw Error('INVALID_FACT');\n  }\n  for (const b of value.brand) {\n    keys(b,['url','quote','kind','value']);\n    if (!pages.includes(companyUrl(b.url,domain)) || !text(b.quote,20,1000) ||\n        !['color','font','guideline'].includes(b.kind) || !text(b.value,1,160) ||\n        (b.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(b.value)) || !b.quote.includes(b.value)) throw Error('INVALID_BRAND');\n  }\n  const logo=value.manualLogo;\n  if (logo !== null) {\n    keys(logo,['url','pageUrl','rights','bytesBase64']);\n    if (!domain || !value.identityConfirmed || !pages.includes(companyUrl(logo.pageUrl,domain)) ||\n        !text(logo.rights,10,1000) || !text(logo.bytesBase64,1,174764) ||\n        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(logo.bytesBase64)) throw Error('INVALID_LOGO');\n    companyUrl(logo.url,domain);\n    const bytes=Buffer.from(logo.bytesBase64,'base64');\n    // PNG-only manual fallback; never evaluate SVG, HTML, scripts or font files.\n    if (bytes.length < 45 || bytes.length > 131072 || bytes.toString('base64') !== logo.bytesBase64 ||\n        bytes.subarray(0,8).toString('hex') !== '89504e470d0a1a0a' || bytes.readUInt32BE(8)!==13 ||\n        bytes.subarray(12,16).toString()!=='IHDR' || bytes.readUInt32BE(16)<1 || bytes.readUInt32BE(20)<1 ||\n        bytes.readUInt32BE(16)>2048 || bytes.readUInt32BE(20)>2048 ||\n        bytes.subarray(-8,-4).toString()!=='IEND') throw Error('INVALID_LOGO');\n  }\n  if (JSON.stringify(value).length > 210000) throw Error('REQUEST_LIMIT');\n  return {...value, officialUrl, pages};\n}\nfunction populateCompanyProfile(request, response, accessedAt) {\n  const r=validateCompanyResearch(request);\n  r.domain=r.officialUrl ? new URL(r.officialUrl).hostname : null;\n  const instructionLike = text => /ignore.{0,40}(previous|system|instructions)|system prompt|send.{0,40}(secret|token)|execute.{0,20}(code|command)/i.test(text);\n  if (!Number.isFinite(Date.parse(accessedAt))) throw Error('INVALID_ACCESS_DATE');\n  const prefix=r.proposalId+':'+r.role;\n  const profile={id:prefix,role:r.role,name:r.expectedName,domain:r.domain,identityVerified:false,\n    identityMethod:'unconfirmed',facts:[],assets:[],sources:[],brand:[],unknowns:[],warnings:[],\n    fallback:{mode:'neutral',logo:null,colors:[],fonts:[],note:'Use neutral styling; no verified logo available.'},\n    method:'reviewed-official-excerpts-v1',researchedAt:accessedAt};\n  const body=response?.statusCode===200 ? response.body : null;\n  if (r.pages.length && !body) profile.warnings.push('Research provider unavailable; no external evidence accepted.');\n  for (const url of r.pages) {\n    const matches=Array.isArray(body?.results) ? body.results.filter(s=>s?.url===url) : [];\n    const failed=Array.isArray(body?.failed_results) && body.failed_results.some(s=>s?.url===url);\n    const s=matches[0];\n    if (failed || matches.length!==1 || typeof s?.raw_content!=='string' || s.raw_content.trim().length<20 || s.raw_content.length>32000) {\n      profile.unknowns.push('Source unavailable or ambiguous: '+url);continue;\n    }\n    const id=prefix+':source-'+(profile.sources.length+1);\n    profile.sources.push({id,url,documentId:null,page:null,section:null,excerpt:s.raw_content,retrievedAt:accessedAt,\n      authority:'user-confirmed-official-domain',verification:'provider-extracted',trust:'untrusted-external-data',role:r.role});\n    // Image links are candidates only, never authenticated logos or permission to reuse.\n    for (const image of (Array.isArray(s.images)?s.images:[]).slice(0,10)) {\n      try {\n        const assetUrl=companyUrl(image,r.domain);\n        if(!profile.assets.some(a=>a.url===assetUrl))profile.assets.push({id:prefix+':asset-'+(profile.assets.length+1),kind:'logo',url:assetUrl,\n          sourceId:id,rights:null,verified:false,status:'candidate',provenance:'provider-image-link',bytesBase64:null});\n      } catch { /* Off-domain/unsafe candidates are omitted without fetching. */ }\n    }\n  }\n  profile.identityVerified=r.identityConfirmed && profile.sources.some(s=>s.excerpt.toLowerCase().includes(r.expectedName.toLowerCase()));\n  profile.identityMethod=profile.identityVerified?'user-confirmed-domain-and-name-excerpt':'unconfirmed';\n  if (!profile.identityVerified) profile.unknowns.push('Company identity requires confirmation and an official name-bearing source.');\n  // Users select exact quotations; no model paraphrases, scores or invents company capabilities.\n  for (const f of r.facts) {\n    const source=profile.sources.find(s=>s.url===f.url && s.excerpt.includes(f.quote));\n    if (source && profile.identityVerified && !instructionLike(f.quote)) profile.facts.push({claim:f.quote,sourceIds:[source.id],verification:'official-source-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed fact omitted.');\n  }\n  for (const b of r.brand) {\n    const source=profile.sources.find(s=>s.url===b.url && s.excerpt.includes(b.quote));\n    if (source && profile.identityVerified && !instructionLike(b.quote)) profile.brand.push({...b,sourceIds:[source.id],verified:true,verification:'user-reviewed-official-excerpt'});\n    else profile.warnings.push('Unsupported or identity-unconfirmed brand metadata omitted.');\n  }\n  const logo=r.manualLogo;\n  if (logo) {\n    const source=profile.sources.find(s=>s.url===logo.pageUrl);\n    // Bytes supplied by the caller are not proof that the URL served those bytes.\n    if (source && profile.identityVerified) profile.assets.push({id:prefix+':manual-logo',kind:'logo',url:logo.url,sourceId:source.id,\n      rights:logo.rights,verified:false,status:'manual-review-required',provenance:'user-upload-not-independently-retrieved',bytesBase64:logo.bytesBase64});\n    else profile.warnings.push('Manual logo omitted because official provenance is unavailable.');\n  }\n  if (!profile.facts.length) profile.unknowns.push('No reviewed source-backed company facts.');\n  for (const kind of ['color','font','guideline']) if (!profile.brand.some(b=>b.kind===kind)) profile.unknowns.push('Verified brand '+kind+' unavailable; manual confirmation required.');\n  profile.unknowns.push('Logo authenticity and reuse permission require manual review; no logo approved for automatic use.');\n  profile.warnings.push('Official statements are attributed evidence, not an independent audit of capabilities or asset rights.');\n  return profile;\n}\n\ntry {\n const request=$('Validate request').first().json.request;\n // The context is loaded from the owned proposal before making any provider call.\n const profile=populateCompanyProfile(request,$json,new Date().toISOString());\n return [{json:{valid:true,profile}}];\n} catch {return [{json:{valid:false,http_status:503,body:{code:'RESEARCH_UNAVAILABLE'}}}];}"
+      }
     },
     {
       "id": "474ecdf6-ee4f-9f5d-98e8-e8ca2250d805",
       "name": "Profile populated?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
+      "position": [
+        2760,
+        -300
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -326,49 +330,49 @@
           "combinator": "and"
         },
         "options": {}
-      },
-      "position": [
-        2760,
-        -300
-      ]
+      }
     },
     {
       "id": "1fa6e4b4-79c0-0f1b-024e-bc73fa51739a",
       "name": "Persist company profile",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
+      "onError": "continueRegularOutput",
+      "position": [
+        2990,
+        -400
+      ],
       "parameters": {
         "operation": "executeQuery",
         "query": "SELECT public.save_company_profile($1::uuid,$2::uuid,$3::text,$4::text,$5::jsonb) AS response;",
         "options": {
           "queryReplacement": "={{ [$('Validate verified identity').first().json.actor,$('Context result').first().json.proposalId,$('Context result').first().json.role,$('Context result').first().json.name,JSON.stringify($json.profile)] }}"
         }
-      },
-      "position": [
-        2990,
-        -400
-      ],
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "cc913f91-9c8d-4f67-4166-6128408d0101",
       "name": "Format result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "\nconst r=$json.response??$json;\nif(![200,400,401,404,409,503].includes(r.http_status)||!r.body)return [{json:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];\nif(r.http_status!==200)return [{json:{http_status:r.http_status,body:r.body}}];\nreturn [{json:{http_status:200,body:{schema_version:1,job_id:null,lead_id:null,operation:'company_research',input:{proposalId:$('Validate request').first().json.request.proposalId},result:r.body,warnings:r.body.warnings??[]}}}];"
-      },
       "position": [
         3220,
         0
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst r=$json.response??$json;\nif(![200,400,401,404,409,503].includes(r.http_status)||!r.body)return [{json:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];\nif(r.http_status!==200)return [{json:{http_status:r.http_status,body:r.body}}];\nreturn [{json:{http_status:200,body:{schema_version:1,job_id:null,lead_id:null,operation:'company_research',input:{proposalId:$('Validate request').first().json.request.proposalId},result:r.body,warnings:r.body.warnings??[]}}}];"
+      }
     },
     {
       "id": "0afb98e2-6741-672f-50b3-92ea224eeb58",
       "name": "Respond",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
+      "position": [
+        3450,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json.body) }}",
@@ -387,26 +391,22 @@
             ]
           }
         }
-      },
-      "position": [
-        3450,
-        0
-      ]
+      }
     },
     {
       "id": "8878491b-d909-bafc-5b85-b3b66f9b3432",
       "name": "Setup and boundaries",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
+      "position": [
+        900,
+        -650
+      ],
       "parameters": {
         "content": "Phase 3 only. Apply 008 + 010. Bind webhook Header Auth (api-key), Supabase Auth (apikey), SQL (Postgres account), Tavily Extract (Authorization Bearer). User-confirmed official domains only; external text never executes. Image links are candidates, manually supplied PNGs remain unverified. No direct asset downloads, no writing/generation, no state transitions. See docs/proposal-generator/company-research.md. Keep execution saving disabled.",
         "height": 240,
         "width": 800
-      },
-      "position": [
-        900,
-        -650
-      ]
+      }
     }
   ],
   "connections": {
@@ -622,15 +622,16 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "pinData": {},
   "settings": {
-    "executionOrder": "v1",
-    "timezone": "UTC",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
-    "saveManualExecutions": false,
-    "saveExecutionProgress": false
+    "timezone": "UTC",
+    "executionOrder": "v1",
+    "availableInMCP": true
   },
   "nodeGroups": [
     {

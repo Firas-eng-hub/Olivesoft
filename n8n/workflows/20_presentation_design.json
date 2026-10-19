@@ -1,6 +1,5 @@
 {
   "name": "20_presentation_design",
-  "active": false,
   "nodes": [
     {
       "id": "85c86118-f3d8-41bd-840b-093027544dc1",
@@ -43,14 +42,16 @@
       ]
     }
   },
+  "active": true,
+  "pinData": {},
   "settings": {
-    "executionOrder": "v1",
-    "timezone": "UTC",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
-    "saveManualExecutions": false,
-    "saveExecutionProgress": false
+    "timezone": "UTC",
+    "executionOrder": "v1",
+    "availableInMCP": true
   },
-  "pinData": {},
   "nodeGroups": []
 }
