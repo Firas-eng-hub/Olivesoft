@@ -15,7 +15,7 @@ function designContrast(a,b) {
 }
 function validateDesignTemplate(t) {
  designAssert(t?.schemaVersion===1 && /^[a-z][a-z0-9-]{1,79}$/.test(t.id) && /^\d+\.\d+\.\d+$/.test(t.version),'INVALID_TEMPLATE_ID');
- designAssert(t.provisionalBrand===true && t.approval?.status==='provisional','INVALID_BRAND_STATUS');
+ designAssert((t.provisionalBrand===true && t.approval?.status==='provisional') || (t.provisionalBrand===false && t.approval?.status==='approved'),'INVALID_BRAND_STATUS');
  designAssert(t.format?.id==='16:9' && t.format.unit==='inch' && Math.abs(t.format.width/t.format.height-16/9)<.001,'UNSUPPORTED_DESIGN_FORMAT');
  designNumber(t.format.width,10,20); designNumber(t.format.height,5,12);
  const v=t.tokens;
@@ -95,7 +95,7 @@ function resolvePresentationDesign(template, input) {
  designAssert(Array.isArray(input.slides) && input.slides.length>0 && input.slides.length<=100 && new Set(input.slides.map(s=>s.id)).size===input.slides.length,'DESIGN_SLIDE_LIMIT');
  const sources=input.sources??[];designAssert(Array.isArray(sources) && new Set(sources.map(s=>s.id)).size===sources.length,'DUPLICATE_DESIGN_SOURCE');
  const sourceSet=new Set(sources.map(s=>s.id));
- const warnings=['PROVISIONAL_BRAND:palette-fonts-logo-rules-await-approval','FONT_FALLBACK_UNTESTED:rendering-deferred-to-phase6'];
+ const warnings=t.provisionalBrand?['PROVISIONAL_BRAND:palette-fonts-logo-rules-await-approval','FONT_FALLBACK_UNTESTED:rendering-deferred-to-phase6']:[];
  const specs=input.slides.map((s,index)=>{
   designText(s.id,160);designText(s.title,180);designText(s.purpose,80);
   designAssert(Array.isArray(s.body) && s.body.length<=24,'CONTENT_DENSITY_SPLIT_REQUIRED');s.body.forEach(x=>designText(x));
@@ -177,5 +177,5 @@ function resolvePresentationDesign(template, input) {
  });
  if(specs.filter(s=>s.surface==='dark').length>Math.ceil(specs.length*.4))warnings.push('DARK_SLIDE_BALANCE_REVIEW');
  for(let i=2;i<specs.length;i++)if(specs[i].layoutId===specs[i-1].layoutId && specs[i].layoutId===specs[i-2].layoutId)warnings.push(specs[i].id+':REPEATED_LAYOUT_REVIEW');
- return {schemaVersion:1,proposalId:proposal.id,template:{id:t.id,version:t.version},format:t.format,provisionalBrand:true,bidderProfileId:profiles.bidder.id,clientProfileId:profiles.client.id,brandOverride:input.bidderBrand??null,tokens:v,sources:JSON.parse(JSON.stringify(sources)),slides:specs,warnings:[...new Set(warnings)],status:'design_spec_ready',visualQA:'not-performed'};
+ return {schemaVersion:1,proposalId:proposal.id,template:{id:t.id,version:t.version},format:t.format,provisionalBrand:t.provisionalBrand,bidderProfileId:profiles.bidder.id,clientProfileId:profiles.client.id,brandOverride:input.bidderBrand??null,tokens:v,sources:JSON.parse(JSON.stringify(sources)),slides:specs,warnings:[...new Set(warnings)],status:'design_spec_ready',visualQA:'not-performed'};
 }

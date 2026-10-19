@@ -1,2 +1,5 @@
 *.pdf binary
 *.pptx binary
+n8n/templates/**/*.json text eol=lf
+n8n/contracts/*.js text eol=lf
+n8n/tests/fixtures/** text eol=lf
