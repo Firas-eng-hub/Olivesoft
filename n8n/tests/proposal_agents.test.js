@@ -84,3 +84,30 @@ test('writing rejects contact details, wrong item counts and prompts stay schema
   assert.match(agents.AGENT_PROMPTS.strategy, /untrusted data/);
   assert.match(agents.AGENT_PROMPTS.writing, /max\*Chars/);
 });
+
+test('final pass degrades instead of failing when the writer copies long drafts (live run 00c71054)', () => {
+  const d = outputs.strategy(), long = ' en réutilisant les pratiques et les outils éprouvés de la plateforme existante pour sécuriser la mise en production';
+  d.positioning.text += long; d.valuePoints.forEach(v => { v.text += long; });
+  d.responses.forEach(r => { r.text += long; });
+  d.team.forEach(t => { t.text += ' avec une forte expérience des projets de données en production'; });
+  const catalog = agents.agentCatalog(context()), strategy = agents.agentStrategy(catalog, JSON.stringify(d));
+  const plan = JSON.parse(JSON.stringify(agents.agentWritingInput(catalog, strategy))).plan;
+  const copy = {coverTitle: 'Proposition', coverSubtitle: 'Proposition technique', slides: {}, notes: {}};
+  for (const p of plan) copy.slides[p.section] = {title: 'TITRE EN MAJUSCULES', items: p.items.map(i => i.requirement ? {label: i.requirement, response: i.draft} : i.risk ? {risk: i.risk, mitigation: i.mitigation} : i.draft)};
+  assert.ok(plan.find(p => p.section === 'executive').items.every(i => i.maxWords === 15));
+  const first = agents.agentWrite(catalog, strategy, JSON.stringify(copy), context(), false);
+  assert.equal(first.valid, false);
+  const final = agents.agentWrite(catalog, strategy, JSON.stringify(copy), context(), true);
+  assert.equal(final.valid, true, JSON.stringify(final.feedback));
+  const r = final.result, degraded = r.warnings.find(w => w.startsWith('WRITING_DEGRADED:'));
+  assert.ok(degraded && degraded.includes('executive') && degraded.includes('title:DEFAULT'));
+  assert.ok(r.slides.every(s => s.title !== 'TITRE EN MAJUSCULES'));
+  assert.ok(r.requirementRepresentation.every(x => x.slideIds.length === 1));
+  assert.ok(r.slides.filter(s => s.purpose === 'appendix').flatMap(s => s.body).includes('Réponse détaillée à préparer par OliveSoft.'));
+  assert.equal(r.requirementRepresentation.find(x => x.requirementId === 'req-1').responseStatus, 'Requires User Input');
+  assert.ok(r.slides.filter(s => !['appendix', 'risk'].includes(s.purpose)).every(s => s.body.join(' ').split(/\s+/).length <= 60));
+  const c = context();
+  assert.equal(resolvePresentationDesign(template, {schemaVersion: 1, template: {id: 'olivesoft-corporate', version: '2.0.0'},
+    proposal: {id: 'p1', title: c.request.title, clientName: c.request.clientName, bidderName: c.request.bidderName, language: 'fr'},
+    profiles: c.profiles, slides: r.slides, sources: r.sources}).slides.length, r.slides.length);
+});
