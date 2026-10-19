@@ -1,4 +1,4 @@
-import type { DashboardData, Evidence, Job, Lead, LeadStage, ProfileAssessment, RequirementMatch } from "./types";
+import type { DashboardData, Evidence, Job, Lead, LeadProposal, LeadStage, ProfileAssessment, RequirementMatch } from "./types";
 
 type RecordValue = Record<string, unknown>;
 
@@ -34,6 +34,27 @@ function percentage(value: unknown): number | null {
 
 function stage(value: unknown): LeadStage {
   return ["detected", "researched", "matched", "proposal_ready", "failed"].includes(String(value)) ? value as LeadStage : "detected";
+}
+
+function uuid(value: unknown): string | null {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : null;
+}
+
+function proposal(value: unknown): LeadProposal | null {
+  const row = object(value);
+  if (!Object.keys(row).length) return null;
+  const state = String(row.state);
+  const language = String(row.language);
+  return {
+    id: uuid(row.proposal_id),
+    state: (["queued", "running", "ready", "failed"].includes(state) ? state : "queued") as LeadProposal["state"],
+    stage: string(row.stage, "seeding"),
+    error: string(row.error) || null,
+    language: language === "fr" || language === "en" ? language : null,
+    pptxId: uuid(row.pptx_artifact_id),
+    pdfId: uuid(row.pdf_artifact_id),
+    updatedAt: date(row.updated_at),
+  };
 }
 
 function date(value: unknown): string | null {
@@ -132,6 +153,7 @@ export function mapLead(value: unknown): Lead {
       const kind = string(artifact.kind);
       return { id: string(artifact.id), kind: kind as "pdf" | "pptx", name: `${organization}_Proposal.${kind}`, demo: false };
     }).filter((artifact) => artifact.id && (artifact.kind === "pdf" || artifact.kind === "pptx")),
+    proposal: proposal(row.proposal),
     priority: "Medium",
     source,
   };

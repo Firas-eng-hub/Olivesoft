@@ -40,6 +40,18 @@ export interface Job {
   error?: string;
 }
 
+/** Automatic proposal generated after acceptance (n8n 24 → 17 → 22, migration 017). */
+export interface LeadProposal {
+  id: string | null;
+  state: "queued" | "running" | "ready" | "failed";
+  stage: string;
+  error: string | null;
+  language: "fr" | "en" | null;
+  pptxId: string | null;
+  pdfId: string | null;
+  updatedAt: string | null;
+}
+
 export interface Lead {
   id: string;
   title: string;
@@ -64,6 +76,7 @@ export interface Lead {
   requirements: RequirementMatch[];
   evidence: Evidence[];
   artifacts: Artifact[];
+  proposal?: LeadProposal | null;
   priority: "High" | "Medium" | "Low";
   source: string;
 }
