@@ -37,7 +37,7 @@
   },
   "type": {
    "title": 30,
-   "cover": 44,
+   "cover": 42,
    "section": 40,
    "body": 18,
    "table": 16,
@@ -54,7 +54,7 @@
    "margin": 0.55,
    "gutter": 0.3,
    "baseline": 0.1,
-   "padding": 0.14
+   "padding": 0.12
   },
   "frames": {
    "header": {
@@ -83,15 +83,15 @@
    },
    "heroTitle": {
     "x": 0.55,
-    "y": 2.2,
+    "y": 1.6,
     "w": 10.5,
-    "h": 1.6
+    "h": 2.1
    },
    "heroContent": {
     "x": 0.55,
-    "y": 4,
+    "y": 3.95,
     "w": 10.5,
-    "h": 2.2
+    "h": 2.25
    },
    "footer": {
     "x": 0.55,
