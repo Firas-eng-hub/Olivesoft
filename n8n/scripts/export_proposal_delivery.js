@@ -55,7 +55,11 @@ gate('Design ready?','={{ $json.valid }}');
 http('Render editable PPTX','https://olivesoft-og6r.vercel.app/api/render',"={{ JSON.stringify({job_id:$('Claim result').first().json.job_id,lead_id:null,design_input:$json.design_input}) }}",[],65000);
 code('Validate rendered artifact',`
 const r=$json.body,f=r?.files?.find(f=>f.kind==='pptx'),pdf=r?.files?.find(f=>f.kind==='pdf');
-if($json.statusCode!==200||r?.status!=='structural-only'||r.files?.length!==2||!r.qa_report)return [{json:{valid:false,metadata:r?.qa_report?.status==='failed'?{qa:r.qa_report}:{}}}];
+if($json.statusCode!==200||r?.status!=='structural-only'||r.files?.length!==2||!r.qa_report){
+ // Keep only the renderer's status, code and a short message so the next failure says what failed (never headers or tokens).
+ const detail={status:Number.isInteger($json.statusCode)?$json.statusCode:null,code:String(r?.code??r?.error?.code??'NO_RESPONSE').slice(0,60),message:String(r?.message??$json.error?.message??'').slice(0,200)};
+ return [{json:{valid:false,metadata:r?.qa_report?.status==='failed'?{qa:r.qa_report}:{qa:{renderer:detail}}}}];
+}
 try {
  const binary={};
  for(const [kind,file,mime] of [['pptx',f,'application/vnd.openxmlformats-officedocument.presentationml.presentation'],['pdf',pdf,'application/pdf']]){

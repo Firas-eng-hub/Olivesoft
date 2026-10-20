@@ -8,12 +8,20 @@ import JSZip from 'jszip';
 const require=createRequire(import.meta.url);
 const PptxGenJS=require('pptxgenjs');
 const {resolvePresentationDesign,designContrast,template:pinnedTemplate,templates}=require('./design-runtime.cjs');
-const file=name=>readFileSync(new URL(name,import.meta.url));
-// v1 measures with DejaVu; brand templates (v2+) measure and draw with Raleway (OFL, bundled).
-const fontSets={
- dejavu:{face:'DejaVu Sans',regular:fontkit.create(file('./fonts/DejaVuSans.ttf')),bold:fontkit.create(file('./fonts/DejaVuSans-Bold.ttf'))},
- raleway:{face:'Raleway',regular:fontkit.create(file('./fonts/Raleway-400.ttf')),bold:fontkit.create(file('./fonts/Raleway-800.ttf'))},
+// Every bundled file is named by a literal URL so Vercel traces it into the function; a missing one fails with a clear code.
+const BUNDLED={
+ './fonts/DejaVuSans.ttf':new URL('./fonts/DejaVuSans.ttf',import.meta.url),
+ './fonts/DejaVuSans-Bold.ttf':new URL('./fonts/DejaVuSans-Bold.ttf',import.meta.url),
+ './fonts/Raleway-400.ttf':new URL('./fonts/Raleway-400.ttf',import.meta.url),
+ './fonts/Raleway-800.ttf':new URL('./fonts/Raleway-800.ttf',import.meta.url),
+ './assets/logo-on-light.png':new URL('./assets/logo-on-light.png',import.meta.url),
+ './assets/logo-on-dark.png':new URL('./assets/logo-on-dark.png',import.meta.url),
+ './assets/accent-gradient.png':new URL('./assets/accent-gradient.png',import.meta.url),
 };
+const file=name=>{const url=BUNDLED[name];if(!url)throw Error('ASSET_UNKNOWN:'+name);try{return readFileSync(url);}catch{throw Error('ASSET_MISSING:'+name);}};
+// v1 measures with DejaVu; brand templates (v2+) measure and draw with Raleway (OFL, bundled). Loaded on first use.
+const fontSets={};
+const fontSet=(key,face,regular,bold)=>fontSets[key]??=({face,regular:fontkit.create(file(regular)),bold:fontkit.create(file(bold))});
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const hex=c=>c.replace('#','');
 export function templateFor(ref) {
@@ -21,7 +29,7 @@ export function templateFor(ref) {
  if(!t || ref?.id!==t.id)throw Error('TEMPLATE_VERSION_NOT_FOUND');
  return t;
 }
-export const fontSetFor=t=>t.tokens.fonts.body==='Raleway'?fontSets.raleway:fontSets.dejavu;
+export const fontSetFor=t=>t.tokens.fonts.body==='Raleway'?fontSet('raleway','Raleway','./fonts/Raleway-400.ttf','./fonts/Raleway-800.ttf'):fontSet('dejavu','DejaVu Sans','./fonts/DejaVuSans.ttf','./fonts/DejaVuSans-Bold.ttf');
 /** Approved brand assets pinned by checksum in the template (v2+); null for provisional templates. */
 export function brandAssets(t) {
  if(!t.brand)return null;

@@ -37,8 +37,17 @@ const AGENT_CURRENCY = /€|\$|£|\b(?:EUR|USD|TND|GBP|CHF|HT|TTC)\b|\beuros?\b|
 const agentWordCount = t => String(t).trim().split(/\s+/).filter(Boolean).length;
 const agentNorm = t => String(t??'').toLowerCase().replace(/^[\s*•-]+/,'').replace(/[.;:\s]+$/,'').replace(/\s+/g,' ').trim();
 const agentNumbers = t => (String(t).match(/\d+(?:[.,]\d+)?/g)??[]).map(n=>n.replace(',','.'));
+// Models sometimes add prose or a second object after the answer; keep the first complete JSON object.
+function agentFirstObject(s) {
+ const start=s.indexOf('{');if(start<0)throw Error('NO_JSON_OBJECT');
+ let depth=0,inString=false,escaped=false;
+ for(let i=start;i<s.length;i++){const c=s[i];
+  if(inString){if(escaped)escaped=false;else if(c==='\\')escaped=true;else if(c==='"')inString=false;continue;}
+  if(c==='"')inString=true;else if(c==='{')depth++;else if(c==='}'&&--depth===0)return s.slice(start,i+1);}
+ throw Error('UNBALANCED_JSON');
+}
 function agentParse(v) {
- if(typeof v==='string'){if(v.length>120000)throw Error('OUTPUT_LIMIT');v=v.trim().replace(/^```(?:json)?\s*|\s*```$/g,'');return JSON.parse(v);}
+ if(typeof v==='string'){if(v.length>120000)throw Error('OUTPUT_LIMIT');v=v.trim().replace(/^```(?:json)?\s*|\s*```$/g,'');try{return JSON.parse(v);}catch(e){try{return JSON.parse(agentFirstObject(v));}catch{throw e;}}}
  if(!v||typeof v!=='object'||JSON.stringify(v).length>120000)throw Error('OUTPUT_LIMIT');return v;
 }
 function agentCatalog(context) {

@@ -8,9 +8,10 @@ export async function renderDesignPdf(spec) {
  const template=templateFor(spec.template),brand=brandAssets(template),v=spec.tokens,accent=v.chrome.accent??{};
  const pdf=await PDFDocument.create();pdf.registerFontkit(fontkit);
  // Brand templates embed Raleway (OFL); provisional templates keep DejaVu.
- const [regularFile,boldFile]=brand?['./fonts/Raleway-400.ttf','./fonts/Raleway-800.ttf']:['./fonts/DejaVuSans.ttf','./fonts/DejaVuSans-Bold.ttf'];
- const regular=await pdf.embedFont(await readFile(new URL(regularFile,import.meta.url)),{subset:true});
- const bold=await pdf.embedFont(await readFile(new URL(boldFile,import.meta.url)),{subset:true});
+ const [regularUrl,boldUrl]=brand?[new URL('./fonts/Raleway-400.ttf',import.meta.url),new URL('./fonts/Raleway-800.ttf',import.meta.url)]:[new URL('./fonts/DejaVuSans.ttf',import.meta.url),new URL('./fonts/DejaVuSans-Bold.ttf',import.meta.url)];
+ const font=async url=>{try{return await readFile(url);}catch{throw Error('FONT_MISSING:'+url.pathname.split('/').pop());}};
+ const regular=await pdf.embedFont(await font(regularUrl),{subset:true});
+ const bold=await pdf.embedFont(await font(boldUrl),{subset:true});
  const images=brand?{onLight:await pdf.embedPng(brand.onLight.bytes),onDark:await pdf.embedPng(brand.onDark.bytes),gradient:await pdf.embedPng(brand.gradient)}:null;
  const width=spec.format.width*72,height=spec.format.height*72;
  pdf.setTitle(spec.slides[0]?.content.title??'Proposal');pdf.setAuthor('OliveSoft');pdf.setCreator('OliveSoft proposal renderer');pdf.setProducer('OliveSoft');

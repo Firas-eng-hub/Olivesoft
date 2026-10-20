@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,copyFileSync,writeFileSync,symlinkSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
 import JSZip from 'jszip';
 import {prepareDesign,renderDesign,validateDesignArchive} from './design.js';
 import {renderBundle} from './service.js';
@@ -96,4 +100,29 @@ test('the Vercel function bundles every folder the renderer reads at runtime',()
  const read=['design.js','design-pdf.js','pdf.js'].flatMap(f=>[...readFileSync(new URL('./'+f,import.meta.url),'utf8').matchAll(/'\.\/(\w+)\//g)].map(m=>m[1]));
  assert.deepEqual([...new Set(read)].sort(),['assets','fonts']);
  for(const dir of read)assert.ok(bundled.has(dir),dir+' is not bundled');
+});
+test('a function holding only the files named by literal paths renders a v2 deck (Vercel packaging)',()=>{
+ // Vercel ships what its tracer can see; fonts/assets named through a variable are not traced, so every file the
+ // renderer reads must appear as a literal new URL('./…', import.meta.url). Copy only those and render from there.
+ const sources=['design.js','design-pdf.js','pdf.js','render.js','service.js','design-runtime.cjs','api/render.js'];
+ const literal=new Set(sources.flatMap(f=>[...readFileSync(new URL('./'+f,import.meta.url),'utf8').matchAll(/new URL\('(\.\/(?:fonts|assets)\/[^']+)'/g)].map(m=>m[1])));
+ assert.ok(literal.has('./fonts/Raleway-400.ttf')&&literal.has('./assets/logo-on-light.png'),'brand files must be named literally');
+ const dir=mkdtempSync(join(tmpdir(),'renderer-bundle-'));
+ try {
+  for(const f of sources){mkdirSync(dirname(join(dir,f)),{recursive:true});copyFileSync(new URL('./'+f,import.meta.url),join(dir,f));}
+  copyFileSync(new URL('./package.json',import.meta.url),join(dir,'package.json'));
+  for(const f of literal){mkdirSync(dirname(join(dir,f)),{recursive:true});copyFileSync(new URL(f,import.meta.url),join(dir,f));}
+  symlinkSync(fileURLToPath(new URL('./node_modules',import.meta.url)),join(dir,'node_modules'),'junction');
+  const input=fixture();input.template.version='2.0.0';
+  writeFileSync(join(dir,'request.json'),JSON.stringify({job_id:'bundle-check',lead_id:null,design_input:input}));
+  const script=`import {readFileSync} from 'node:fs';import handler from './api/render.js';
+   const call=async(method,body,auth)=>{let code,out;const res={setHeader(){},status(c){code=c;return res;},json(b){out=b;return res;}};
+    await handler({method,headers:auth?{authorization:'Bearer '+auth}:{},body},res);return {code,out};};
+   const get=await call('GET');const token='t'.repeat(32);
+   const post=await call('POST',readFileSync('request.json','utf8'),token);
+   console.log(JSON.stringify({get:get.code,post:post.code,files:post.out?.files?.map(f=>f.kind),message:post.out?.message}));`;
+  writeFileSync(join(dir,'check.mjs'),script);
+  const out=execFileSync(process.execPath,['check.mjs'],{cwd:dir,env:{...process.env,OLIVESOFT_RENDERER_TOKEN:'t'.repeat(32)},encoding:'utf8',timeout:120000});
+  assert.deepEqual(JSON.parse(out.trim().split('\n').pop()),{get:200,post:200,files:['pptx','pdf']});
+ } finally { rmSync(dir,{recursive:true,force:true}); }
 });
