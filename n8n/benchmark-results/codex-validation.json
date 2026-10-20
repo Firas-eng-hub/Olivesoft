@@ -1,0 +1,87 @@
+{
+  "based_on_commit": "5a840e0751330cb3f064c9c07411f96de4c9fec9",
+  "branch": "agent/codex-rag-renderer",
+  "checks": [
+    {
+      "command": "node --test n8n/tests/*.test.js",
+      "passed": 92,
+      "failed": 0
+    },
+    {
+      "command": "npm test --prefix renderer",
+      "passed": 19,
+      "failed": 0
+    },
+    {
+      "command": "bash db/tests/run_part1.sh",
+      "status": "passed",
+      "mode": "disposable PostgreSQL 16",
+      "acceptance_assertions": "015 repeated twice",
+      "discovery_assertions": "021 repeated twice, including NO_DEADLINE/THIN_SOURCE/NO_REQUIREMENTS/UNKNOWN_BUYER",
+      "knowledge_registry": "transaction-scoped model fixture; 55 indexed latest documents, 58 immutable revisions"
+    },
+    {
+      "command": "node --test n8n/tests/match_benchmark.test.js",
+      "passed": 4,
+      "failed": 0
+    }
+  ],
+  "corpus": {
+    "cvs": 20,
+    "projects": 15,
+    "stacks": 6,
+    "clients": 8,
+    "tools": 6,
+    "total": 55,
+    "v2_variants": 3,
+    "languages": {
+      "fr": 10,
+      "en": 45
+    },
+    "formats": {
+      "pdf": 58
+    }
+  },
+  "retrieval_positive_queries": 35,
+  "retrieval_negative_queries": 3,
+  "recommendation": {
+    "strategy": "dense",
+    "top_k": 5,
+    "score_threshold": null,
+    "reason": "No measured embedding/judgment quality ablations; preserve baseline"
+  },
+  "integration_dependencies": [
+    {
+      "component": "persist_requirement_matrix",
+      "constraint": "At most five documents from cv/project/stack; client/tool matching evidence deferred with MATCH_ASSET_TYPES_DEFERRED",
+      "requires": "Owner-owned schema integration; no migrations edited"
+    },
+    {
+      "component": "knowledge_documents",
+      "constraint": "Hosted schema is not versioned in this checkout",
+      "requires": "Verify canonical client/tool and stack asset types and bind new workflow-03 PostgreSQL nodes after merge"
+    },
+    {
+      "component": "Qdrant payload indexes",
+      "constraint": "Revisions now use numeric version; cleanup uses a numeric range",
+      "requires": "Apply the workflow-03 integer version index during owner-controlled setup/reindex"
+    }
+  ],
+  "unverified": [
+    "Full 12→03 execution inside n8n (offline node/SQL contracts and real Qdrant requests verified separately)",
+    "Four model-backed retrieval/matching quality ablations",
+    "Austria EN and GIP MDS FR private-deck editability",
+    "Post-merge tailored deck using integrated prospect sources"
+  ],
+  "owner_decisions": [
+    "Exact logo reuse approval remains pending; registry flag false and bundled logo omitted",
+    "Teal token and typography alternatives remain unchanged"
+  ],
+  "gated_live_actions": [
+    "Publish integrated workflows and rebind credentials/subworkflow IDs",
+    "Upload the 14 new knowledge PDFs and verify hosted document-family counts",
+    "Reindex C02/P04/STK-01 after integration",
+    "Run workflow 11 and all four model-backed retrieval/matching ablations with isolated test leads",
+    "Validate real v2 decks and a prospect-cited slide after upstream data integration"
+  ]
+}

@@ -11,7 +11,7 @@ fixtures/corpus/.
   ones are rendered in French via a hand-written overlay (tech terms, person
   names, client names and school names unchanged). Projects and capability
   stacks stay English.
-- Documents: 20 CVs + 15 project summaries + 6 capability stacks = 41 v1
+- Documents: 20 CVs + 15 projects + 6 stacks + 8 clients + 6 tools = 55 v1
   files, plus three v2 variants (C02, P04, STK-01) in versions/ for the
   re-indexation test (same document ID, new version: obsolete chunks must be
   replaced).
@@ -734,15 +734,12 @@ def main() -> None:
             if any(set(items) & techs for items in c["skills"].values())
         ]
 
-    for folder in ("cvs", "projects", "stacks", "versions", "tenders", "labels"):
+    for folder in ("cvs", "projects", "stacks", "clients", "tools", "versions", "tenders", "labels"):
         path = OUT / folder
-        if path.exists():
-            for child in path.iterdir():
+        if path.exists() and only is None and folder not in ("tenders", "labels"):
+            for child in path.glob("*.pdf"):
                 child.unlink()
         path.mkdir(parents=True, exist_ok=True)
-    readme = OUT / "README.md"
-    if readme.exists():
-        readme.unlink()
 
     manifest_files: list[dict] = []
     corpus_text_for_check: list[str] = []
@@ -781,6 +778,41 @@ def main() -> None:
         rel_proj = " | ".join(f'{pid} - {next(p["title"] for p in projects if p["id"] == pid)}' for pid in related_projects_map[record["id"]])
         rel_prof = " | ".join(f'{cid} {cv_names[cid]} ({cvs_by_id[cid]["seniority"]})' for cid in related_profiles_map[record["id"]])
         emit(render_stack(record, 1, rel_proj, rel_prof), "stacks", record["id"], record["title"], "en", 1, "stack")
+
+    # Explicitly fictional portfolio records, linked to the unchanged project labels.
+    clients = []
+    for i, project in enumerate(projects[:8], 1):
+        clients.append({"id": f"CL{i:02}", "title": project["client"],
+                        "sector": project["sector"], "country": "France" if i % 2 else "Tunisia",
+                        "project": project["id"], "outcome": project["result"]})
+    tools = [
+        ("T01", "n8n template library", "n8n, Workato, REST APIs", "Reusable approval and back-office workflow templates", "P07, P14"),
+        ("T02", "Data-quality kit", "SQL, dbt, Python", "Schema checks, reconciliation and data freshness assertions", "P01, P13"),
+        ("T03", "RAG starter", "RAG, Vector DB, Python", "Document ingestion, retrieval and source citation evaluation", "P04, P15"),
+        ("T04", "Salesforce DevOps kit", "Salesforce, Apex, Git", "Metadata deployment validation and automated Apex test gates", "P06, P11"),
+        ("T05", "BI template pack", "Power BI, DAX, Tableau", "Reusable semantic models and governed KPI dashboard templates", "P03, P08, P12"),
+        ("T06", "Test automation kit", "Python, SQL, Git", "API regression checks, fixture isolation and repeatable test execution", "P01, P13"),
+    ]
+    for client in clients:
+        if wanted(client["id"]):
+            emit([("title", f'Synthetic client {client["id"]} - {client["title"]}'),
+                  ("meta", f'ID: {client["id"]} | version: v1 | asset_type: client | language: en'),
+                  ("head", "Fictional evaluation portfolio - not a real customer reference"),
+                  ("body", f'Sector: {client["sector"]} | Country: {client["country"]}'),
+                  ("head", "Relationship history"),
+                  ("body", "Synthetic relationship: discovery in 2024, delivery in 2025 and fictional follow-up in 2026."),
+                  ("head", "Linked project and illustrative outcome"),
+                  ("body", f'{client["project"]}: {client["outcome"]}. Fictional outcome for testing only.')],
+                 "clients", client["id"], client["title"], "en", 1, "client")
+    for doc_id, title, technologies, description, related in tools:
+        if wanted(doc_id):
+            emit([("title", f'Synthetic accelerator {doc_id} - {title}'),
+                  ("meta", f'ID: {doc_id} | version: v1 | asset_type: tool | language: en'),
+                  ("head", "Fictional internal accelerator for evaluation only"),
+                  ("body", description), ("head", "Technologies"), ("body", technologies),
+                  ("head", "Linked synthetic projects"), ("body", related),
+                  ("body", "Illustrative reusable components; no production adoption or measured benefit claimed.")],
+                 "tools", doc_id, title, "en", 1, "tool")
 
     # v2 variants (re-indexation test)
     for doc_id, additions in V2_CV_SKILLS.items():
@@ -827,14 +859,54 @@ def main() -> None:
             ],
         })
 
-    (OUT / "labels" / "queries.json").write_text(json.dumps(QUERIES, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    expanded_queries = json.loads(json.dumps(QUERIES))
+    primary = {doc for q in expanded_queries["queries"] for doc in q["must_appear"]}
+    cv_prompts = {
+        "C01": "senior engineer MuleSoft API and ETL architecture",
+        "C02": "Talend integration engineer with dbt and BigQuery pipelines",
+        "C03": "Boomi Workato process automation consultant",
+        "C04": "junior SSIS integration developer SQL Server",
+        "C05": "senior BI lead Power BI KPI governance semantic models",
+        "C06": "BI developer Qlik Sense Looker Studio and Power BI",
+        "C07": "junior BI analyst Power BI DAX and SQL",
+        "C08": "senior Snowflake platform engineer lakehouse Kafka streaming",
+        "C09": "data engineer Azure Databricks Delta Lake PySpark",
+        "C10": "junior data engineer Snowflake dbt and Airflow",
+        "C11": "senior NLP engineer PyTorch RAG Elasticsearch",
+        "C12": "machine learning engineer MLflow XGBoost predictive models",
+        "C13": "computer vision engineer OpenCV anomaly detection",
+        "C14": "junior data scientist classification feature engineering NLP",
+        "C15": "senior Salesforce architect multi-cloud integration",
+        "C16": "Salesforce developer Apex LWC SOQL integrations",
+        "C17": "Salesforce marketing consultant AMPscript journeys segmentation",
+        "C18": "junior Salesforce administrator Flow reporting",
+        "C19": "enterprise architect TOGAF data strategy integration patterns",
+        "C20": "Data AI project manager agile delivery Jira risk management",
+    }
+    for cv_id, prompt in cv_prompts.items():
+        if cv_id not in primary:
+            expanded_queries["queries"].append({"id": f"CV-{cv_id}", "language": "en", "type": "paraphrase",
+                "query": prompt, "must_appear": [cv_id], "also_relevant": [], "label_basis": "CV role and explicit skill list"})
+    for client in clients:
+        expanded_queries["queries"].append({"id": f'CLIENT-{client["id"]}', "language": "en", "type": "portfolio",
+            "query": f'Fictional customer relationship history for {client["title"]} in {client["country"]}',
+            "must_appear": [client["id"]], "also_relevant": [client["project"]], "label_basis": "Synthetic portfolio identity and project link"})
+    for doc_id, title, technologies, description, related in tools:
+        expanded_queries["queries"].append({"id": f"TOOL-{doc_id}", "language": "en", "type": "accelerator",
+            "query": f"Reusable internal accelerator: {description}", "must_appear": [doc_id], "also_relevant": [],
+            "label_basis": f"Synthetic {title} description"})
+    expanded_queries["gate"] = "hit@5 >= 0.8 on must_appear; ranked metrics use must_appear plus also_relevant; negatives report scores, never endorsements"
+
+    (OUT / "labels" / "queries.json").write_text(json.dumps(expanded_queries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (OUT / "labels" / "match_matrix.json").write_text(json.dumps({"tenders": matrix}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     counts = {
         "cvs": len(cvs),
         "projects": len(projects),
         "stacks": len(stacks),
-        "total": len(cvs) + len(projects) + len(stacks),
+        "clients": len(clients),
+        "tools": len(tools),
+        "total": len(cvs) + len(projects) + len(stacks) + len(clients) + len(tools),
         "v2_variants": len(V2_CV_SKILLS) + len(V2_PROJECT_STACK) + len(V2_STACK_DELTA),
         "languages": {
             "fr": sum(1 for f in manifest_files if f["version"] == "v1" and f["language"] == "fr"),
@@ -847,51 +919,11 @@ def main() -> None:
         "source_sha256": hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
         "generator": "dashboard/scripts/generate_corpus.py",
         "notes": "Synthetic corpus; no real clients or people. Labels and tenders are evaluation assets and are NOT meant for ingestion.",
-        "upload_mapping": {"cvs/": "CV", "projects/": "Project", "stacks/": "Expertise (mapped to asset_type stack by ingestion)"},
+        "upload_mapping": {"cvs/": "CV", "projects/": "Project", "stacks/": "Expertise (mapped to asset_type stack by ingestion)", "clients/": "client", "tools/": "tool"},
         "counts": counts,
         "files": sorted(manifest_files, key=lambda f: (f["asset_type"], f["id"], f["version"])),
     }
     (OUT / "labels" / "corpus_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-    readme_text = """# Synthetic knowledge corpus
-
-Deterministic fixtures generated by `dashboard/scripts/generate_corpus.py` from
-`data/fake_cv_dataset.json` (never edit generated files by hand; edit the source
-or the script overlays and regenerate).
-
-## Layout
-
-| Folder | Content | Upload category |
-|---|---|---|
-| `cvs/` | 20 CVs (C01-C20), 10 FR / 10 EN | CV |
-| `projects/` | 15 project summaries (P01-P15), English | Project |
-| `stacks/` | 6 capability stacks (STK-01..06), English | Expertise (mapped to `stack` by ingestion) |
-| `versions/` | v2 variants of C02, P04, STK-01 for the re-indexation test | same as their v1 category |
-| `tenders/` | Test tenders T-001..T-003 with expected match matrix | NOT for ingestion |
-| `labels/` | `queries.json`, `match_matrix.json`, `corpus_manifest.json` | NOT for ingestion |
-
-All 41 v1 documents are single-page A4 PDFs. Never upload `versions/`,
-`tenders/` or `labels/` during the initial ingestion; v2 files are for the
-re-indexation step only.
-
-## Verification procedure
-
-1. Upload the 41 v1 documents through the dashboard Knowledge base; confirm
-   ingestion reaches `indexed` for every document and Qdrant point counts match
-   the manifest.
-2. Re-indexation: upload the three v2 variants from `versions/`. Counts must
-   stay stable (no duplicate chunks) and obsolete v1 chunks must disappear.
-3. Retrieval benchmark: run `labels/queries.json` through the evaluation
-   workflow. Gate: hit@5 >= 8/10 positives, no endorsement on no-match queries.
-4. Matching: submit `tenders/` through intake and compare requirement judgments
-   against `labels/match_matrix.json` (supported/partial/unsupported classes
-   and coverage percentages).
-
-No-match zones are deliberate: no web development (React, Angular, Vue), no
-Kubernetes or service mesh, no SAP. None of these terms appear anywhere in the
-corpus.
-"""
-    (OUT / "README.md").write_text(readme_text, encoding="utf-8")
 
     # Self-checks: no-match zones must stay absent from ingested document text.
     joined = "\n".join(corpus_text_for_check).lower()

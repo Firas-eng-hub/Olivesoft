@@ -1,0 +1,86 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 902 >>
+stream
+BT
+/F1 14 Tf
+1 0 0 1 56 786 Tm
+(Synthetic client CL03 - Industrial raw materials supplier C) Tj
+ET
+BT
+/F2 8.5 Tf
+1 0 0 1 56 767 Tm
+0.4 g
+(ID: CL03 | version: v1 | asset_type: client | language: en) Tj
+0 g
+ET
+BT
+/F1 10.5 Tf
+1 0 0 1 56 755 Tm
+0.55 G 0.7 w
+56 751.5 m 539 751.5 l S
+0 G 1 w
+(Fictional evaluation portfolio - not a real customer reference) Tj
+ET
+BT
+/F2 9.5 Tf
+1 0 0 1 56 739 Tm
+(Sector: Industry | Country: France) Tj
+ET
+BT
+/F1 10.5 Tf
+1 0 0 1 56 725.5 Tm
+0.55 G 0.7 w
+56 722 m 539 722 l S
+0 G 1 w
+(Relationship history) Tj
+ET
+BT
+/F2 9.5 Tf
+1 0 0 1 56 709.5 Tm
+(Synthetic relationship: discovery in 2024, delivery in 2025 and fictional follow-up in 2026.) Tj
+ET
+BT
+/F1 10.5 Tf
+1 0 0 1 56 696 Tm
+0.55 G 0.7 w
+56 692.5 m 539 692.5 l S
+0 G 1 w
+(Linked project and illustrative outcome) Tj
+ET
+BT
+/F2 9.5 Tf
+1 0 0 1 56 680 Tm
+(P03: Stock-outs down 30%. Fictional outcome for testing only.) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000217 00000 n 
+0000000314 00000 n 
+0000000450 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1403
+%%EOF

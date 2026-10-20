@@ -6,23 +6,107 @@
   "upload_mapping": {
     "cvs/": "CV",
     "projects/": "Project",
-    "stacks/": "Expertise (mapped to asset_type stack by ingestion)"
+    "stacks/": "Expertise (mapped to asset_type stack by ingestion)",
+    "clients/": "client",
+    "tools/": "tool"
   },
   "counts": {
     "cvs": 20,
     "projects": 15,
     "stacks": 6,
-    "total": 41,
+    "clients": 8,
+    "tools": 6,
+    "total": 55,
     "v2_variants": 3,
     "languages": {
       "fr": 10,
-      "en": 31
+      "en": 45
     },
     "formats": {
-      "pdf": 44
+      "pdf": 58
     }
   },
   "files": [
+    {
+      "id": "CL01",
+      "version": "v1",
+      "asset_type": "client",
+      "language": "en",
+      "format": "pdf",
+      "file": "clients/CL01_multinational-industrial-group-a_en_v1.pdf",
+      "sha256": "277fcb59d89e5752b44f887203d4238b0188902abd7262028452514719b3811e",
+      "bytes": 1610
+    },
+    {
+      "id": "CL02",
+      "version": "v1",
+      "asset_type": "client",
+      "language": "en",
+      "format": "pdf",
+      "file": "clients/CL02_retail-and-e-commerce-brand-b_en_v1.pdf",
+      "sha256": "3203dda154277514d0e8295eaf1b81632aabc76d1ca03a3f73fe2c5302de5c1f",
+      "bytes": 1620
+    },
+    {
+      "id": "CL03",
+      "version": "v1",
+      "asset_type": "client",
+      "language": "en",
+      "format": "pdf",
+      "file": "clients/CL03_industrial-raw-materials-supplier-c_en_v1.pdf",
+      "sha256": "76b59f9d36e8ff6465fbaa79f38db9da4121706110d77280546db6df77e76951",
+      "bytes": 1607
+    },
+    {
+      "id": "CL04",
+      "version": "v1",
+      "asset_type": "client",
+      "language": "en",
+      "format": "pdf",
+      "file": "clients/CL04_government-agency-d_en_v1.pdf",
+      "sha256": "ca66dc4c3c7d048784c656cd21620297bc6fce5e06abf423f181da52a4e6afd2",
+      "bytes": 1602
+    },
+    {
+      "id": "CL05",
+      "version": "v1",
+      "asset_type": "client",
+      "language": "en",
+      "format": "pdf",
+      "file": "clients/CL05_fashion-house-e_en_v1.pdf",
+      "sha256": "6e889400a2fb9966995cbfccef88eaf3f75ae8f31bc5db2161552a8470d5b911",
+      "bytes": 1607
+    },
+    {
+      "id": "CL06",
+      "version": "v1",
+      "asset_type": "client",
+      "language": "en",
+      "format": "pdf",
+      "file": "clients/CL06_luxury-house-f_en_v1.pdf",
+      "sha256": "a63e5dc9359128c1c30c51ee73d741c160c1bfb806458818b7f510d0d09c7ce3",
+      "bytes": 1606
+    },
+    {
+      "id": "CL07",
+      "version": "v1",
+      "asset_type": "client",
+      "language": "en",
+      "format": "pdf",
+      "file": "clients/CL07_ready-to-wear-group-g_en_v1.pdf",
+      "sha256": "baa7b904ef7ab16c6c20512648c25d401daefd03a7100fcefd88a104dce83ae0",
+      "bytes": 1589
+    },
+    {
+      "id": "CL08",
+      "version": "v1",
+      "asset_type": "client",
+      "language": "en",
+      "format": "pdf",
+      "file": "clients/CL08_retail-bank-h_en_v1.pdf",
+      "sha256": "d9668a8473cf9029725a95890473c62b183c2058c7f9ed0ccdcd7d584ebaf138",
+      "bytes": 1595
+    },
     {
       "id": "C01",
       "version": "v1",
@@ -462,6 +546,66 @@
       "file": "stacks/STK-06_delivery-management-and-architecture_en_v1.pdf",
       "sha256": "a097bf64eb7c9cdc2349410c722d0dceacf4c68b57ce6da8f31a152d783e600d",
       "bytes": 2469
+    },
+    {
+      "id": "T01",
+      "version": "v1",
+      "asset_type": "tool",
+      "language": "en",
+      "format": "pdf",
+      "file": "tools/T01_n8n-template-library_en_v1.pdf",
+      "sha256": "e9423fdd4d4e69ea2dc0ce8fdd5c5be3433ed70228fb77305481a59adac6f026",
+      "bytes": 1583
+    },
+    {
+      "id": "T02",
+      "version": "v1",
+      "asset_type": "tool",
+      "language": "en",
+      "format": "pdf",
+      "file": "tools/T02_data-quality-kit_en_v1.pdf",
+      "sha256": "292370a19182c77a49fe5d0d1d705f1a9eccc1339d48d4304100bc15e56bc501",
+      "bytes": 1579
+    },
+    {
+      "id": "T03",
+      "version": "v1",
+      "asset_type": "tool",
+      "language": "en",
+      "format": "pdf",
+      "file": "tools/T03_rag-starter_en_v1.pdf",
+      "sha256": "4b3b47b220d7b8ba327cb2165e7c571a15654049a90f07c5ba095d586f91b187",
+      "bytes": 1581
+    },
+    {
+      "id": "T04",
+      "version": "v1",
+      "asset_type": "tool",
+      "language": "en",
+      "format": "pdf",
+      "file": "tools/T04_salesforce-devops-kit_en_v1.pdf",
+      "sha256": "5a05ff9d2f2ba8a2c62948773f9881148dbfcc3ac69da5d27ec3f399fa339128",
+      "bytes": 1590
+    },
+    {
+      "id": "T05",
+      "version": "v1",
+      "asset_type": "tool",
+      "language": "en",
+      "format": "pdf",
+      "file": "tools/T05_bi-template-pack_en_v1.pdf",
+      "sha256": "86b41e8913e45cd559b40264a0d1bf56d06d6532ac81b769e07a51cd6ec2699f",
+      "bytes": 1592
+    },
+    {
+      "id": "T06",
+      "version": "v1",
+      "asset_type": "tool",
+      "language": "en",
+      "format": "pdf",
+      "file": "tools/T06_test-automation-kit_en_v1.pdf",
+      "sha256": "25fa3add3b035ca648fa12634eff4ca0296abf9d2bb56426a3d038775afdf816",
+      "bytes": 1593
     }
   ]
 }

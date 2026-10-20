@@ -740,7 +740,13 @@
    "gradient": [
     "#00DDDC",
     "#73E49A"
-   ]
+   ],
+   "approvedForUse": false,
+   "approval": {
+    "registryAssetId": "olivesoft-home-logo-2026-10-15",
+    "sourceSha256": "fa87557e048187c4544b6785506bedf5b60cac26b43ea3416cc3d6a1c62a27cf",
+    "status": "pending-owner-authorization"
+   }
   },
   "fontLicense": "SIL Open Font License 1.1 (renderer/fonts/OFL-Raleway.txt)"
  }

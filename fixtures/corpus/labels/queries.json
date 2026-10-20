@@ -131,6 +131,297 @@
       "also_relevant": [
         "P10"
       ]
+    },
+    {
+      "id": "CV-C02",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "Talend integration engineer with dbt and BigQuery pipelines",
+      "must_appear": [
+        "C02"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C04",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "junior SSIS integration developer SQL Server",
+      "must_appear": [
+        "C04"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C06",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "BI developer Qlik Sense Looker Studio and Power BI",
+      "must_appear": [
+        "C06"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C07",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "junior BI analyst Power BI DAX and SQL",
+      "must_appear": [
+        "C07"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C09",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "data engineer Azure Databricks Delta Lake PySpark",
+      "must_appear": [
+        "C09"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C10",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "junior data engineer Snowflake dbt and Airflow",
+      "must_appear": [
+        "C10"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C14",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "junior data scientist classification feature engineering NLP",
+      "must_appear": [
+        "C14"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C16",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "Salesforce developer Apex LWC SOQL integrations",
+      "must_appear": [
+        "C16"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C18",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "junior Salesforce administrator Flow reporting",
+      "must_appear": [
+        "C18"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C19",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "enterprise architect TOGAF data strategy integration patterns",
+      "must_appear": [
+        "C19"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CV-C20",
+      "language": "en",
+      "type": "paraphrase",
+      "query": "Data AI project manager agile delivery Jira risk management",
+      "must_appear": [
+        "C20"
+      ],
+      "also_relevant": [],
+      "label_basis": "CV role and explicit skill list"
+    },
+    {
+      "id": "CLIENT-CL01",
+      "language": "en",
+      "type": "portfolio",
+      "query": "Fictional customer relationship history for Multinational industrial group A in France",
+      "must_appear": [
+        "CL01"
+      ],
+      "also_relevant": [
+        "P01"
+      ],
+      "label_basis": "Synthetic portfolio identity and project link"
+    },
+    {
+      "id": "CLIENT-CL02",
+      "language": "en",
+      "type": "portfolio",
+      "query": "Fictional customer relationship history for Retail and e-commerce brand B in Tunisia",
+      "must_appear": [
+        "CL02"
+      ],
+      "also_relevant": [
+        "P02"
+      ],
+      "label_basis": "Synthetic portfolio identity and project link"
+    },
+    {
+      "id": "CLIENT-CL03",
+      "language": "en",
+      "type": "portfolio",
+      "query": "Fictional customer relationship history for Industrial raw materials supplier C in France",
+      "must_appear": [
+        "CL03"
+      ],
+      "also_relevant": [
+        "P03"
+      ],
+      "label_basis": "Synthetic portfolio identity and project link"
+    },
+    {
+      "id": "CLIENT-CL04",
+      "language": "en",
+      "type": "portfolio",
+      "query": "Fictional customer relationship history for Government agency D in Tunisia",
+      "must_appear": [
+        "CL04"
+      ],
+      "also_relevant": [
+        "P04"
+      ],
+      "label_basis": "Synthetic portfolio identity and project link"
+    },
+    {
+      "id": "CLIENT-CL05",
+      "language": "en",
+      "type": "portfolio",
+      "query": "Fictional customer relationship history for Fashion house E in France",
+      "must_appear": [
+        "CL05"
+      ],
+      "also_relevant": [
+        "P05"
+      ],
+      "label_basis": "Synthetic portfolio identity and project link"
+    },
+    {
+      "id": "CLIENT-CL06",
+      "language": "en",
+      "type": "portfolio",
+      "query": "Fictional customer relationship history for Luxury house F in Tunisia",
+      "must_appear": [
+        "CL06"
+      ],
+      "also_relevant": [
+        "P06"
+      ],
+      "label_basis": "Synthetic portfolio identity and project link"
+    },
+    {
+      "id": "CLIENT-CL07",
+      "language": "en",
+      "type": "portfolio",
+      "query": "Fictional customer relationship history for Ready-to-wear group G in France",
+      "must_appear": [
+        "CL07"
+      ],
+      "also_relevant": [
+        "P07"
+      ],
+      "label_basis": "Synthetic portfolio identity and project link"
+    },
+    {
+      "id": "CLIENT-CL08",
+      "language": "en",
+      "type": "portfolio",
+      "query": "Fictional customer relationship history for Retail bank H in Tunisia",
+      "must_appear": [
+        "CL08"
+      ],
+      "also_relevant": [
+        "P08"
+      ],
+      "label_basis": "Synthetic portfolio identity and project link"
+    },
+    {
+      "id": "TOOL-T01",
+      "language": "en",
+      "type": "accelerator",
+      "query": "Reusable internal accelerator: Reusable approval and back-office workflow templates",
+      "must_appear": [
+        "T01"
+      ],
+      "also_relevant": [],
+      "label_basis": "Synthetic n8n template library description"
+    },
+    {
+      "id": "TOOL-T02",
+      "language": "en",
+      "type": "accelerator",
+      "query": "Reusable internal accelerator: Schema checks, reconciliation and data freshness assertions",
+      "must_appear": [
+        "T02"
+      ],
+      "also_relevant": [],
+      "label_basis": "Synthetic Data-quality kit description"
+    },
+    {
+      "id": "TOOL-T03",
+      "language": "en",
+      "type": "accelerator",
+      "query": "Reusable internal accelerator: Document ingestion, retrieval and source citation evaluation",
+      "must_appear": [
+        "T03"
+      ],
+      "also_relevant": [],
+      "label_basis": "Synthetic RAG starter description"
+    },
+    {
+      "id": "TOOL-T04",
+      "language": "en",
+      "type": "accelerator",
+      "query": "Reusable internal accelerator: Metadata deployment validation and automated Apex test gates",
+      "must_appear": [
+        "T04"
+      ],
+      "also_relevant": [],
+      "label_basis": "Synthetic Salesforce DevOps kit description"
+    },
+    {
+      "id": "TOOL-T05",
+      "language": "en",
+      "type": "accelerator",
+      "query": "Reusable internal accelerator: Reusable semantic models and governed KPI dashboard templates",
+      "must_appear": [
+        "T05"
+      ],
+      "also_relevant": [],
+      "label_basis": "Synthetic BI template pack description"
+    },
+    {
+      "id": "TOOL-T06",
+      "language": "en",
+      "type": "accelerator",
+      "query": "Reusable internal accelerator: API regression checks, fixture isolation and repeatable test execution",
+      "must_appear": [
+        "T06"
+      ],
+      "also_relevant": [],
+      "label_basis": "Synthetic Test automation kit description"
     }
   ],
   "no_match": [
@@ -156,5 +447,5 @@
       "note": "No SAP anywhere in the corpus."
     }
   ],
-  "gate": "hit@5 >= 8/10 positives (a query hits when a must_appear doc is in the top 5); no-match queries must return no endorsed document."
+  "gate": "hit@5 >= 0.8 on must_appear; ranked metrics use must_appear plus also_relevant; negatives report scores, never endorsements"
 }

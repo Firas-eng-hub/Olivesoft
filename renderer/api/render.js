@@ -11,13 +11,13 @@ async function loadRenderer() {
   try { return { renderBundle: (await import('../service.js')).renderBundle }; }
   catch (error) { return { failure: String(error?.message ?? error).slice(0, 200) }; }
 }
-export default async function handler(req, res) {
+export function createHandler(load = loadRenderer) { return async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (req.method === 'GET') {
-    const loaded = await loadRenderer();
+    const loaded = await load();
     return loaded.failure
-      ? res.status(503).json({ code: 'RENDERER_LOAD_FAILED', message: loaded.failure })
+      ? res.status(503).json({ code: 'RENDERER_LOAD_FAILED', failedStage: 'render', message: loaded.failure })
       : res.status(200).json({ status: 'ok' });
   }
   if (req.method !== 'POST') return res.status(405).json({ code: 'METHOD_NOT_ALLOWED' });
@@ -27,12 +27,13 @@ export default async function handler(req, res) {
   try {
     const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
     if (Buffer.byteLength(raw) > MAX_INPUT) return res.status(413).json({ code: 'REQUEST_TOO_LARGE' });
-    const loaded = await loadRenderer();
-    if (loaded.failure) return res.status(503).json({ code: 'RENDERER_LOAD_FAILED', message: loaded.failure });
+    const loaded = await load();
+    if (loaded.failure) return res.status(503).json({ code: 'RENDERER_LOAD_FAILED', failedStage: 'render', message: loaded.failure });
     const bundle = await loaded.renderBundle(JSON.parse(raw));
     return res.status(200).json(bundle);
   } catch (error) {
     console.error('Proposal rendering failed', String(error?.message ?? error).slice(0, 200));
-    return res.status(422).json({ code: 'RENDER_FAILED', message: String(error?.message ?? error).slice(0, 200) });
+    return res.status(422).json({ code: 'RENDER_FAILED', failedStage: 'render', message: String(error?.message ?? error).slice(0, 200) });
   }
-}
+}; }
+export default createHandler();

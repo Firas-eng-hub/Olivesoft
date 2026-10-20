@@ -1,43 +1,39 @@
-// Workflow 11: the labelled retrieval benchmark targets live slug IDs and scores hit@1, hit@5 and MRR.
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const w = JSON.parse(fs.readFileSync(path.join(__dirname, '../workflows/11_rag_evaluation.json'), 'utf8'));
-const node = name => w.nodes.find(n => n.name === name);
-const run = (name, env) => { const keys = Object.keys(env); return new Function(...keys, node(name).parameters.jsCode)(...keys.map(k => env[k])); };
-const queries = () => run('Build labelled FR EN queries', {}).map(i => i.json);
-
-test('benchmark queries use current knowledge-base IDs, both languages and negative cases', () => {
-  const q = queries();
-  const pos = q.filter(x => x.context.expected_document_id), neg = q.filter(x => !x.context.expected_document_id);
-  assert.equal(pos.length, 29);
-  assert.equal(neg.length, 4);
-  assert.equal(new Set(q.map(x => x.context.query_id)).size, q.length);
-  assert.ok(pos.every(x => /^(p\d{2}|stk-\d{2}|c\d{2})-[a-z0-9-]+-v1$/.test(x.context.expected_document_id)), 'slug IDs only');
-  assert.ok(!JSON.stringify(w).includes('corpus/'), 'no IDs from the retired corpus');
-  assert.ok(pos.filter(x => x.context.language === 'fr').length >= 12);
-  assert.ok(q.every(x => x.input.top_k === 5 && x.input.asset_type === null && x.input.query.length >= 4));
-  assert.equal(node('Search each query').parameters.workflowId.value, 'xQWRueCw6zpLkfCT');
-  assert.equal(w.connections['Search each query'].main[0][0].node, 'Score retrieval');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {benchmarkQueries,documentMap,scoreRetrieval,thresholdCandidate}=require('../scripts/rag_benchmark');
+const root=path.join(__dirname,'../../fixtures/corpus/labels');
+const labels=JSON.parse(fs.readFileSync(path.join(root,'queries.json'))),manifest=JSON.parse(fs.readFileSync(path.join(root,'corpus_manifest.json'))),mapping=documentMap(manifest);
+const w=JSON.parse(fs.readFileSync(path.join(__dirname,'../workflows/11_rag_evaluation.json')));
+const run=(name,env)=>new Function(...Object.keys(env),w.nodes.find(n=>n.name===name).parameters.jsCode)(...Object.values(env));
+test('generated benchmark consumes labels, covers all CVs and new families, and keeps negatives',()=>{
+ const q=run('Build labelled FR EN queries',{$input:{first:()=>({json:{}})}}).map(i=>i.json);
+ assert.deepEqual(q,benchmarkQueries(labels,mapping));
+ const primary=new Set(q.flatMap(x=>x.context.must_appear));
+ for(const f of manifest.files.filter(f=>f.version==='v1'&&['cv','client','tool'].includes(f.asset_type)))assert.ok(primary.has(f.id),f.id);
+ assert.equal(q.filter(x=>!x.context.relevant.length).length,labels.no_match.length);
+ assert.equal(new Set(q.map(x=>x.context.query_id)).size,q.length);
+ assert.ok(q.find(x=>x.context.query_id==='Q01').context.relevant.includes('C19'));
 });
-
-test('scoring reports hit@1, hit@5, MRR, misses and the negative score gap', () => {
-  const q = queries();
-  const rows = q.map((x, i) => {
-    const expected = x.context.expected_document_id;
-    // First labelled query ranks 2nd, second misses entirely, the rest rank 1st; negatives get weak scores.
-    const ids = !expected ? ['p01-x-v1', 'p02-x-v1'] : i === 0 ? ['other-v1', expected] : i === 1 ? ['other-v1'] : [expected, 'other-v1'];
-    return { json: { ...x, result: { documents: ids.map((id, k) => ({ document_id: id, score: expected ? 0.7 - k / 100 : 0.55 })) } } };
-  });
-  const out = run('Score retrieval', { $input: { all: () => rows }, $execution: { id: 'e1' } })[0].json;
-  assert.equal(out.result.labelled_queries, 29);
-  assert.equal(out.result.hits, 28);
-  assert.equal(out.result.hit_at_1, Math.round(27 / 29 * 1000) / 1000);
-  assert.equal(out.result.mrr, Math.round((27 + 0.5) / 29 * 1000) / 1000);
-  assert.deepEqual(out.result.misses, [q[1].context.query_id]);
-  assert.equal(out.result.max_top_score_negative, 0.55);
-  assert.equal(out.result.median_top_score_labelled, 0.7);
-  assert.equal(out.result.gate_passed, true);
-  assert.throws(() => run('Score retrieval', { $input: { all: () => rows.slice(1) }, $execution: { id: 'e1' } }), /Incomplete/);
+test('document ranking deduplicates chunks and measures secondary relevance, precision, recall, nDCG and MRR',()=>{
+ const rows=[{context:{query_id:'positive',language:'en',must_appear:['a'],relevant:['a','b'],document_map:{a:['doc-a'],b:['doc-b']}},result:{documents:[{document_id:'doc-b',score:.8},{document_id:'doc-b',score:.8},{document_id:'noise',score:.7},{document_id:'doc-a',score:.6}]}},
+ {context:{query_id:'negative',relevant:[],must_appear:[],document_map:{}},result:{documents:[{document_id:'x',score:.55}]}}];
+ const r=scoreRetrieval(rows,2);
+ assert.equal(r.hit_at_1,1);assert.equal(r.hit_at_5,1);assert.equal(r.mrr,1);assert.equal(r.precision_at_5,.4);assert.equal(r.recall_at_5,1);
+ assert.equal(r.ndcg_at_5,Math.round((1+.5)/(1+1/Math.log2(3))*1e6)/1e6);
+ assert.equal(r.max_top_score_negative,.55);assert.equal(r.queries[0].returned_document_ids.length,3);
+ assert.throws(()=>scoreRetrieval(rows,3),/Incomplete/);
+ assert.throws(()=>scoreRetrieval([rows[0],rows[0]],2),/Incomplete/);
+});
+test('empty predictions and negative-only sets have finite zero metrics',()=>{
+ assert.equal(scoreRetrieval([],0).mrr,0);assert.equal(scoreRetrieval([],0).gate_passed,false);
+ const rows=benchmarkQueries(labels,mapping).map(e=>({...e,result:{documents:[]}}));
+ const generated=run('Score retrieval',{$input:{all:()=>rows.map(json=>({json}))},$execution:{id:'offline'}})[0].json;
+ assert.equal(generated.result.mrr,0);assert.equal(generated.result.recall_at_5,0);assert.deepEqual(generated.warnings,['RAG_GATE_FAILED']);
+});
+test('threshold remains disabled on overlap, missing hits or insufficient data',()=>{
+ const row=(id,relevant,score)=>({context:{relevant,document_map:{a:['a']}},result:{documents:[{document_id:id,score}]}});
+ const p=row('a',['a'],.7),n=row('noise',[],.5);
+ assert.equal(thresholdCandidate([p,n]).enabled,true);
+ assert.equal(thresholdCandidate([p,row('noise',[],.8)]).enabled,false);
+ assert.equal(thresholdCandidate([p]).enabled,false);
+ assert.equal(thresholdCandidate([row('noise',['a'],.9),n]).enabled,false);
 });

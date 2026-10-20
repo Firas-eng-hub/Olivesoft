@@ -18,8 +18,18 @@ for arg in sys.argv[1:]:
                         assert resolved in z.namelist(), (name,resolved)
         presentation=parsed['ppt/presentation.xml']
         assert len(presentation.find('p:sldIdLst',NS))==len(spec['slides'])
+        native_objects=0
         for slide in spec['slides']:
             root=parsed[f"ppt/slides/slide{slide['index']}.xml"]
+            shapes=root.findall('.//p:sp',NS)
+            assert shapes and root.findall('.//p:sp/p:txBody',NS), (slide['id'],'native editable text missing')
+            native_objects+=len(shapes)
+            expected_font=next((e['fontFace'] for e in slide['elements'] if e.get('fontFace')),spec['tokens']['fonts']['body'])
+            fonts={n.get('typeface') for n in root.findall('.//a:latin',NS)}
+            assert fonts=={expected_font}, (slide['id'],'unexpected fonts',fonts,expected_font)
+            for element in slide['elements']:
+                if element['kind']=='table': assert root.findall('.//a:tbl',NS), (slide['id'],'native table missing')
+                if element['kind']=='chart': assert root.findall('.//{http://schemas.openxmlformats.org/drawingml/2006/chart}chart'), (slide['id'],'native chart missing')
             text=' '.join(' '.join(n.itertext()) for n in root.findall('.//a:t',NS))
             text=' '.join(text.split())
             for expected in [slide['content']['title'],*slide['content']['body']]:
@@ -29,4 +39,4 @@ for arg in sys.argv[1:]:
                 if off is not None and ext is not None:
                     x,y=int(off.get('x')),int(off.get('y'));w,h=int(ext.get('cx')),int(ext.get('cy'))
                     assert x>=0 and y>=0 and x+w<=spec['format']['width']*914400+10 and y+h<=spec['format']['height']*914400+10
-        print(json.dumps({'artifact':str(path),'slides':len(spec['slides']),'xml':'parsed','relationships':'resolved','content':'preserved','bounds':'shape transforms passed','rendered':False}))
+        print(json.dumps({'artifact':str(path),'slides':len(spec['slides']),'xml':'parsed','relationships':'resolved','content':'preserved','editability':'native text/shapes/tables/charts','native_objects':native_objects,'fonts':'consistent','bounds':'shape transforms passed','rendered':False}))

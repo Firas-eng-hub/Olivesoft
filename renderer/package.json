@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test design.test.js render.test.js"
+    "test": "node --test *.test.js"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",

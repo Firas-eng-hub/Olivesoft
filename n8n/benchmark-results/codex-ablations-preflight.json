@@ -1,0 +1,48 @@
+{
+  "mode": "offline-preflight",
+  "labelled_requirements": 24,
+  "ablations": [
+    {
+      "configuration": {
+        "id": "A",
+        "strategy": "dense",
+        "top_k": 5
+      },
+      "status": "unverified",
+      "reason": "Requires disposable n8n, Gemini embeddings, judge and indexed Qdrant; no live requests performed"
+    },
+    {
+      "configuration": {
+        "id": "B",
+        "strategy": "dense",
+        "top_k": 10
+      },
+      "status": "unverified",
+      "reason": "Requires disposable n8n, Gemini embeddings, judge and indexed Qdrant; no live requests performed"
+    },
+    {
+      "configuration": {
+        "id": "C",
+        "strategy": "balanced",
+        "top_k": 5
+      },
+      "status": "unverified",
+      "reason": "Requires disposable n8n, Gemini embeddings, judge and indexed Qdrant; no live requests performed"
+    },
+    {
+      "configuration": {
+        "id": "D",
+        "strategy": "hybrid",
+        "top_k": 5
+      },
+      "status": "unverified",
+      "reason": "Requires disposable n8n, Gemini embeddings, judge and indexed Qdrant; no live requests performed"
+    }
+  ],
+  "recommendation": {
+    "strategy": "dense",
+    "top_k": 5,
+    "score_threshold": null,
+    "reason": "Ablations are unverified; preserve baseline"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "version_replacement": {
+    "v1_removed": true,
+    "legacy_removed": true,
+    "v2_preserved": true,
+    "replay_stable": true
+  },
+  "mode": "request-contract-only",
+  "qdrant_version": "1.17.0",
+  "quality_metrics": "unverified",
+  "models_used": false,
+  "strategies": [
+    {
+      "strategy": "dense",
+      "top_k": 5,
+      "request_accepted": true,
+      "document_count": 5
+    },
+    {
+      "strategy": "dense",
+      "top_k": 10,
+      "request_accepted": true,
+      "document_count": 10
+    },
+    {
+      "strategy": "balanced",
+      "top_k": 5,
+      "request_accepted": true,
+      "document_count": 5
+    },
+    {
+      "strategy": "hybrid",
+      "top_k": 5,
+      "request_accepted": true,
+      "document_count": 5
+    }
+  ]
+}

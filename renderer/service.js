@@ -13,6 +13,7 @@ export async function renderBundle(input) {
     if (pdf && (pdf.bytes.length > MAX_FILE || pdf.bytes.length + rendered.bytes.length > 2.8 * 1024 * 1024)) throw Error('Rendered bundle exceeds response limit');
     return {
       job_id: input.job_id, lead_id: input.lead_id, status: rendered.report.status,
+      ...(rendered.report.status==='failed'?{failedStage:'render'}:{}),
       proposal_id: rendered.spec.proposalId, template_version: rendered.spec.template,
       qa_report: {...rendered.report,pdfExport:pdf?{pageCount:pdf.pageCount,note:pdf.note}:null}, slide_count: rendered.spec.slides.length,
       files: rendered.bytes ? [{kind:'pptx',mime_type:'application/vnd.openxmlformats-officedocument.presentationml.presentation',

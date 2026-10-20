@@ -12,7 +12,7 @@ export async function renderDesignPdf(spec) {
  const font=async url=>{try{return await readFile(url);}catch{throw Error('FONT_MISSING:'+url.pathname.split('/').pop());}};
  const regular=await pdf.embedFont(await font(regularUrl),{subset:true});
  const bold=await pdf.embedFont(await font(boldUrl),{subset:true});
- const images=brand?{onLight:await pdf.embedPng(brand.onLight.bytes),onDark:await pdf.embedPng(brand.onDark.bytes),gradient:await pdf.embedPng(brand.gradient)}:null;
+ const images=brand?{onLight:brand.logoApproved?await pdf.embedPng(brand.onLight.bytes):null,onDark:brand.logoApproved?await pdf.embedPng(brand.onDark.bytes):null,gradient:await pdf.embedPng(brand.gradient)}:null;
  const width=spec.format.width*72,height=spec.format.height*72;
  pdf.setTitle(spec.slides[0]?.content.title??'Proposal');pdf.setAuthor('OliveSoft');pdf.setCreator('OliveSoft proposal renderer');pdf.setProducer('OliveSoft');
  function lines(text,font,size,maxWidth){
@@ -60,7 +60,7 @@ export async function renderDesignPdf(spec) {
    }
    else throw Error('UNSUPPORTED_PDF_ELEMENT');
   }
-  if(brand){
+  if(brand?.logoApproved){
    const logo=dark?brand.onDark:brand.onLight,r=fitLogo(v.frames.bidderLogo,logo.aspect);
    page.drawImage(dark?images.onDark:images.onLight,{x:r.x*72,y:height-(r.y+r.h)*72,width:r.w*72,height:r.h*72});
   }

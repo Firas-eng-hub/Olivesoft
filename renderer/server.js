@@ -26,6 +26,6 @@ createServer(async (request, response) => {
     return respond(response, 200, bundle);
   } catch (error) {
     console.error('Render failed', String(error?.message ?? error).slice(0, 200));
-    return respond(response, 422, { code: 'RENDER_FAILED', message: String(error?.message ?? error).slice(0, 200) });
+    return respond(response, 422, { code: 'RENDER_FAILED', failedStage: 'render', message: String(error?.message ?? error).slice(0, 200) });
   }
 }).listen(port, '0.0.0.0');

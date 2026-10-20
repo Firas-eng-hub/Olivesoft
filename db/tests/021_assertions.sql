@@ -12,7 +12,7 @@ DECLARE
     'requirements',jsonb_build_array(
       jsonb_build_object('label','Java and Spring Boot development','quote','must provide Java and Spring Boot development','mandatory',true,'kind','technology'),
       jsonb_build_object('label','Azure cloud hosting experience','quote','Experience with  Azure cloud hosting','mandatory',false,'kind','skill')));
-  v_first record; v_again record; v_other record; v_job record; v_lead uuid; v_row public.opportunity_candidates%ROWTYPE;
+  v_case record; v_repeat record; v_first record; v_again record; v_other record; v_job record; v_lead uuid; v_row public.opportunity_candidates%ROWTYPE;
 BEGIN
   SELECT * INTO v_first FROM public.record_discovered_opportunity(v_base);
   IF v_first.status <> 'queued' OR v_first.lead_id IS NULL OR v_first.job_id IS NULL THEN
@@ -58,6 +58,28 @@ BEGIN
      (SELECT review_reason FROM public.opportunity_candidates WHERE id=v_other.candidate_id) <> 'INVALID_REQUIREMENTS' THEN
     RAISE EXCEPTION 'a quote missing from the source was accepted';
   END IF;
+
+  -- First-failing-rule cases are held with an explicit reason, without creating leads/jobs.
+  FOR v_case IN SELECT * FROM (VALUES
+    ('NO_DEADLINE', jsonb_build_object('deadline',NULL)),
+    ('THIN_SOURCE', jsonb_build_object('source_text','Too short')),
+    ('NO_REQUIREMENTS', jsonb_build_object('requirements','[]'::jsonb)),
+    ('UNKNOWN_BUYER', jsonb_build_object('organization','Unknown buyer'))
+  ) AS cases(reason,patch) LOOP
+    SELECT * INTO v_other FROM public.record_discovered_opportunity(v_base || v_case.patch || jsonb_build_object(
+      'external_id','edge-'||v_case.reason,'source_url','https://example.test/edge/'||v_case.reason));
+    SELECT * INTO v_row FROM public.opportunity_candidates WHERE id=v_other.candidate_id;
+    IF v_other.status IS DISTINCT FROM 'needs_review' OR v_other.lead_id IS NOT NULL OR v_other.job_id IS NOT NULL OR
+       v_row.status IS DISTINCT FROM 'needs_review' OR v_row.review_reason IS DISTINCT FROM v_case.reason THEN
+      RAISE EXCEPTION 'Review gate % did not record reason/status or queued a lead: %', v_case.reason, row_to_json(v_row);
+    END IF;
+    SELECT * INTO v_repeat FROM public.record_discovered_opportunity(v_base || v_case.patch || jsonb_build_object(
+      'external_id','edge-'||v_case.reason,'source_url','https://example.test/edge/'||v_case.reason));
+    IF v_repeat.candidate_id IS DISTINCT FROM v_other.candidate_id OR v_repeat.status IS DISTINCT FROM 'needs_review' OR
+       (SELECT count(*) FROM public.opportunity_candidates WHERE external_id='edge-'||v_case.reason) <> 1 THEN
+      RAISE EXCEPTION 'Review gate % replay was not idempotent', v_case.reason;
+    END IF;
+  END LOOP;
 
   -- Plain-string requirements stay valid (manual review path) and are no longer mandatory by default.
   IF position($q$WHEN jsonb_typeof(r.value)='string' THEN false$q$ IN

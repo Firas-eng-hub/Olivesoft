@@ -30,11 +30,15 @@ export function templateFor(ref) {
  return t;
 }
 export const fontSetFor=t=>t.tokens.fonts.body==='Raleway'?fontSet('raleway','Raleway','./fonts/Raleway-400.ttf','./fonts/Raleway-800.ttf'):fontSet('dejavu','DejaVu Sans','./fonts/DejaVuSans.ttf','./fonts/DejaVuSans-Bold.ttf');
-/** Approved brand assets pinned by checksum in the template (v2+); null for provisional templates. */
+/** Brand decoration stays independent from explicit authorization of each logo asset. */
 export function brandAssets(t) {
  if(!t.brand)return null;
  const load=(spec,name)=>{const bytes=file('./assets/'+name);if(hash(bytes)!==spec.sha256)throw Error('BRAND_ASSET_CHECKSUM');return {bytes,aspect:spec.aspect};};
- return {onLight:load(t.brand.logo.onLight,'logo-on-light.png'),onDark:load(t.brand.logo.onDark,'logo-on-dark.png'),gradient:file('./assets/accent-gradient.png')};
+ const logoApproved=t.brand.logo.approvedForUse===true && t.brand.logo.approval?.status==='approved'
+   && typeof t.brand.logo.approval?.approvedBy==='string' && !!t.brand.logo.approval.approvedBy.trim()
+   && typeof t.brand.logo.approval?.evidence==='string' && !!t.brand.logo.approval.evidence.trim();
+ return {logoApproved,onLight:logoApproved?load(t.brand.logo.onLight,'logo-on-light.png'):null,
+   onDark:logoApproved?load(t.brand.logo.onDark,'logo-on-dark.png'):null,gradient:file('./assets/accent-gradient.png')};
 }
 export function fitLogo(frame,aspect,align='right') {
  let w=frame.w,h=w/aspect;
@@ -59,6 +63,11 @@ export function prepareDesign(input) {
  const fonts=fontSetFor(template),brand=brandAssets(template);
  const regular=fonts.regular,bold=fonts.bold;
  const spec=resolvePresentationDesign(template,input);
+ // Prospect research may explain the buyer context, never bidder credentials or past references.
+ for(const slide of spec.slides) {
+  const ids=slide.content.sourceIds;
+  if(ids.some(id=>/^prospect:\d+$/.test(id)) && !['executive','context'].includes(slide.family))throw Error('PROSPECT_SOURCE_SCOPE');
+ }
  const diagnostics=[],repairs=[];
  const add=(s,e,severity,code,fix)=>diagnostics.push({slideId:s.id,elementId:e?.id??null,severity,code,recommendedFix:fix});
  const fit=(s,e,text,frame,size,padding=0)=>{
@@ -109,10 +118,11 @@ export function prepareDesign(input) {
  const report={schemaVersion:1,proposalId:spec.proposalId,template:spec.template,provisionalBrand:template.provisionalBrand,
   checks:{fontMetrics:`${fonts.face} regular/bold`,overflow:'measured-preflight-only',contrast:'essential-text-pairs',rendering:'unavailable',visualInspection:'not-performed',secondaryRenderer:'unavailable',archive:'pending'},
   fonts:{requested:spec.tokens.fonts,used:fonts.face,embedded:false,warning:brand?'PPTX names Raleway with Arial fallback; install Raleway (OFL) for exact layout. The PDF embeds it.':'Recipient font substitution remains unverified.'},
-  brand:brand?{logo:'olivesoft.fr (approved, checksum-pinned)',source:template.brand.source}:null,
+  brand:brand?{logo:brand.logoApproved?'olivesoft.fr (approved, checksum-pinned)':'omitted-pending-owner-authorization',source:template.brand.source}:null,
+  citations:spec.slides.map(s=>({slideId:s.id,family:s.family,sourceIds:[...s.content.sourceIds]})),
   repairPolicy:{maximumAttemptsPerElement:2,appliedAttempts:repairs.some(r=>r.attempt===2)?2:1,contentEdits:false},repairs,diagnostics,
   rubric:{target:4,scale:[0,5],scores:null,reason:'No rendered-slide inspection.'},
-  warnings:[...spec.warnings,...(brand?[]:['PROVISIONAL_BRAND','NO_APPROVED_LOGOS']),'RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
+  warnings:[...spec.warnings,...(brand?brand.logoApproved?[]:['NO_APPROVED_LOGOS']:['PROVISIONAL_BRAND','NO_APPROVED_LOGOS']),'RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
  report.status=diagnostics.some(d=>d.severity==='failure')?'failed':'structural-only';
  return {spec,report};
 }
@@ -198,7 +208,7 @@ export async function renderDesign(input) {
   }
   if(brand) {
    const logo=dark?brand.onDark:brand.onLight;
-   slide.addImage({data:png(logo.bytes),...fitLogo(v.frames.bidderLogo,logo.aspect),objectName:'bidder-logo',altText:`${input.proposal.bidderName} logo`});
+   if(brand.logoApproved)slide.addImage({data:png(logo.bytes),...fitLogo(v.frames.bidderLogo,logo.aspect),objectName:'bidder-logo',altText:`${input.proposal.bidderName} logo`});
    const notes=[s.content.speakerNotes,
     ...spec.sources.filter(ref=>s.content.sourceIds.includes(ref.id)).map(ref=>`Source ${ref.id}: ${ref.section??''} ${ref.url??ref.documentId??''}`.trim()),
     s.content.requirementIds.length?`Requirements: ${s.content.requirementIds.join(', ')}`:null].filter(Boolean);
