@@ -27,7 +27,7 @@ export default function ProposalReviewPanel({ proposalId, generationStamp, gener
       ...(body ? { body: JSON.stringify(body) } : {}), cache: "no-store", signal: controller.current?.signal,
     });
     const result = await r.json();
-    if (!r.ok) throw Error(result.code === "NOT_CONFIGURED" ? "Review service is not configured." : result.code === "CONTENT_NOT_READY" ? "Review will be available when content is ready." : `Review unavailable (${result.code ?? r.status}). Refresh before retrying.`);
+    if (!r.ok) throw Error(result.code === "NOT_CONFIGURED" ? "Review service is not configured." : result.code === "CONTENT_NOT_READY" ? "Review will be available when content is ready." : result.code === "REVISION_LAYOUT_CAPACITY" ? `A ${result.family} slide takes ${result.min === result.max ? result.min : `${result.min} to ${result.max}`} item${result.max === 1 ? "" : "s"}, one per line. Adjust the text and save again.` : `Review unavailable (${result.code ?? r.status}). Refresh before retrying.`);
     return result;
   }, [proposalId]);
   const refresh = useCallback(async () => { const sequence = ++loadSequence.current; setReport(null); const next: Review = await request(); if (sequence === loadSequence.current) setReport(next); }, [request]);
