@@ -82,7 +82,7 @@ All workflow edits are produced by `n8n/scripts/part1_workflows.js`, which is id
 1. ~~Offers held for `NO_DEADLINE`~~ **Done (023, live 2026-10-20).** Those 9 notices were negotiated procedures and competitive dialogues that publish only a deadline for requests to participate. The scan now reads it (`deadline_kind='request'`) and keeps the earliest lot deadline when lots differ. Licence-only purchases are also excluded by the relevance prompt.
 2. **Some licence-only purchases still pass as IT** (e.g. an ArcGIS enterprise agreement). Matching then scores them 0%, which is acceptable, but the relevance prompt could exclude them earlier.
 3. **The remaining review items:**
-   - RAG benchmark 11 uses IDs that can never match.
+   - ~~RAG benchmark 11 uses IDs that can never match.~~ **Done (2026-10-20).** It was rebuilt over the live IDs and scored hit@5 29/29, hit@1 0.966 and MRR 0.983; see `docs/rag-evaluation.md`. The knowledge base was also cleaned of 3 personal student CVs, which had been cited 78 times as matching evidence.
    - The two ingestion branches use different embedding settings.
    - A second accept can start generation twice.
    - `/lead` doesn't validate its UUID.
