@@ -2,13 +2,13 @@
 
 OliveSoft finds public tenders, researches buyers, matches requirements against internal CVs/projects/capabilities, and prepares evidence-backed PowerPoint and PDF proposals. A Next.js dashboard displays persisted results; business decisions and orchestration live in n8n and PostgreSQL. The renderer creates editable native PPTX content and PDF files.
 
-Start with the [architecture and pipeline diagrams](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md), and [test report with local evidence](docs/test-report.md). Existing production observations are dated historical records, not a fresh deployment verification.
+For the Phase 2 submission, [docs/SUBMISSION.md](docs/SUBMISSION.md) maps every required item to its file. Start with the [architecture and pipeline diagrams](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md), and [test report with local evidence](docs/test-report.md). Existing production observations are dated historical records, not a fresh deployment verification.
 
 ## Current behavior
 
 The dashboard requires a configured backend and shared team access. Missing configuration or connection failure shows an unavailable/retry state; there is no seeded demo fallback. The main workspace uses a team-password header; the separate proposal workspace uses a shared-password HttpOnly session cookie. Per-user accounts are not enabled.
 
-Scheduled discovery queues complete relevant notices and holds incomplete ones for review. Eligible matches with fit strictly above 70% enter the pipeline automatically; users may add lower-scoring opportunities manually. Pipeline membership does not generate a draft. Explicit acceptance starts proposal generation, and ready private artifacts can be previewed/downloaded. The retired dashboard generation endpoint returns 410; the legacy workflow-06 path still exists in the job runner. PDF/DOCX uploads are supported for the knowledge base; RFP analysis currently accepts UTF-8 TXT only.
+Scheduled discovery queues complete relevant notices and holds incomplete ones for review. Eligible matches with fit strictly above 70% enter the pipeline automatically; users may add lower-scoring opportunities manually. For a matched lead above 70% that has not been accepted, the job runner queues one automatic first draft (a proposal of kind `draft`, never more than one per lead); the guards were verified live, but a first automatic draft has not been seen end to end yet because both qualifying leads were accepted before the feature existed. Explicit acceptance starts the accepted proposal (idempotent: a second accept returns the running or ready proposal), and ready private artifacts can be previewed/downloaded. Research is done by an agent with Tavily search and extract tools; every kept fact carries a verbatim cited excerpt. The retired dashboard generation endpoint returns 410; the legacy workflow 06 was deactivated on 2026-10-20. Tender files (PDF, DOCX or TXT, `POST /tenders/file`) can be added as opportunities and scanned PDFs are refused with `OCR_REQUIRED`; the proposal-side RFP upload accepts UTF-8 TXT only.
 
 | Source | Current use |
 | --- | --- |
@@ -17,7 +17,7 @@ Scheduled discovery queues complete relevant notices and holds incomplete ones f
 | Find a Tender | England OCDS feed adapter |
 | HAICOP | Tunisia notices/detail pages with French/Arabic matching |
 | Tavily / SerpApi | Interactive discovery/search and fallback; not scheduled country collection |
-| Manual | Explicit JSON opportunity intake and TXT proposal RFP upload |
+| Manual | Explicit JSON opportunity intake, PDF/DOCX/TXT tender files, TXT proposal RFP upload, and a manual simulated feed (workflow 26, test leads only) |
 
 ## Local setup
 
@@ -68,6 +68,6 @@ CHROMIUM_PATH=/usr/bin/chromium bash scripts/test-all.sh --db --browser
 
 Use `--output DIRECTORY` to select a new evidence directory. Existing `results.json` is never overwritten. Defaults go under ignored `.test-evidence/`; commands, statuses, versions, source hashes and sanitized logs are recorded. Requested missing prerequisites are reported as blocked and cause a nonzero exit. Browser UI APIs and external integration services are mocked; these are not production checks. See the [test report](docs/test-report.md) for individual commands, outcomes and limits.
 
-Historical retrieval benchmark: hit@5 29/29 and MRR 0.983 on 2026-10-20, over 29 labelled queries and four negatives. This is retrieval evidence, not measured requirement-to-document matching precision; see [RAG evaluation](docs/rag-evaluation.md). No paid benchmark or production workflow is rerun by the local test runner.
+Retrieval benchmark on the final index of 55 documents (20 CVs, 15 projects, 6 stacks, 8 clients, 6 tools), 35 labelled queries and 3 no-match queries, 2026-10-20: hit@1 1.00, hit@5 1.00, MRR 1.00, recall@5 0.83, nDCG@5 0.86. Requirement-to-document matching on 3 labelled tenders (24 requirements): accuracy 83.3%, macro-F1 0.79, unknown rate 4%. Four retrieval configurations were compared (dense top 5 and top 10, balanced, hybrid); the production default stays dense top 5. Re-indexing is proven: counts stay stable, the old version's chunks disappear. See [RAG evaluation](docs/rag-evaluation.md) and `docs/benchmarks/`. These are small, team-written fixtures. No paid benchmark or production workflow is rerun by the local test runner.
 
-The project's broader goals remain in [plan.md](plan.md) and recorded progress in [Truth.md](Truth.md). A demo video and complete correlated production trace are not supplied by this documentation pass.
+The project's broader goals remain in [plan.md](plan.md) and recorded progress in [Truth.md](Truth.md). The demo script is [docs/demo-script.md](docs/demo-script.md); the recorded video is supplied separately by the team. Live rollout evidence is in `docs/test-evidence/2026-10-20/`. No complete correlated production trace (scan to deck in one chain of execution IDs) is claimed.
