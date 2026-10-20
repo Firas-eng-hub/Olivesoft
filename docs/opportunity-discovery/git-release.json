@@ -1,0 +1,22 @@
+{
+  "url": "https://olivesoft-lime.vercel.app",
+  "page_status": 200,
+  "pipeline_route_unauthenticated_status": 401,
+  "add_to_pipeline_frontend_served": true,
+  "verified_at": "2026-10-20",
+  "feature_commit": "681e1cdb2e7ef951cf686299d2e900466c9d3c0d",
+  "branch": "main",
+  "git_commit_statuses": [
+    {
+      "context": "Vercel – olivesoft",
+      "state": "success",
+      "url": "https://vercel.com/mohamed-firas-berriris-projects/olivesoft/59Cnk6Q9RkqAQNDXhSEUEJzuXhNQ"
+    },
+    {
+      "context": "Vercel – olivesoft-og6r",
+      "state": "success",
+      "url": "https://vercel.com/mohamed-firas-berriris-projects/olivesoft-og6r/7qRZjsGpJSD9fouBJqkthtKTUEk5"
+    }
+  ],
+  "authenticated_production_browser": "Not verified; no workspace password was available locally."
+}
