@@ -31,7 +31,7 @@ export interface Artifact {
 export interface Job {
   id: string;
   leadId: string;
-  operation: "intake" | "proposal" | "retry";
+  operation: "intake" | "proposal" | "retry" | "research" | "draft";
   state: JobState;
   stage: string;
   progress: number;
@@ -49,6 +49,54 @@ export interface LeadProposal {
   pptxId: string | null;
   pdfId: string | null;
   updatedAt: string | null;
+}
+
+/** One verbatim excerpt from a page a research tool returned (workflow 02). */
+export interface ProspectCitation {
+  url: string;
+  title: string;
+  claim: string;
+  excerpt: string;
+  field: string | null;
+  retrievedAt: string | null;
+}
+
+/** Sourced revenue or annual budget range; null when no source published it. */
+export interface ProspectRevenue {
+  min: number;
+  max: number;
+  currency: string;
+  year: number;
+  basis: "revenue" | "annual_budget" | "operating_budget";
+  sourceUrl: string;
+}
+
+export interface ProspectFact {
+  name: string;
+  detail: string | null;
+  year: number | null;
+  sourceUrls: string[];
+}
+
+export interface ProspectNeed {
+  need: string;
+  source: "tender" | "public";
+  sourceUrls: string[];
+}
+
+/** Latest prospect research of a lead, limited to claims backed by a stored citation. */
+export interface ProspectResearch {
+  organisation: string | null;
+  sector: string | null;
+  revenue: ProspectRevenue | null;
+  projects: ProspectFact[];
+  partners: ProspectFact[];
+  needs: ProspectNeed[];
+  citations: ProspectCitation[];
+  partial: boolean;
+  warnings: string[];
+  retrievedAt: string | null;
+  toolCalls: number | null;
 }
 
 export interface Lead {
@@ -77,6 +125,9 @@ export interface Lead {
   evidence: Evidence[];
   artifacts: Artifact[];
   proposal?: LeadProposal | null;
+  /** Automatic first draft (fit above 70%, no click; workflow 07 -> 24, migration 027). */
+  draft?: LeadProposal | null;
+  prospect?: ProspectResearch | null;
   priority: "High" | "Medium" | "Low";
   source: string;
 }

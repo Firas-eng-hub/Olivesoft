@@ -1,5 +1,6 @@
 import { authorized, n8nConfig, n8nRequest, N8nRequestError } from "@/lib/n8n-server";
 import { randomUUID } from "node:crypto";
+import { checkTenderFile, checkTenderMeta, forwardTenderFile, TENDER_FILE_MAX } from "@/lib/tender-file";
 
 export const runtime = "nodejs";
 
@@ -7,6 +8,7 @@ export async function POST(request: Request) {
   const config = n8nConfig();
   if (!config) return Response.json({ error: "Opportunity intake is not configured." }, { status: 503 });
   if (!authorized(request, config.teamPassword)) return Response.json({ error: "Workspace access denied." }, { status: 401 });
+  if (request.headers.get("content-type")?.startsWith("multipart/form-data")) return fileIntake(request, config);
   let body: unknown;
   try { body = await request.json(); } catch { return Response.json({ error: "Invalid request." }, { status: 400 }); }
   if (!body || typeof body !== "object") return Response.json({ error: "Invalid request." }, { status: 400 });
@@ -37,4 +39,22 @@ export async function POST(request: Request) {
     if (cause instanceof N8nRequestError && cause.status === 409) return Response.json({ error: "This request key was used for different opportunity details." }, { status: 409 });
     return Response.json({ error: "n8n could not create the opportunity." }, { status: 502 });
   }
+}
+
+/** Add opportunity from a PDF, DOCX or TXT tender: n8n 17 extracts the text and the quoted requirements, then queues intake. */
+async function fileIntake(request: Request, config: { origin: string; apiKey: string }) {
+  if (Number(request.headers.get("content-length") ?? 0) > TENDER_FILE_MAX + 64 * 1024) return Response.json({ error: "The file must be between 1 byte and 10 MB." }, { status: 413 });
+  let form: FormData;
+  try { form = await request.formData(); } catch { return Response.json({ error: "Invalid upload body." }, { status: 400 }); }
+  const file = form.get("file");
+  if (!(file instanceof File)) return Response.json({ error: "Choose a tender file." }, { status: 400 });
+  const meta = checkTenderMeta(Object.fromEntries(["title", "organization", "summary", "deadline"].map((k) => [k, form.get(k) ?? ""])));
+  if (!meta.ok) return Response.json({ error: meta.error }, { status: meta.status });
+  if (file.size > TENDER_FILE_MAX) return Response.json({ error: "The file must be between 1 byte and 10 MB." }, { status: 413 });
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const checked = checkTenderFile(file.name, file.type, bytes);
+  if (!checked.ok) return Response.json({ error: checked.error }, { status: checked.status });
+  const key = request.headers.get("idempotency-key") || randomUUID();
+  if (!/^[A-Za-z0-9_-]{8,200}$/.test(key)) return Response.json({ error: "Invalid idempotency key." }, { status: 400 });
+  return forwardTenderFile(config, { bytes, filename: checked.value.filename, mime: file.type.split(";")[0].trim().toLowerCase(), meta: meta.value, key });
 }

@@ -1,4 +1,4 @@
-import type { DashboardData, Evidence, Job, Lead, LeadProposal, LeadStage, ProfileAssessment, RequirementMatch } from "./types";
+import type { DashboardData, Evidence, Job, Lead, LeadProposal, LeadStage, ProfileAssessment, ProspectCitation, ProspectFact, ProspectNeed, ProspectResearch, ProspectRevenue, RequirementMatch } from "./types";
 
 type RecordValue = Record<string, unknown>;
 
@@ -54,6 +54,63 @@ function proposal(value: unknown): LeadProposal | null {
     pptxId: uuid(row.pptx_artifact_id),
     pdfId: uuid(row.pdf_artifact_id),
     updatedAt: date(row.updated_at),
+  };
+}
+
+function httpsUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 2000) return null;
+  try { return new URL(value).protocol === "https:" ? value : null; } catch { return null; }
+}
+
+/**
+ * Latest prospect row (workflow 08 lead detail). Only claims backed by a stored https citation with a verbatim
+ * excerpt are exposed; anything else is dropped, so the panel never shows an uncited fact.
+ */
+export function mapProspect(value: unknown): ProspectResearch | null {
+  const row = object(value);
+  if (!Object.keys(row).length) return null;
+  const citations: ProspectCitation[] = [];
+  for (const item of array(row.evidence)) {
+    const c = object(item), url = httpsUrl(c.url), excerpt = string(c.excerpt), claim = string(c.claim);
+    if (!url || excerpt.length < 20 || claim.length < 4) continue;
+    if (citations.some((x) => x.url === url && x.excerpt === excerpt)) continue;
+    citations.push({ url, title: string(c.title, new URL(url).hostname).slice(0, 200), claim: claim.slice(0, 300), excerpt: excerpt.slice(0, 500),
+      field: string(c.field) || null, retrievedAt: date(c.retrieved_at) });
+  }
+  const cited = new Set(citations.map((c) => c.url));
+  const fieldCited = (field: string) => citations.some((c) => c.field === field || c.field === null);
+  const urls = (v: unknown) => array(v).map((u) => httpsUrl(u)).filter((u): u is string => Boolean(u && cited.has(u)));
+  const facts = (list: unknown, detailKey: string): ProspectFact[] => array(list).flatMap((item) => {
+    const f = object(item), name = string(f.name), sourceUrls = urls(f.source_urls);
+    if (!name || !sourceUrls.length) return [];
+    const year = Number(f.year);
+    return [{ name: name.slice(0, 160), detail: string(f[detailKey]) || null, year: Number.isInteger(year) && year > 1900 && year < 2200 ? year : null, sourceUrls }];
+  }).slice(0, 5);
+  const needs: ProspectNeed[] = array(row.needs).flatMap((item): ProspectNeed[] => {
+    if (typeof item === "string") return item.trim() ? [{ need: item.trim().slice(0, 300), source: "tender", sourceUrls: [] }] : [];
+    const n = object(item), need = string(n.need ?? n.label ?? n.text);
+    if (!need) return [];
+    if (string(n.source) === "public") { const sourceUrls = urls(n.source_urls); return sourceUrls.length ? [{ need: need.slice(0, 300), source: "public", sourceUrls }] : []; }
+    return [{ need: need.slice(0, 300), source: "tender", sourceUrls: [] }];
+  }).slice(0, 12);
+  const r = object(row.revenue_range);
+  const min = Number(r.min), max = Number(r.max), year = Number(r.year), sourceUrl = httpsUrl(r.source_url);
+  const revenue: ProspectRevenue | null = Number.isFinite(min) && Number.isFinite(max) && min > 0 && min <= max && Number.isInteger(year)
+    && /^[A-Z]{3}$/.test(String(r.currency)) && ["revenue", "annual_budget", "operating_budget"].includes(String(r.basis)) && sourceUrl && cited.has(sourceUrl)
+    ? { min, max, currency: String(r.currency), year, basis: r.basis as ProspectRevenue["basis"], sourceUrl } : null;
+  const research = object(row.research), toolCalls = Number(research.tool_calls);
+  return {
+    organisation: string(row.org_name) || null,
+    sector: string(row.sector) && fieldCited("sector") ? string(row.sector).slice(0, 120) : null,
+    revenue,
+    projects: facts(row.projects, "description"),
+    partners: facts(row.partners, "role"),
+    needs,
+    citations,
+    partial: row.partial !== false,
+    warnings: array(row.warnings).filter((w): w is string => typeof w === "string" && w.trim().length > 0).map((w) => w.slice(0, 240)).slice(0, 20),
+    retrievedAt: date(row.retrieved_at ?? row.created_at),
+    toolCalls: Number.isInteger(toolCalls) && toolCalls >= 0 ? toolCalls : null,
   };
 }
 
@@ -157,6 +214,8 @@ export function mapLead(value: unknown): Lead {
       return { id: string(artifact.id), kind: kind as "pdf" | "pptx", name: `${organization}_Proposal.${kind}` };
     }).filter((artifact) => artifact.id && (artifact.kind === "pdf" || artifact.kind === "pptx")),
     proposal: proposal(row.proposal),
+    draft: proposal(row.draft),
+    prospect: mapProspect(row.prospect),
     priority: "Medium",
     source,
   };
@@ -173,7 +232,7 @@ export function mapJobsResponse(value: unknown): Job[] {
     return {
       id: string(row.id),
       leadId: string(row.lead_id),
-      operation: operation === "proposal" || operation === "retry" ? operation : "intake",
+      operation: ["proposal", "retry", "research", "draft"].includes(operation) ? operation : "intake",
       state: state === "completed" || state === "succeeded" ? "completed" : state === "failed" ? "failed" : state === "running" ? "running" : "queued",
       stage: string(row.stage, "Queued"),
       progress: state === "completed" || state === "succeeded" ? 100 : 0,
