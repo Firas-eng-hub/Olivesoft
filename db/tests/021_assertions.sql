@@ -26,6 +26,17 @@ BEGIN
     RAISE EXCEPTION 'mandatory flag was lost';
   END IF;
 
+  -- 023: the deadline kind is stored on the candidate and passed to the lead.
+  IF to_regclass('public.opportunity_candidates') IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.columns
+       WHERE table_name='opportunity_candidates' AND column_name='deadline_kind') THEN
+    SELECT * INTO v_other FROM public.record_discovered_opportunity(v_base || jsonb_build_object(
+      'external_id','2026-90004','source_url','https://ted.europa.eu/en/notice/-/detail/2026-90004','deadline_kind','request'));
+    IF (SELECT deadline_kind FROM public.opportunity_candidates WHERE id=v_other.candidate_id) IS DISTINCT FROM 'request' OR
+       (SELECT raw_payload->>'deadline_kind' FROM public.leads WHERE id=v_other.lead_id) IS DISTINCT FROM 'request' THEN
+      RAISE EXCEPTION 'deadline kind was not kept';
+    END IF;
+  END IF;
+
   -- A re-scan with an empty extraction keeps the stored requirements and stays queued.
   SELECT * INTO v_again FROM public.record_discovered_opportunity(v_base || jsonb_build_object('requirements','[]'::jsonb,'deadline',NULL));
   SELECT * INTO v_row FROM public.opportunity_candidates WHERE id=v_first.candidate_id;

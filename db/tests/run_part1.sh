@@ -22,6 +22,6 @@ run db/tests/006_base_fixture.sql db/migrations/006_pipeline_jobs.sql db/migrati
   db/tests/007_assertions.sql
 # Fingerprints of the functions 021 replaces, to compare with the live project before applying it.
 q -At -c "SELECT p.proname||' '||md5(pg_get_functiondef(p.oid)) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('record_discovered_opportunity','persist_requirement_matrix','claim_pipeline_job','complete_pipeline_stage','proposal_seed_from_lead') ORDER BY 1"
-run db/migrations/021_discovery_quality.sql db/migrations/022_test_leads.sql ${PART1_EXTRA:-} \
+run db/migrations/021_discovery_quality.sql db/migrations/022_test_leads.sql db/migrations/023_deadline_kind.sql ${PART1_EXTRA:-} \
   db/tests/017_assertions.sql db/tests/018_assertions.sql db/tests/019_assertions.sql db/tests/021_assertions.sql
 echo "part 1 database checks passed"

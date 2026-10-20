@@ -47,7 +47,8 @@ const EXTRACTION_PROMPT = [
   'external_id (copy it from the input), organization (buyer name or ""), deadline (submission deadline YYYY-MM-DD or ""),',
   'language (ISO 639-1 code of the source text), it_relevant (true only when the contract mainly buys IT services or software',
   'that OliveSoft could deliver; false for hardware or equipment supply, licence resale only, medical, construction, furniture,',
-  'exhibitions, printing or other goods and services), relevance_quote (exact text from the source supporting it_relevant),',
+  'exhibitions, printing or other goods and services, and for licence purchases, renewals, subscriptions or enterprise',
+  'agreements for third-party software without implementation or development work), relevance_quote (exact text from the source supporting it_relevant),',
   'requirements (at most 15 objects {label, quote, mandatory, kind}) and context (at most 5 short strings).',
   'A requirement is a capability, deliverable, technology, certification, staffing level or reference the supplier must bring.',
   'label: a short English statement of it (max 200 characters). quote: the exact contiguous source text that states it, copied',
@@ -64,9 +65,13 @@ const first=v=>values(v)[0]??'';
 const rows=$input.all().flatMap((page,pageIndex)=>(page.json.notices??[]).map(n=>{
   const id=String(n['publication-number']??'');
   const body=[...new Set([...values(n['description-proc']),...values(n['description-lot'])].filter(Boolean))].join('\n').slice(0,20000);
-  const deadlines=[...new Set(values(n['deadline-receipt-tender-date-lot']).map(v=>v.slice(0,10)).filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v)))];
+  // Open procedures give a tender deadline; negotiated procedures and competitive dialogues only a deadline for
+  // requests to participate. Lots with different tender deadlines keep the earliest one.
+  const dates=f=>[...new Set(values(n[f]).map(v=>v.slice(0,10)).filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v)))].sort();
+  const tender=dates('deadline-receipt-tender-date-lot'),request=dates('deadline-receipt-request-date-lot');
+  const deadline=tender[0]??request[0]??null,deadline_kind=tender.length>1?'tender_earliest':tender.length?'tender':request.length?'request':null;
   const language=LANG[String((Array.isArray(n['official-language'])?n['official-language'][0]:n['official-language'])??'').toUpperCase()]??null;
-  return {json:{source:'ted',external_id:id,source_url:'https://ted.europa.eu/en/notice/-/detail/'+id,title:first(n['notice-title']).slice(0,180)||'Notice '+id,organization:first(n['buyer-name']).slice(0,120)||'Unknown buyer',summary:body.slice(0,700)||'Official TED competition notice. Scope needs review.',published_at:String(n['publication-date']??'').slice(0,10),deadline:deadlines.length===1?deadlines[0]:null,ambiguous_deadline:deadlines.length>1,language,source_text:body},pairedItem:{item:pageIndex}}
+  return {json:{source:'ted',external_id:id,source_url:'https://ted.europa.eu/en/notice/-/detail/'+id,title:first(n['notice-title']).slice(0,180)||'Notice '+id,organization:first(n['buyer-name']).slice(0,120)||'Unknown buyer',summary:body.slice(0,700)||'Official TED competition notice. Scope needs review.',published_at:String(n['publication-date']??'').slice(0,10),deadline,deadline_kind,language,source_text:body},pairedItem:{item:pageIndex}}
 })).filter(x=>x.json.external_id);
 return rows.length?rows:[{json:{skip:true},pairedItem:{item:0}}];`;
 
@@ -97,11 +102,11 @@ return $input.all().map((item,i)=>{
   const organization=(src.organization==='Review source'&&org&&body.includes(norm(org))?org:src.organization).slice(0,120);
   const date=String(src.deadline||out.deadline||'').slice(0,10);
   const validDate=/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;
-  const deadline=!src.ambiguous_deadline&&validDate&&(text.includes(date)||src.source==='ted'&&src.deadline===date)?date:null;
+  const deadline=validDate&&(text.includes(date)||src.source==='ted'&&src.deadline===date)?date:null;
+  const deadline_kind=deadline?(src.deadline===deadline&&src.deadline_kind?src.deadline_kind:'tender'):null;
   const language=src.language??(/^[a-z]{2}$/.test(String(out.language??''))?out.language:null);
   const it_relevant=typeof out.it_relevant==='boolean'?out.it_relevant:null;
-  const {ambiguous_deadline,...candidate}=src;
-  return {json:{...candidate,organization,deadline,language,it_relevant,requirements,extraction_evidence:requirements.map(r=>({quote:r.quote,source_url:src.source_url}))},pairedItem:{item:i}};
+  return {json:{...src,organization,deadline,deadline_kind,language,it_relevant,requirements,extraction_evidence:requirements.map(r=>({quote:r.quote,source_url:src.source_url}))},pairedItem:{item:i}};
 });`;
 
 function patch14() {
@@ -111,7 +116,7 @@ function patch14() {
     return;
   }
   const ted = find(w, 'TED recent IT notices');
-  ted.parameters.jsonBody = `={{ JSON.stringify({query:'main-classification-proc IN (72000000 48000000) AND notice-type=cn-standard AND publication-date>='+$now.minus({days:2}).toFormat('yyyyMMdd')+' SORT BY publication-number DESC',fields:['publication-number','notice-title','buyer-name','publication-date','description-proc','description-lot','deadline-receipt-tender-date-lot','official-language','organisation-country-buyer','main-classification-proc'],page:1,limit:${TED_PAGE},paginationMode:'PAGE_NUMBER'}) }}`;
+  ted.parameters.jsonBody = `={{ JSON.stringify({query:'main-classification-proc IN (72000000 48000000) AND notice-type=cn-standard AND publication-date>='+$now.minus({days:2}).toFormat('yyyyMMdd')+' SORT BY publication-number DESC',fields:['publication-number','notice-title','buyer-name','publication-date','description-proc','description-lot','deadline-receipt-tender-date-lot','deadline-receipt-request-date-lot','official-language','organisation-country-buyer','main-classification-proc'],page:1,limit:${TED_PAGE},paginationMode:'PAGE_NUMBER'}) }}`;
   const pg = ted.parameters.options.pagination.pagination;
   pg.completeExpression = `={{ ($response.body.notices ?? []).length === 0 || ($response.body.totalNoticeCount != null && ($pageCount + 1) * ${TED_PAGE} >= Number($response.body.totalNoticeCount)) }}`;
   pg.maxRequests = TED_PAGES;
@@ -282,6 +287,7 @@ function patch15() {
     'LEFT JOIN public.opportunity_acceptances a ON a.lead_id=c.resolved_lead_id\nWHERE c.row_rank=1',
     'LEFT JOIN public.opportunity_acceptances a ON a.lead_id=c.resolved_lead_id\nLEFT JOIN public.leads l ON l.id=c.resolved_lead_id\nWHERE c.row_rank=1 AND NOT coalesce(l.is_test,false)',
     'LEFT JOIN public.leads l ON l.id=c.resolved_lead_id');
+  list.parameters.query = swap(list.parameters.query, 'c.review_reason,c.language,', 'c.review_reason,c.language,c.deadline_kind,', 'c.deadline_kind');
   save(f, w);
 }
 

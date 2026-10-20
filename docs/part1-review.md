@@ -79,7 +79,7 @@ All workflow edits are produced by `n8n/scripts/part1_workflows.js`, which is id
 - **Test leads.** The 5 test leads are flagged `is_test` and hidden from the lead and opportunity lists.
 
 ## Follow-ups
-1. **Offers held for `NO_DEADLINE` include real IT offers** (SAP S/4HANA, application maintenance). These notices have per-lot or missing deadlines. Accept a deadline the model finds in the text, or the earliest lot deadline, and flag it.
+1. ~~Offers held for `NO_DEADLINE`~~ **Done (023, live 2026-10-20).** Those 9 notices were negotiated procedures and competitive dialogues that publish only a deadline for requests to participate. The scan now reads it (`deadline_kind='request'`) and keeps the earliest lot deadline when lots differ. Licence-only purchases are also excluded by the relevance prompt.
 2. **Some licence-only purchases still pass as IT** (e.g. an ArcGIS enterprise agreement). Matching then scores them 0%, which is acceptable, but the relevance prompt could exclude them earlier.
 3. **The remaining review items:**
    - RAG benchmark 11 uses IDs that can never match.

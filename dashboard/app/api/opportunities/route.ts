@@ -27,6 +27,7 @@ export async function GET(request: Request) {
       source: String(row.source ?? ""),
       publishedAt: row.published_at ? String(row.published_at) : null,
       deadline: row.deadline ? String(row.deadline) : null,
+      deadlineKind: ["tender", "tender_earliest", "request"].includes(String(row.deadline_kind)) ? String(row.deadline_kind) as "tender" | "tender_earliest" | "request" : null,
       status: String(row.status ?? "needs_review"),
       reviewReason: row.review_reason ? String(row.review_reason) : null,
       leadId: row.lead_id ? String(row.lead_id) : null,

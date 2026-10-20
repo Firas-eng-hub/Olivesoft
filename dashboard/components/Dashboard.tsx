@@ -289,6 +289,7 @@ export default function Dashboard() {
   const leads = allLeads.filter((lead) => lead.pipelineIncluded === true);
   const jobs = data?.jobs ?? [];
   const selected = allLeads.find((lead) => lead.id === selectedId) ?? leads[0];
+  useEffect(() => { document.querySelector(".proposal-item.selected")?.scrollIntoView({ block: "nearest" }); }, [selectedId, view]);
   const selectedProposalJob = jobs.find((job) => job.leadId === (selected?.id ?? "") && job.operation === "proposal" && job.state === "running");
   const filtered = useMemo(() => leads.filter((lead) => {
     const text = `${lead.title} ${lead.organization} ${lead.tags.join(" ")} ${lead.id}`.toLowerCase();
