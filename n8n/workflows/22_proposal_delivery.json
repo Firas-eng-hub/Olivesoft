@@ -349,7 +349,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ new URL($execution.resumeUrl).origin + '/webhook/olivesoft/v1/proposals/content' }}",
+        "url": "={{ $execution.resumeUrl.split('/webhook-waiting/')[0] + '/webhook/olivesoft/v1/proposals/content' }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,

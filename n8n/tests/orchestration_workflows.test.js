@@ -128,7 +128,7 @@ test('17 and 22 return {statusCode, body} to an internal caller and keep Respond
     assert.ok(w.nodes.some(n => n.type.endsWith('.webhook')), 'webhook kept');
   }
   const run = wf('22_proposal_delivery.json').nodes.find(n => n.name === 'Run existing content');
-  assert.equal(run.parameters.url, "={{ new URL($execution.resumeUrl).origin + '/webhook/olivesoft/v1/proposals/content' }}");
+  assert.equal(run.parameters.url, "={{ $execution.resumeUrl.split('/webhook-waiting/')[0] + '/webhook/olivesoft/v1/proposals/content' }}");
   assert.doesNotMatch(JSON.stringify(wf('19_proposal_content.json')), /executeWorkflow/, '19 stays webhook-only');
 });
 
@@ -281,5 +281,29 @@ test('orchestration generator is idempotent and the committed exports are its ou
   for (const [file, patch] of Object.entries(orchestration.PATCHES)) {
     const committed = wf(file);
     assert.deepEqual(patch(structuredClone(committed)), committed, file);
+  }
+});
+
+// n8n expressions have no URL constructor: `new URL(...)` throws "URL is not a constructor". Workflow 22 once built the
+// address of the content workflow that way; the HTTP node (continue on error) swallowed the error, so every generation
+// failed at the content step with DELIVERY_STEP_FAILED while the Node-based tests passed.
+test('22 builds the content workflow address without the URL constructor, from the instance that runs it', () => {
+  const expression = wf('22_proposal_delivery.json').nodes.find(n => n.name === 'Run existing content').parameters.url;
+  const evaluate = (expr, resumeUrl) => new Function('$execution', 'URL', `return (${expr.slice(3, -2)});`)({ resumeUrl }, undefined);
+  assert.ok(expression.startsWith('={{') && expression.endsWith('}}'));
+  for (const host of ['https://n8n.example.test', 'https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net', 'http://localhost:5678']) {
+    assert.equal(evaluate(expression, `${host}/webhook-waiting/19490?signature=0ace03686ce5894824c03f159f8bc190b839de08b96c2dce90ca143c861190cc`),
+      `${host}/webhook/olivesoft/v1/proposals/content`);
+  }
+  assert.doesNotMatch(expression, /\bnew URL\b|\bURL\(/);
+  const former = "={{ new URL($execution.resumeUrl).origin + '/webhook/olivesoft/v1/proposals/content' }}";
+  assert.throws(() => evaluate(former, 'https://n8n.example.test/webhook-waiting/1'), /not a constructor/);
+});
+
+test('no node expression in any export uses the URL constructor (Code nodes are checked separately)', () => {
+  for (const file of fs.readdirSync(path.join(__dirname, '../workflows')).filter(f => f.endsWith('.json'))) {
+    for (const n of wf(file).nodes.filter(n => !n.type.endsWith('.code') && !n.type.endsWith('.stickyNote'))) {
+      assert.doesNotMatch(JSON.stringify(n.parameters ?? {}), /new URL\(/, `${file}: ${n.name}`);
+    }
   }
 });
