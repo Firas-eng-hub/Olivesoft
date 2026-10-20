@@ -39,3 +39,44 @@ The only query that did not rank its target first was S03 ("dimensional modellin
 Gate (hit@5 ≥ 0.9, hit@1 ≥ 0.7): passed. Run on n8n execution **18597**, stored as evaluation run `d68034aa-74e6-47e1-9120-43d8968090aa`.
 
 **Conclusion.** Retrieval finds the right OliveSoft document. The negatives still return documents, with top scores up to 0.613, only 0.03 below the weakest labelled hit. A fixed similarity cut-off would therefore drop true matches, so filtering is left to the requirement judge in workflow 05, which marks such requirements unknown or unsupported. Rerun the generator and the workflow after the knowledge base changes.
+
+## Requirement matching benchmark, configuration A (2026-10-20)
+
+Retrieval alone (the section above) does not show that the right CVs and projects are matched to a tender requirement. This run measures the decision itself.
+
+**Method.** The three labelled tenders of `fixtures/corpus/labels/match_matrix.json` (T-001 to T-003, 24 requirements, each labelled supported, partial or unsupported with its supporting documents) were inserted as `is_test` leads in the live database, with the answer labels removed from the stored payload. The live workflow 05 matched them (execution 19301, 68 s, no warnings, nothing retried) with the live defaults: dense search, top 5, filter `source=supabase_storage`, DeepSeek judge. Scoring uses `n8n/contracts/match-metrics.js` on the persisted `requirement_judgments` and `matches`. The test rows were deleted afterwards. Raw result: `docs/benchmarks/matching-2026-10-20.json`.
+
+| Metric | Result |
+|---|---|
+| Requirements judged | 24 |
+| Accuracy | 83.3% (20/24) |
+| Macro-F1 | 0.786 |
+| Unknown rate | 4.2% (1/24) |
+| Evidence precision | 50.0% |
+| Evidence recall | 25.4% |
+
+| Expected \ Judged | supported | partial | unsupported | unknown |
+|---|---|---|---|---|
+| supported (14) | 13 | 1 | 0 | 0 |
+| partial (4) | 0 | 4 | 0 | 0 |
+| unsupported (6) | 0 | 2 | 3 | 1 |
+
+| Class | Precision | Recall | F1 |
+|---|---|---|---|
+| supported | 1.00 | 0.93 | 0.96 |
+| partial | 0.57 | 1.00 | 0.73 |
+| unsupported | 1.00 | 0.50 | 0.67 |
+
+| Tender | Expected coverage | Judged coverage | Error |
+|---|---|---|---|
+| T-001 | 69% | 63% | -6 |
+| T-002 | 62% | 69% | +7 |
+| T-003 | 69% | 75% | +6 |
+
+**Reading the result.**
+- Nothing labelled supported or partial was ever judged unsupported, and no unsupported requirement was judged supported. The judge never invents a full match.
+- The four errors are cautious or generous by one step: T-001 R5 (API governance) judged partial instead of supported, and R7 (Kubernetes with a service mesh) judged unknown instead of unsupported. In T-002 R7 (on-premise LLM fine-tuning) and T-003 R7 (on-premise GPU cluster) the judge gave **partial** because LLM and GenAI delivery experience is adjacent. This over-generosity on adjacent skills is the main weakness, and it lowers partial precision to 0.57.
+- Coverage is within 7 points of the label on all three tenders.
+- Evidence recall is low by construction: the labels list up to five supporting documents per requirement and the judge cites the one to three it needs. Precision of 50% counts a cited document as wrong when it is a valid one the labels did not list (for example a stack document next to a project). Both numbers describe evidence breadth, not decision quality.
+
+**Limits.** Three tenders and 24 requirements are a small sample, and the fixtures were written by the same team as the corpus. This is configuration A only; the retrieval variants (dense top 10, balanced, hybrid) still need workflow 04 to expose them before they can be measured.

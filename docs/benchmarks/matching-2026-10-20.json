@@ -1,0 +1,497 @@
+{
+  "run": "b1-2026-10-20-8f0aa175",
+  "date": "2026-10-20",
+  "configuration": {
+    "id": "A",
+    "strategy": "dense",
+    "top_k": 5,
+    "note": "live defaults of workflows 04 and 05 at 2026-10-20"
+  },
+  "method": "3 labelled tenders (24 requirements) inserted as is_test leads, matched by the live workflow 05 (execution 19301), scored from the persisted requirement_judgments and matches with n8n/contracts/match-metrics.js. Test rows deleted afterwards.",
+  "metrics": {
+    "requirements": 24,
+    "confusion": {
+      "supported": {
+        "supported": 13,
+        "partial": 1,
+        "unsupported": 0,
+        "unknown": 0
+      },
+      "partial": {
+        "supported": 0,
+        "partial": 4,
+        "unsupported": 0,
+        "unknown": 0
+      },
+      "unsupported": {
+        "supported": 0,
+        "partial": 2,
+        "unsupported": 3,
+        "unknown": 1
+      }
+    },
+    "accuracy": 0.8333333333333334,
+    "macro_f1": 0.7856341189674523,
+    "by_class": {
+      "supported": {
+        "precision": 1,
+        "recall": 0.9285714285714286,
+        "f1": 0.9629629629629629
+      },
+      "partial": {
+        "precision": 0.5714285714285714,
+        "recall": 1,
+        "f1": 0.7272727272727273
+      },
+      "unsupported": {
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6666666666666666
+      }
+    },
+    "unknown_rate": 0.041666666666666664,
+    "evidence_precision": 0.5,
+    "evidence_recall": 0.2542372881355932,
+    "unmapped_document_ids": [],
+    "tenders": [
+      {
+        "tender_id": "T-001",
+        "expected_coverage_pct": 69,
+        "predicted_coverage_pct": 63,
+        "coverage_error_pct": -6,
+        "requirements": [
+          {
+            "requirement_id": "R1",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P06"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R2",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P13"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R3",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P05"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R4",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P14"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R5",
+            "predicted": "partial",
+            "expected": "supported",
+            "evidence": [
+              "C01",
+              "STK-01"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R6",
+            "predicted": "partial",
+            "expected": "partial",
+            "evidence": [
+              "P10"
+            ],
+            "true_positive_evidence": 0
+          },
+          {
+            "requirement_id": "R7",
+            "predicted": "unknown",
+            "expected": "unsupported",
+            "evidence": [],
+            "true_positive_evidence": 0
+          },
+          {
+            "requirement_id": "R8",
+            "predicted": "unsupported",
+            "expected": "unsupported",
+            "evidence": [
+              "P12"
+            ],
+            "true_positive_evidence": 0
+          }
+        ]
+      },
+      {
+        "tender_id": "T-002",
+        "expected_coverage_pct": 62,
+        "predicted_coverage_pct": 69,
+        "coverage_error_pct": 7,
+        "requirements": [
+          {
+            "requirement_id": "R1",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P13"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R2",
+            "predicted": "partial",
+            "expected": "partial",
+            "evidence": [
+              "C05",
+              "STK-03"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R3",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P13"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R4",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "STK-03"
+            ],
+            "true_positive_evidence": 0
+          },
+          {
+            "requirement_id": "R5",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P08"
+            ],
+            "true_positive_evidence": 0
+          },
+          {
+            "requirement_id": "R6",
+            "predicted": "partial",
+            "expected": "partial",
+            "evidence": [
+              "P04",
+              "P15",
+              "STK-04"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R7",
+            "predicted": "partial",
+            "expected": "unsupported",
+            "evidence": [
+              "P15",
+              "STK-04"
+            ],
+            "true_positive_evidence": 0
+          },
+          {
+            "requirement_id": "R8",
+            "predicted": "unsupported",
+            "expected": "unsupported",
+            "evidence": [
+              "P04"
+            ],
+            "true_positive_evidence": 0
+          }
+        ]
+      },
+      {
+        "tender_id": "T-003",
+        "expected_coverage_pct": 69,
+        "predicted_coverage_pct": 75,
+        "coverage_error_pct": 6,
+        "requirements": [
+          {
+            "requirement_id": "R1",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P15"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R2",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P15"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R3",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "STK-04"
+            ],
+            "true_positive_evidence": 0
+          },
+          {
+            "requirement_id": "R4",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P04"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R5",
+            "predicted": "supported",
+            "expected": "supported",
+            "evidence": [
+              "P14"
+            ],
+            "true_positive_evidence": 1
+          },
+          {
+            "requirement_id": "R6",
+            "predicted": "partial",
+            "expected": "partial",
+            "evidence": [
+              "C13",
+              "P10"
+            ],
+            "true_positive_evidence": 2
+          },
+          {
+            "requirement_id": "R7",
+            "predicted": "partial",
+            "expected": "unsupported",
+            "evidence": [
+              "P15",
+              "STK-04"
+            ],
+            "true_positive_evidence": 0
+          },
+          {
+            "requirement_id": "R8",
+            "predicted": "unsupported",
+            "expected": "unsupported",
+            "evidence": [
+              "P09"
+            ],
+            "true_positive_evidence": 0
+          }
+        ]
+      }
+    ]
+  },
+  "predictions": [
+    {
+      "tender_id": "T-001",
+      "coverage": 63,
+      "requirement_judgments": [
+        {
+          "requirement_id": "R-01",
+          "status": "supported",
+          "selected_document_ids": [
+            "p06-commerce-cloud-and-erp-integration-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-02",
+          "status": "supported",
+          "selected_document_ids": [
+            "p13-etl-to-cloud-elt-migration-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-03",
+          "status": "supported",
+          "selected_document_ids": [
+            "p05-fashion-supply-chain-visibility-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-04",
+          "status": "supported",
+          "selected_document_ids": [
+            "p14-back-office-workflow-automation-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-05",
+          "status": "partial",
+          "selected_document_ids": [
+            "c01-consultant-senior-integration-mulesoft-fr-v1",
+            "stk-01-data-integration-and-api-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-06",
+          "status": "partial",
+          "selected_document_ids": [
+            "p10-toll-flow-anomaly-detection-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-07",
+          "status": "unknown",
+          "selected_document_ids": []
+        },
+        {
+          "requirement_id": "R-08",
+          "status": "unsupported",
+          "selected_document_ids": [
+            "p12-energy-operations-steering-en-v1"
+          ]
+        }
+      ]
+    },
+    {
+      "tender_id": "T-002",
+      "coverage": 69,
+      "requirement_judgments": [
+        {
+          "requirement_id": "R-01",
+          "status": "supported",
+          "selected_document_ids": [
+            "p13-etl-to-cloud-elt-migration-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-02",
+          "status": "partial",
+          "selected_document_ids": [
+            "c05-responsable-bi-senior-power-bi-fr-v1",
+            "stk-03-business-intelligence-and-analytics-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-03",
+          "status": "supported",
+          "selected_document_ids": [
+            "p13-etl-to-cloud-elt-migration-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-04",
+          "status": "supported",
+          "selected_document_ids": [
+            "stk-03-business-intelligence-and-analytics-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-05",
+          "status": "supported",
+          "selected_document_ids": [
+            "p08-regulatory-reporting-data-warehouse-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-06",
+          "status": "partial",
+          "selected_document_ids": [
+            "p04-intelligent-trademark-registration-platform-en-v1",
+            "p15-genai-customer-support-assistant-en-v1",
+            "stk-04-ai-machine-learning-and-llm-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-07",
+          "status": "partial",
+          "selected_document_ids": [
+            "p15-genai-customer-support-assistant-en-v1",
+            "stk-04-ai-machine-learning-and-llm-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-08",
+          "status": "unsupported",
+          "selected_document_ids": [
+            "p04-intelligent-trademark-registration-platform-en-v1"
+          ]
+        }
+      ]
+    },
+    {
+      "tender_id": "T-003",
+      "coverage": 75,
+      "requirement_judgments": [
+        {
+          "requirement_id": "R-01",
+          "status": "supported",
+          "selected_document_ids": [
+            "p15-genai-customer-support-assistant-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-02",
+          "status": "supported",
+          "selected_document_ids": [
+            "p15-genai-customer-support-assistant-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-03",
+          "status": "supported",
+          "selected_document_ids": [
+            "stk-04-ai-machine-learning-and-llm-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-04",
+          "status": "supported",
+          "selected_document_ids": [
+            "p04-intelligent-trademark-registration-platform-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-05",
+          "status": "supported",
+          "selected_document_ids": [
+            "p14-back-office-workflow-automation-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-06",
+          "status": "partial",
+          "selected_document_ids": [
+            "c13-ingenieur-vision-par-ordinateur-fr-v1",
+            "p10-toll-flow-anomaly-detection-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-07",
+          "status": "partial",
+          "selected_document_ids": [
+            "p15-genai-customer-support-assistant-en-v1",
+            "stk-04-ai-machine-learning-and-llm-en-v1"
+          ]
+        },
+        {
+          "requirement_id": "R-08",
+          "status": "unsupported",
+          "selected_document_ids": [
+            "p09-customer-churn-prediction-en-v1"
+          ]
+        }
+      ]
+    }
+  ]
+}
