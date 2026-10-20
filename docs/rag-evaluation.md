@@ -80,3 +80,63 @@ Retrieval alone (the section above) does not show that the right CVs and project
 - Evidence recall is low by construction: the labels list up to five supporting documents per requirement and the judge cites the one to three it needs. Precision of 50% counts a cited document as wrong when it is a valid one the labels did not list (for example a stack document next to a project). Both numbers describe evidence breadth, not decision quality.
 
 **Limits.** Three tenders and 24 requirements are a small sample, and the fixtures were written by the same team as the corpus. This is configuration A only; the retrieval variants (dense top 10, balanced, hybrid) still need workflow 04 to expose them before they can be measured.
+
+## Knowledge base completed and re-indexing proof (2026-10-20)
+
+The knowledge base now holds all five families the specification names (past projects, client portfolios, CV bank, tools, technical stacks): **55 documents, 66 Qdrant points**, every document in state `indexed`.
+
+| Family | Documents | Qdrant points |
+|---|---|---|
+| CV | 20 | 31 |
+| Project | 15 | 15 |
+| Stack | 6 | 6 |
+| Client | 8 | 8 |
+| Tool | 6 | 6 |
+
+Uploads went through the production upload webhook (workflow 12) and ingestion (workflow 03). Two defects stood in the way, both fixed:
+- the database check `knowledge_documents_asset_type_check` only allowed `cv`, `project` and `stack` (migration `029_knowledge_client_tool_types.sql`);
+- the cleanup step of the new 03 had an expression with `}}` inside `{{ }}`, which n8n cut short. The final step of a re-index therefore failed once (execution 19333) until it was fixed in `n8n/scripts/export_codex_knowledge.js`.
+
+**Re-indexing.** The three v2 variants of `fixtures/corpus/versions/` (C02, P04, STK-01) were uploaded as new versions of the existing document IDs. Snapshots are in `docs/benchmarks/reindex-before-2026-10-20.txt` and `reindex-after-2026-10-20.txt`.
+
+| Check | Before | After |
+|---|---|---|
+| Total points (and per family) | 66 | 66, same per family |
+| Points of the three documents | version 2 (2 + 1 + 1) | version 3 (2 + 1 + 1) |
+| Points of the old version | present | **gone** |
+| Text returned | v1 content (`version: v1`) | v2 content (`version: v2`; the CV text changed) |
+
+Open gap: the database keeps the superseded version rows (`state='indexed'`) next to the new one, and the new 03 does not write `chunk_count`. Both are bookkeeping only; the search results are right.
+
+## Optimisation: retrieval and matching configurations (2026-10-20)
+
+Four configurations of workflow 04 were measured on the final index, each on the 38 labelled queries (35 with an expected document, 3 with none) and on the three labelled tenders (24 requirements). Raw results: `docs/benchmarks/ablation-retrieval-2026-10-20.json` and `ablation-matching-2026-10-20.json`.
+
+| | A dense, top 5 | B dense, top 10 | C balanced, top 5 | D hybrid, top 5 |
+|---|---|---|---|---|
+| hit@1 | 1.000 | 1.000 | 1.000 | 0.743 |
+| hit@5 | 1.000 | 1.000 | 1.000 | 1.000 |
+| MRR | 1.000 | 1.000 | 1.000 | 0.871 |
+| precision@5 | 0.280 | 0.280 | 0.280 | 0.274 |
+| recall@5 | 0.831 | 0.831 | **0.855** | 0.824 |
+| nDCG@5 | 0.857 | 0.857 | **0.886** | 0.776 |
+| highest no-match top score | 0.643 | 0.643 | 0.643 | 0.500 |
+| Matching accuracy | 83.3% | 87.5% | **91.7%** | 87.5% |
+| Matching macro-F1 | 0.786 | 0.854 | **0.891** | 0.854 |
+| Unknown rate | 4.2% | 4.2% | 0.0% | 4.2% |
+| Recall of unsupported requirements | 0.50 | 0.67 | **0.83** | 0.67 |
+| Evidence precision / recall | 48% / 25% | 52% / 27% | 43% / 22% | 49% / 29% |
+
+Run IDs of the retrieval runs (`rag_evaluation_runs`): A `48ac7978`, B `23dda829`, C `7d653ce3`, D `b4bd59db`. Matching was run by the live workflow 05 (execution 19426). Configuration A reproduces the earlier matching run exactly (83.3%, macro-F1 0.786), so the setup is repeatable.
+
+**Reading the result.**
+- Retrieval is saturated: every dense or balanced variant ranks the expected document first on all 35 queries. B equals A because the ranking metrics are cut at five.
+- **Hybrid is worse** (hit@1 0.74, nDCG 0.78): the keyword branch seems to push weaker documents up (not analysed further), and its fused scores sit on a different scale (all about 0.5), so they can't be compared with the dense scores.
+- **Balanced** (the best of each family merged) gives the best recall@5 and nDCG and the best matching result, and the judge called more of the unsupported requirements "unsupported" (5 of 6 against 3 of 6). The likely reason is that it keeps CVs and stacks in the evidence set, but this was not tested separately.
+- The matching gain of C is two requirements out of 24, from one non-deterministic judge run. It is a signal, not a proof, and its evidence recall is lower than A's.
+
+**Decisions.**
+- **The production default stays dense, top 5.** The agreed rule was to change it only if a candidate beats A on both retrieval MRR and matching evidence recall without raising the no-match scores. C ties on MRR and is lower on evidence recall, so the rule is not met. C is the candidate to confirm with more labelled tenders.
+- **No score threshold is added.** With dense search the lowest labelled top score is 0.654 and the highest no-match score is 0.643. They separate, but by only 0.011 on 38 queries; a hard cut-off could drop true matches on unseen queries. The 2026-10-20 run on the earlier query set showed a gap of 0.03, so the margin is unstable.
+
+**Limits.** 38 queries and 3 tenders written by the same team as the corpus. Evidence precision and recall measure agreement with the labelled supporting documents, not decision quality: the labels list up to five documents per requirement and the judge cites the one to three it needs.

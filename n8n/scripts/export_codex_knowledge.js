@@ -51,7 +51,7 @@ return [{json:{bucket,storage_path:storagePath,doc_id:docId,version,kind:parts[0
    connect(w,'Un item par document','Resolve latest revision');
    connect(w,'Resolve latest revision','Qdrant : supprimer anciennes versions');
    // Delete both older numeric revisions and pre-fix path-based vectors for this logical document.
-   node(w,'Qdrant : supprimer anciennes versions').parameters.jsonBody="={{ JSON.stringify({filter:{should:[{must:[{key:'document_id',match:{value:$('Resolve latest revision').item.json.document_id}},{key:'version',range:{lt:Number($('Resolve latest revision').item.json.version)}}]},{key:'document_id',match:{any:$('Resolve latest revision').item.json.legacy_ids}}]}}) }}";
+   node(w,'Qdrant : supprimer anciennes versions').parameters.jsonBody="={{ JSON.stringify({filter:{should:[{must:[{key:'document_id',match:{value:$('Resolve latest revision').item.json.document_id} },{key:'version',range:{lt:Number($('Resolve latest revision').item.json.version)} }]},{key:'document_id',match:{any:$('Resolve latest revision').item.json.legacy_ids} }]} }) }}";
    put(pg('Mark document indexed',`UPDATE public.knowledge_documents SET state='indexed' WHERE doc_id=$1 AND version=$2::int AND version=(SELECT max(version) FROM public.knowledge_documents WHERE doc_id=$1) RETURNING doc_id,version,state;`,"={{ $('Validate Supabase object').first().json.doc_id }},={{ $('Validate Supabase object').first().json.version }}"));
    connect(w,'Qdrant : supprimer anciennes versions','Mark document indexed');
   }
