@@ -18,7 +18,8 @@ function createRun(workflow, mocks = {}) {
     if (typeof value !== 'string' || !value.startsWith('=')) return value;
     const body = value.slice(1);
     const parts = body.split(/(\{\{[\s\S]*?\}\})/g).filter(p => p !== '');
-    const run = expr => new Function('$json', '$', '$execution', '$now', '$input', `return (${expr});`)(item?.json ?? {}, $, execution, now, { first: () => input[0], all: () => input });
+    // n8n expressions have no URL constructor ('URL is not a constructor'); shadow it so a graph that relies on it fails here too.
+    const run = expr => new Function('$json', '$', '$execution', '$now', '$input', 'URL', `return (${expr});`)(item?.json ?? {}, $, execution, now, { first: () => input[0], all: () => input }, undefined);
     if (parts.length === 1 && /^\{\{[\s\S]*\}\}$/.test(parts[0])) return run(parts[0].slice(2, -2));
     return parts.map(p => /^\{\{[\s\S]*\}\}$/.test(p) ? String(run(p.slice(2, -2))) : p).join('');
   };

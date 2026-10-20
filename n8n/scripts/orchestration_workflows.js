@@ -90,7 +90,9 @@ const patch17 = w => K.withErrorWorkflow(K.internalEntry(w, { validate: 'Validat
 const patch19 = w => K.withErrorWorkflow(w);
 // 19 stays webhook-only (its export must not carry an Execute Workflow integration, see proposal_content.test.js),
 // so 22 keeps its HTTP call to 19 but derives the n8n origin from the running instance instead of a host literal.
-const CONTENT_URL = "={{ new URL($execution.resumeUrl).origin + '/webhook/olivesoft/v1/proposals/content' }}";
+// n8n expressions have no URL constructor (new URL(...) throws 'URL is not a constructor'), so the origin is cut from the
+// resume URL ('https://host/webhook-waiting/<id>?signature=...') with plain string handling.
+const CONTENT_URL = "={{ $execution.resumeUrl.split('/webhook-waiting/')[0] + '/webhook/olivesoft/v1/proposals/content' }}";
 function patch22(w) {
   K.internalEntry(w, { validate: 'Validate request', build: INTERNAL_BODY(['operation', 'proposalId', 'idempotencyKey', 'artifactId']), position: [0, 260] });
   find(w, 'Run existing content').parameters.url = CONTENT_URL;
