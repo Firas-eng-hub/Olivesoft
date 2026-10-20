@@ -2,9 +2,7 @@
 
 Covers scan **14**, research **02**, runner **07**, matching **05** and the read APIs **08** and **15**.
 
-**Status:**
-- Code, migrations and tests are on branch `dhiya`.
-- **Nothing is deployed yet.** Applying migrations 021/022 on the live project was blocked pending an explicit confirmation from the project owner, and the new workflows depend on them.
+**Status: live since 2026-10-20 ~00:50 UTC**, after the owner confirmed. See "Live result" below.
 
 ## What was wrong (live evidence)
 | # | Problem | Evidence |
@@ -58,13 +56,32 @@ All workflow edits are produced by `n8n/scripts/part1_workflows.js`, which is id
 - `bash db/tests/run_part1.sh`: migrations 006–022 on a throwaway PostgreSQL 17; assertions 007, 015, 017, 018, 019 and 021 pass.
 - The live definitions of the functions that 021 replaces or patches were compared with the repo before applying; they match apart from line endings.
 
-## Still open (needs the owner's go-ahead)
-1. **Apply 021, then 022, on Supabase.**
-2. **Publish workflows 14, 05, 02, 07, 08 and 15**, with credentials re-bound by node name, then check `versionId===activeVersionId`.
-3. **Requeue the 5 stuck jobs** (Germany IT, Poland, Italy, Romania, Norway) with `requeue_pipeline_job`. Their old requirements are description sentences, so only new scans benefit fully.
-4. **Run 14 once manually.** Expect 10 or more candidates, non-IT notices held as NOT_IT, capability requirements, and an IT offer scoring above 0.
-5. **Flag the 5 test leads** with `is_test=true`: `41c78752…`, `8abd8a49…`, `8f4ee6a1…`, `d29d2eb0…`, `301fcf2c…`.
-6. **Remaining review items for later:**
+## Live result (2026-10-20)
+- **Migrations and workflows.** 021 and 022 are applied. Workflows 14, 05, 02, 07, 08 and 15 are published and active, with `versionId===activeVersionId` checked. A drift check confirmed each live graph matched the reviewed version before it was replaced.
+- **One-off scan** (execution 17401, 21 s):
+  - 50 TED notices read;
+  - 31 queued with capability requirements;
+  - 10 held as `NOT_IT` (Dell servers, Microsoft/Lansweeper/PingIDM licences, M365 subscriptions);
+  - 9 held as `NO_DEADLINE`.
+
+  The schedule was set to a one-off cron for this run, then restored to daily 06:00 Africa/Tunis. Execution data saving is left on for 14 so the next scheduled run can be read.
+- **The 5 stuck jobs** were requeued and all 5 leads reached `matched` on the first attempt. Their old sentence requirements still score 0–25% (`low_fit`).
+- **New leads.** After about 20 minutes, 11 of 31 were matched with no failures or retries. Scores now separate the offers:
+
+  | Offer | Fit |
+  |---|---|
+  | German IT services | 75% (`matches_profile`) |
+  | Dutch IT services | 67% |
+  | Czech medical information system | 64% |
+  | Norwegian software consultancy | 50% |
+  | ArcGIS licence agreement, backup services, Portuguese package | 0% |
+
+- **Test leads.** The 5 test leads are flagged `is_test` and hidden from the lead and opportunity lists.
+
+## Follow-ups
+1. **Offers held for `NO_DEADLINE` include real IT offers** (SAP S/4HANA, application maintenance). These notices have per-lot or missing deadlines. Accept a deadline the model finds in the text, or the earliest lot deadline, and flag it.
+2. **Some licence-only purchases still pass as IT** (e.g. an ArcGIS enterprise agreement). Matching then scores them 0%, which is acceptable, but the relevance prompt could exclude them earlier.
+3. **The remaining review items:**
    - RAG benchmark 11 uses IDs that can never match.
    - The two ingestion branches use different embedding settings.
    - A second accept can start generation twice.
