@@ -454,3 +454,28 @@ pm run typecheck clean + color-freeze token audit (no color value added/removed 
   - **RAG benchmark.** Workflow 11 was rebuilt over the live IDs with 29 EN/FR labelled queries and 4 negatives: hit@5 29/29, hit@1 0.966, MRR 0.983 (execution 18597, run d68034aa). Negatives score up to 0.613 against a labelled minimum of 0.642, so no similarity cut-off was added and the judge stays the filter.
   - **Checks.** n8n 75/75, dashboard 23/23, typecheck clean. The browser test gained an "accept outside pipeline" step, not run locally because Playwright is not installed. The dashboard fix deploys after merge.
   - **Open.** 12 older leads still have sentence-style requirements from before 021. Supabase reports RLS disabled on 10 public tables, which is the owner's decision.
+
+- 2026-10-20 · Dhiya (with Claude) · Re-extraction of the 12 pre-021 leads (owner confirmed each live step).
+  - **Source.** The stored text was cut at 700 characters, so the full notices were re-read from the TED search API by publication number. The body was built exactly as in workflow 14, and TED returned all 12.
+  - **Backup.** Taken before any change, with status, extracted, raw_payload, candidate fields, 91 judgments and 170 matches, as a local JSON file in the session notes. A backup table was not created because the migration was declined.
+  - **Extraction.** Temporary workflow `nQ1aD2C91pWEmUEE` ran the committed EXTRACTION_PROMPT and the quote validation of 14 with no database writes (execution 18619, 9 s). 10 leads got 63 object requirements with verbatim quotes; the 63 quotes were re-checked locally against the TED text, with 0 missing. The Slovak exhibition notice (a98bf5b7) and the Norwegian medical-supply notice (cd39eb14) got no capability requirements (`it_relevant=false`) and were left unchanged.
+  - **Apply.** One guarded `execute_sql` updated, for the 10 leads, `extracted.requirements`, `raw_payload.language` and the candidate requirements, evidence, language and `it_relevant`, then set status `researched`. md5 fingerprints of the stored requirements matched the extraction file for both leads and candidates.
+  - **Re-match.** Temporary workflow `spys8QUNvxrKYisa` called the published 05 once per lead (execution 18628, 3 min) and all 10 reached `matched`. 18 leftover judgments beyond the new requirement counts were deleted, and b3a43e31 and 2175dc44 were set back to `proposal_ready`. Both temporary workflows are inactive and still need archiving in the n8n UI.
+  - **Fit before → after:**
+
+    | Lead | Before | After |
+    |---|---|---|
+    | Swiss IT b3a43e31 | 0 | 50 |
+    | Finnish IT 051331ee | 0 | 50 |
+    | Polish XDR ff667ce8 | 6 | 15 |
+    | Czech SIEM 4dc1b1f8 | 6 | 13 |
+    | Czech RAID 0c63d29e | 17 | 17 |
+    | Italian Zucchetti 16c87e0d | 25 | 17 |
+    | Romanian VMware bba0e1a9 | 17 | 13 |
+    | Swiss medical coding b24eb71d | 0 | 0 |
+    | German GIS 79d4d050 | 8 | 0 (8 unknown, 7 unsupported: no GIS evidence) |
+    | Finnish repair 2175dc44 | 0 | none (3 procedural requirements, all unknown) |
+
+    None is above 70%, so pipeline membership is unchanged. The unknown judgments carry the judge's reasons, not search failures.
+  - **Open.** The 2 non-IT leads still have sentence requirements. The Finnish repair extraction kept procedural "fill in Annex 1A/1B" items, which the prompt should exclude.
+  - **Clean-up.** The temporary workflows `nQ1aD2C91pWEmUEE` and `spys8QUNvxrKYisa` were removed through the n8n API. Like the earlier one-off runs (KB clean-up, re-match and benchmark run of 2026-10-20), they were permanently deleted, not archived, so their own executions (18563, 18567, 18597, 18619, 18628) can no longer be opened. What remains as evidence: the database state (judgments, lead status, evaluation run `d68034aa`), the workflow 05 executions they called, and these notes. Future one-off runs should be archived from the n8n UI if their executions must stay readable.
