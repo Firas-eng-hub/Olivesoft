@@ -23,6 +23,14 @@ const messages: Record<string, string> = {
   INVALID_UPLOAD: "RFP rejected. Use a nonempty UTF-8 .txt file, up to 256 KiB, with a simple filename.",
   IDEMPOTENCY_CONFLICT: "A request already exists with different inputs. Refresh status or create a new proposal.",
 };
+const stepNames: Record<string, string> = { profiles: "preparing profiles", content: "writing the content", render: "rendering the slides", upload: "saving the files" };
+/** Names the step that failed and, for a render failure, the code the renderer returned (saved by workflow 22). */
+function failureText(g: { trace: Array<{ failedStage?: string }>; qa: Record<string, unknown> | null }) {
+  const failed = [...g.trace].reverse().find((step) => step.failedStage)?.failedStage;
+  const renderer = g.qa?.renderer as { code?: string; message?: string } | undefined;
+  const reason = renderer?.code ? ` (${renderer.code}${renderer.message ? `: ${renderer.message}` : ""})` : "";
+  return `Generation failed while ${(failed && stepNames[failed]) || "running a backend step"}${reason}.`;
+}
 function problem(cause: unknown) { return cause instanceof Error ? cause.message : "Request failed. Refresh and try again."; }
 async function jsonResponse(response: Response) {
   const body = await response.json();
@@ -175,7 +183,7 @@ function ConnectedWorkspace() {
       {selected && <section className="proposal-panel" aria-busy={!detail}><div className="proposal-row"><h2>{p?.request.title ?? "Loading proposal…"}</h2><button disabled={busy} onClick={() => void action(async () => { await refresh(selected); })}>Refresh status</button></div>
         {p && <><p aria-live="polite">RFP: <strong>{p.rfpIngestion?.status ?? "awaiting upload"}</strong> · Generation: <strong>{g ? `${g.state} / ${g.stage}` : "not started"}</strong></p>
           {g && <><p>Attempt {g.attempts} of 3 · Last update {new Date(g.updatedAt).toLocaleString()}</p><ol>{g.trace.map((step, i) => <li key={`${step.at}-${i}`}>{step.stage}{step.failedStage ? ` (${step.failedStage})` : ""} — {new Date(step.at).toLocaleTimeString()}</li>)}</ol></>}
-          {g?.error && <p role="alert">Generation failed at a saved backend step. Retry only when available below.</p>}
+          {g?.error && <p role="alert">{failureText(g)} Retry only when available below.</p>}
           {p.rfpIngestion?.status !== "analyzed" && <form onSubmit={e => { e.preventDefault(); if (validFile(file)) void action(async () => { await upload(p.id, file); await refresh(p.id); }); }}><label>Resume RFP upload<input type="file" accept=".txt,text/plain" required onChange={e => setFile(e.target.files?.[0] ?? null)} /></label><button disabled={busy}>Upload and analyze</button><small>Retry the original file. Use a new proposal for a different RFP.</small></form>}
           {!g && p.rfpIngestion?.status === "analyzed" && <button disabled={busy} onClick={() => void action(() => generate(p.id))}>Accept opportunity and generate</button>}
           {g?.retryAllowed && <button disabled={busy} onClick={() => void action(() => generate(p.id, true, g.idempotencyKey))}>Retry failed or expired generation</button>}

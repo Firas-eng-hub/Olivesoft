@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const load = file => fs.readFileSync(path.join(__dirname, '../contracts', file), 'utf8');
-const agents = new Function(load('proposal-agents.js') + '\nreturn {agentCatalog,agentStrategyInput,agentStrategy,agentWritingInput,agentWrite,AGENT_PROMPTS};')();
+const agents = new Function(load('proposal-agents.js') + '\nreturn {agentParse,agentCatalog,agentStrategyInput,agentStrategy,agentWritingInput,agentWrite,AGENT_PROMPTS};')();
 const {resolvePresentationDesign} = new Function(load('presentation-design.js') + '\nreturn {resolvePresentationDesign};')();
 const outputs = require('./fixtures/agents/outputs.js');
 const context = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/agents/context.json'), 'utf8'));
@@ -110,4 +110,18 @@ test('final pass degrades instead of failing when the writer copies long drafts 
   assert.equal(resolvePresentationDesign(template, {schemaVersion: 1, template: {id: 'olivesoft-corporate', version: '2.0.0'},
     proposal: {id: 'p1', title: c.request.title, clientName: c.request.clientName, bidderName: c.request.bidderName, language: 'fr'},
     profiles: c.profiles, slides: r.slides, sources: r.sources}).slides.length, r.slides.length);
+});
+
+test('the parser keeps the first JSON object when the model adds text or a second object', () => {
+  const object = { a: 1, text: 'brace } and "quote" inside', nested: { b: [1, 2] } };
+  const json = JSON.stringify(object);
+  const fence = '```';
+  assert.deepEqual(agents.agentParse(json), object);
+  assert.deepEqual(agents.agentParse(`${fence}json\n${json}\n${fence}`), object);
+  assert.deepEqual(agents.agentParse(`${json}\n\nNote: I kept every limit.`), object);
+  assert.deepEqual(agents.agentParse(`Here is the plan:\n${json}`), object);
+  assert.deepEqual(agents.agentParse(`${json}\n${JSON.stringify({ other: true })}`), object);
+  assert.throws(() => agents.agentParse('no object here'), /JSON|Unexpected/);
+  assert.throws(() => agents.agentParse(json.slice(0, -2)), /JSON|Unexpected|end/);
+  assert.throws(() => agents.agentParse('x'.repeat(120001)), /OUTPUT_LIMIT/);
 });
