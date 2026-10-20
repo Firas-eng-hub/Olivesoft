@@ -46,7 +46,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT l.id,l.title,l.source,l.extracted,l.raw_payload,l.relevance_score,l.status,l.deadline,l.created_at,l.updated_at,\n p.fit_score,p.mandatory_gaps,p.unknown_count,p.assessment,a.accepted_at,a.comments AS acceptance_comments,a.priorities AS acceptance_priorities,a.exclusions AS acceptance_exclusions,\n (SELECT to_jsonb(s) FROM public.lead_proposal_status(ARRAY[l.id]) s) AS proposal\nFROM public.leads l LEFT JOIN public.opportunity_assessments p ON p.lead_id=l.id\nLEFT JOIN public.opportunity_acceptances a ON a.lead_id=l.id\nORDER BY l.updated_at DESC LIMIT 200;",
+        "query": "SELECT l.id,l.title,l.source,l.extracted,l.raw_payload,l.relevance_score,l.status,l.deadline,l.created_at,l.updated_at,\n p.fit_score,p.mandatory_gaps,p.unknown_count,p.assessment,a.accepted_at,a.comments AS acceptance_comments,a.priorities AS acceptance_priorities,a.exclusions AS acceptance_exclusions,\n (SELECT json_agg(json_build_object('requirement_id',j.requirement_id,'status',j.status,'mandatory',j.mandatory,'evidence_match_ids',j.evidence_match_ids,'note',j.note) ORDER BY j.requirement_id) FROM public.requirement_judgments j WHERE j.lead_id=l.id) AS judgments,\n (SELECT to_jsonb(s) FROM public.lead_proposal_status(ARRAY[l.id]) s) AS proposal\nFROM public.leads l LEFT JOIN public.opportunity_assessments p ON p.lead_id=l.id\nLEFT JOIN public.opportunity_acceptances a ON a.lead_id=l.id\nWHERE NOT l.is_test\nORDER BY l.updated_at DESC LIMIT 200;",
         "options": {}
       }
     },

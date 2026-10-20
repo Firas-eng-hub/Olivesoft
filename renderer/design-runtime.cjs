@@ -143,7 +143,7 @@ function resolvePresentationDesign(template, input) {
   const bodyElement=i=>elements.find(e=>e.id==='card-'+i)??elements.find(e=>e.bodyIndex===i);
   if(family==='architecture' || family==='methodology') {
    designAssert(s.structure?.type==='diagram' && typeof s.structure.conceptual==='boolean' && Array.isArray(s.structure.edges) && s.structure.edges.length<=l.diagram.maxEdges,'DIAGRAM_STRUCTURE_REQUIRED');
-   if(s.structure.conceptual) {local.push(l.diagram.conceptualLabel);text('diagram-status',l.diagram.conceptualLabel,v.frames.annotation,v.type.caption,v.colors[surface.secondary]);}
+   if(s.structure.conceptual) {local.push(l.diagram.conceptualLabel);text('diagram-status',proposal.language==='fr'?'Démarche proposée, à valider ensemble':l.diagram.conceptualLabel,v.frames.annotation,v.type.caption,v.colors[surface.secondary]);}
    else designAssert(s.sourceIds.length>0,'LITERAL_DIAGRAM_REQUIRES_SOURCE');
    for(const [i,e] of s.structure.edges.entries()) {
     designAssert(Number.isInteger(e.from) && Number.isInteger(e.to) && e.from!==e.to && bodyElement(e.from) && bodyElement(e.to),'INVALID_DIAGRAM_EDGE');
@@ -156,7 +156,7 @@ function resolvePresentationDesign(template, input) {
   }
   if(family==='timeline') {
    designAssert(s.structure?.type==='timeline' && s.structure.statuses?.length===s.body.length && s.structure.statuses.every(x=>l.timeline.statuses.includes(x)),'TIMELINE_STATUS_REQUIRED');
-   s.structure.statuses.forEach((status,i)=>{if(status==='committed')designAssert(s.sourceIds.length>0,'COMMITTED_TIMELINE_REQUIRES_SOURCE');text('status-'+i,status,absolute({x:0,y:i*.205,w:.11,h:.16}),v.type.caption,v.colors[surface.secondary]);});
+   s.structure.statuses.forEach((status,i)=>{if(status==='committed')designAssert(s.sourceIds.length>0,'COMMITTED_TIMELINE_REQUIRES_SOURCE');text('status-'+i,proposal.language==='fr'?{estimated:'estimé',committed:'engagé',undated:'non daté'}[status]:status,absolute({x:0,y:i*.205,w:.11,h:.16}),v.type.caption,v.colors[surface.secondary]);});
   }
   if(family==='benefits' && s.structure?.type==='chart') {
    const d=s.structure;

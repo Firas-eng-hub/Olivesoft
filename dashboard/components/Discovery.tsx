@@ -15,16 +15,29 @@ export type DiscoveryItem = {
   publishedAt: string | null;
   deadline?: string | null;
   status?: "needs_review" | "queued" | "expired";
+  reviewReason?: string | null;
   leadId?: string | null;
+  leadStatus?: string | null;
   fitScore?: number | null;
   assessment?: string;
   mandatoryGaps?: number;
   acceptedAt?: string | null;
 };
 
+// Why a discovered notice was not queued automatically (migration 021 review reasons).
+const reviewText: Record<string, string> = {
+  NOT_IT: "Not an IT services offer",
+  UNKNOWN_BUYER: "Buyer needs review",
+  NO_DEADLINE: "No submission deadline found",
+  THIN_SOURCE: "Source text too thin",
+  NO_REQUIREMENTS: "No requirements extracted",
+  INVALID_REQUIREMENTS: "Requirements need review",
+};
+
 function assessmentText(item: DiscoveryItem) {
   if (item.status === "expired") return "Deadline passed";
-  if (item.status === "needs_review") return "Source needs review";
+  if (item.status === "needs_review") return reviewText[item.reviewReason ?? ""] ?? "Source needs review";
+  if (item.leadStatus === "failed") return "Assessment failed, retry needed";
   if (item.assessment === "matches_profile") return "Matches our profile";
   if (item.assessment === "low_fit") return "Low profile fit";
   if (item.assessment === "review_required") return "Review requirement gaps";

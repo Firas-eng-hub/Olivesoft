@@ -11,7 +11,7 @@
         -352
       ],
       "parameters": {
-        "content": "Polls one durable intake/retry job each minute. Claims with SKIP LOCKED and lease token. A stale worker cannot checkpoint. Research currently invokes matching; both must be verified live before publication. Proposal jobs require a separate export branch.\nProposal jobs call 06_proposal_generation; replace its placeholder ID after import. The proposal sub-workflow finalizes its own bundle and job in one database transaction.\nResearch and matching are separate checkpoints. Retry resumes from researched or matched lead state.",
+        "content": "Polls one durable intake/retry job each minute. Claims with SKIP LOCKED and a 20-minute lease token; a stale worker cannot checkpoint. Research (02) and matching (05) are separate checkpoints; retry resumes from the researched or matched lead state. Sub-workflows that end without items still reach the stage check, so a job is rescheduled with backoff instead of expiring.",
         "height": 260,
         "width": 620
       }
@@ -104,7 +104,8 @@
         "options": {
           "waitForSubWorkflow": true
         }
-      }
+      },
+      "alwaysOutputData": true
     },
     {
       "id": "pg-status",
@@ -410,7 +411,8 @@
         "options": {
           "waitForSubWorkflow": true
         }
-      }
+      },
+      "alwaysOutputData": true
     },
     {
       "id": "timer-runner",
@@ -677,7 +679,8 @@
   "settings": {
     "timezone": "Africa/Tunis",
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
   },
   "tags": []
 }

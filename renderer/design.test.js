@@ -89,3 +89,11 @@ test('a template asset whose bytes no longer match the pinned checksum is reject
  const t=structuredClone(templateFor({id:'olivesoft-corporate',version:'2.0.0'}));t.brand.logo.onLight.sha256='0'.repeat(64);
  assert.throws(()=>brandAssets(t),/BRAND_ASSET_CHECKSUM/);
 });
+test('the Vercel function bundles every folder the renderer reads at runtime',()=>{
+ // v2 reads assets/ only for brand templates; a missing folder fails live renders (Finland run, 2026-10-19).
+ const pattern=JSON.parse(readFileSync(new URL('./vercel.json',import.meta.url),'utf8')).functions['api/render.js'].includeFiles;
+ const bundled=new Set((pattern.match(/^\{(.+)\}\/\*\*$/)?.[1]??pattern.replace('/**','')).split(','));
+ const read=['design.js','design-pdf.js','pdf.js'].flatMap(f=>[...readFileSync(new URL('./'+f,import.meta.url),'utf8').matchAll(/'\.\/(\w+)\//g)].map(m=>m[1]));
+ assert.deepEqual([...new Set(read)].sort(),['assets','fonts']);
+ for(const dir of read)assert.ok(bundled.has(dir),dir+' is not bundled');
+});
