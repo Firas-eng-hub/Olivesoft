@@ -154,7 +154,7 @@ export function mapLead(value: unknown): Lead {
     artifacts: array(row.artifacts).map((value) => {
       const artifact = object(value);
       const kind = string(artifact.kind);
-      return { id: string(artifact.id), kind: kind as "pdf" | "pptx", name: `${organization}_Proposal.${kind}`, demo: false };
+      return { id: string(artifact.id), kind: kind as "pdf" | "pptx", name: `${organization}_Proposal.${kind}` };
     }).filter((artifact) => artifact.id && (artifact.kind === "pdf" || artifact.kind === "pptx")),
     proposal: proposal(row.proposal),
     priority: "Medium",

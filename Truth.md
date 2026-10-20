@@ -327,6 +327,8 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done
 4. **Gate status:** when a gate passes, add ✅ and the date next to the gate line.
 5. Never delete history — mark superseded items with ~~strikethrough~~ and a note.
 
+- [ ] Review the live-only frontend cleanup and [verification evidence](docs/opportunity-discovery/mock-cleanup.md); authenticated production browser review remains open.
+
 ### Session Log
 
 - 2026-09-23 — plan rewritten post-mentor-review (`plan-n8n.md`); architecture pivoted to all-n8n.
@@ -431,3 +433,5 @@ pm run typecheck clean + color-freeze token audit (no color value added/removed 
 - 2026-10-20 — User requested finishing by pushing the completed country discovery and gated pipeline changes. Fetched main and prepared the release with migration 024/workflow 25 already live and local build/typecheck/browser/database checks passed. Git-triggered Vercel deployment verification follows the push; authenticated production browser validation and peer review remain open.
 
 - 2026-10-20 — Pushed feature commit 681e1cdb2e7ef951cf686299d2e900466c9d3c0d to main at the user’s explicit request. GitHub MCP reports successful Vercel dashboard and renderer deployments. Production dashboard returned 200, served the new Add to pipeline frontend code, and rejected unauthenticated POST /api/opportunities/pipeline with 401. Saved git-release.json. Migration 024 and workflow 25 were already verified live; authenticated real-account browser validation and peer review remain open.
+
+- 2026-10-20 — User requested removing all frontend mock data and pulling before pushing. Pulled main through 57f26a8, resolved the Discovery overlap while retaining upstream deadline kinds, removed seeded opportunities/jobs/local demo adapter and fallback, simulated actions, sample downloads/generator and illustrative proposal cover. Missing configuration or failed status checks now show an unavailable/retry screen. Live n8n cleanup execution 18327 flagged the exact remaining verification fixture; its transaction confirmed all other pipeline memberships preserved (9 manual, 1 automatic). Published read API version 2ec61f36-4433-4368-806b-7524d4b0723c to exclude flagged fixtures from activity and detail reads; archived the temporary cleanup workflow. Final typecheck/build, all six empty-view/stale-cache/failure browser checks and existing manual-pipeline desktop/mobile checks passed. Production Git deployment verification follows push; authenticated production browser and peer review remain open.

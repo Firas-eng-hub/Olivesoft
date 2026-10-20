@@ -26,7 +26,6 @@ export interface Artifact {
   id: string;
   kind: "pptx" | "pdf";
   name: string;
-  demo: boolean;
 }
 
 export interface Job {
@@ -85,9 +84,4 @@ export interface Lead {
 export interface DashboardData {
   leads: Lead[];
   jobs: Job[];
-}
-
-export interface DashboardAdapter {
-  load(): Promise<DashboardData>;
-  save(data: DashboardData): Promise<void>;
 }
