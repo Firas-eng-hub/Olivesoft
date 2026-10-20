@@ -61,6 +61,7 @@ export interface Lead {
   summary: string;
   stage: LeadStage;
   score: number | null;
+  pipelineIncluded?: boolean;
   relevanceScore?: number | null;
   assessment?: ProfileAssessment;
   mandatoryGaps?: number;

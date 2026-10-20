@@ -135,6 +135,7 @@ export function mapLead(value: unknown): Lead {
     summary: string(extracted.summary ?? raw.summary, "Opportunity details are being processed."),
     stage: status,
     score: percentage(row.fit_score),
+    pipelineIncluded: row.pipeline_included === true,
     relevanceScore: score(row.relevance_score),
     assessment: (["matches_profile", "review_required", "low_fit", "insufficient_evidence"].includes(String(row.assessment))
       ? String(row.assessment) : "insufficient_evidence") as ProfileAssessment,

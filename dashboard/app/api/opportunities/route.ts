@@ -9,7 +9,10 @@ export async function GET(request: Request) {
   if (!config) return Response.json({ error: "Opportunities are not configured." }, { status: 503 });
   if (!authorized(request, config.teamPassword)) return Response.json({ error: "Workspace access denied." }, { status: 401 });
   try {
-    const result = await n8nRequest(config.origin, config.apiKey, "olivesoft/v1/opportunities") as { items?: unknown };
+    const [result, pipeline] = await Promise.all([
+      n8nRequest(config.origin, config.apiKey, "olivesoft/v1/opportunities") as Promise<{ items?: unknown }>,
+      n8nRequest(config.origin, config.apiKey, "olivesoft/v1/pipeline") as Promise<{ pipeline_lead_ids?: string[] }>,
+    ]);
     if (!result || !Array.isArray(result.items)) throw new Error("Invalid opportunities response");
     const items = result.items.filter((item): item is Row => !!item && typeof item === "object" && !Array.isArray(item)).map((row) => ({
       id: String(row.id ?? ""),
@@ -28,6 +31,7 @@ export async function GET(request: Request) {
       status: String(row.status ?? "needs_review"),
       reviewReason: row.review_reason ? String(row.review_reason) : null,
       leadId: row.lead_id ? String(row.lead_id) : null,
+      pipelineIncluded: pipeline.pipeline_lead_ids?.includes(String(row.lead_id ?? "")) === true,
       leadStatus: row.lead_status ? String(row.lead_status) : null,
       fitScore: row.fit_score === null || row.fit_score === undefined || !Number.isFinite(Number(row.fit_score))
         ? null : Math.max(0, Math.min(100, Number(row.fit_score))),

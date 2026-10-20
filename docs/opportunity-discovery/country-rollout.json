@@ -1,0 +1,248 @@
+{
+  "verified_at": "2026-10-20",
+  "baseline_commit": "9e2fc46",
+  "workflow_id": "i4S6GuhlVYPwC3yk",
+  "published_version": "5f0cfb66-45b8-4466-97db-55e005299a78",
+  "schedule": {
+    "hour": 6,
+    "timezone": "Africa/Tunis"
+  },
+  "collection": {
+    "execution": {
+      "id": "18039",
+      "workflowId": "eH0nRsJwhhDvoeED",
+      "mode": "manual",
+      "status": "success",
+      "startedAt": "2026-10-20T09:33:50.670Z",
+      "stoppedAt": "2026-10-20T09:34:16.843Z",
+      "retryOf": null,
+      "retrySuccessId": null,
+      "waitTill": null
+    },
+    "summary": {
+      "counts": {
+        "ted": 22,
+        "boamp": 5,
+        "find_tender": 17,
+        "haicop": 17
+      },
+      "errors": [],
+      "samples": [
+        {
+          "source": "ted",
+          "external_id": "725832-2026",
+          "source_url": "https://ted.europa.eu/en/notice/-/detail/725832-2026",
+          "deadline": "2026-10-30",
+          "characters": 116
+        },
+        {
+          "source": "boamp",
+          "external_id": "26-101790",
+          "source_url": "https://www.boamp.fr/pages/avis/?q=idweb:26-101790",
+          "deadline": "2026-11-23",
+          "characters": 736
+        },
+        {
+          "source": "find_tender",
+          "external_id": "098809-2026",
+          "source_url": "https://www.find-tender.service.gov.uk/Notice/098809-2026",
+          "deadline": "2026-11-19",
+          "characters": 9914
+        },
+        {
+          "source": "haicop",
+          "external_id": "Tender-104309",
+          "source_url": "https://www.marchespublics.gov.tn/fr/appels-doffres/Tender-104309",
+          "deadline": "2026-11-20",
+          "characters": 1513
+        }
+      ]
+    }
+  },
+  "migration": {
+    "execution": {
+      "id": "18070",
+      "workflowId": "9vw1PRJl8zAxzfJ2",
+      "mode": "manual",
+      "status": "success",
+      "startedAt": "2026-10-20T09:39:26.670Z",
+      "stoppedAt": "2026-10-20T09:39:27.094Z",
+      "retryOf": null,
+      "retrySuccessId": null,
+      "waitTill": null
+    },
+    "result": [
+      {
+        "conname": "opportunity_candidates_source_check",
+        "definition": "CHECK ((source = ANY (ARRAY['ted'::text, 'tavily'::text, 'serpapi'::text, 'boamp'::text, 'find_tender'::text, 'haicop'::text])))"
+      }
+    ]
+  },
+  "production_execution": {
+    "id": "18072",
+    "note": "Production execution was started; execution retention is disabled. Durable database and authenticated API readback below are the completion evidence."
+  },
+  "database": {
+    "execution": {
+      "id": "18075",
+      "workflowId": "9vw1PRJl8zAxzfJ2",
+      "mode": "manual",
+      "status": "success",
+      "startedAt": "2026-10-20T09:41:53.324Z",
+      "stoppedAt": "2026-10-20T09:41:53.776Z",
+      "retryOf": null,
+      "retrySuccessId": null,
+      "waitTill": null
+    },
+    "rows": [
+      {
+        "source": "boamp",
+        "status": "needs_review",
+        "count": 2
+      },
+      {
+        "source": "boamp",
+        "status": "queued",
+        "count": 3
+      },
+      {
+        "source": "find_tender",
+        "status": "needs_review",
+        "count": 10
+      },
+      {
+        "source": "find_tender",
+        "status": "queued",
+        "count": 7
+      },
+      {
+        "source": "haicop",
+        "status": "needs_review",
+        "count": 13
+      },
+      {
+        "source": "haicop",
+        "status": "queued",
+        "count": 4
+      },
+      {
+        "source": "boamp",
+        "external_id": "26-101203",
+        "source_url": "https://www.boamp.fr/pages/avis/?q=idweb:26-101203",
+        "lead_id": null,
+        "status": "needs_review",
+        "review_reason": "NOT_IT",
+        "deadline": "2026-11-22T23:00:00.000Z"
+      },
+      {
+        "source": "boamp",
+        "external_id": "26-101570",
+        "source_url": "https://www.boamp.fr/pages/avis/?q=idweb:26-101570",
+        "lead_id": "45777c67-9755-48c3-b9f4-63db30abdeac",
+        "status": "queued",
+        "review_reason": null,
+        "deadline": "2026-11-19T23:00:00.000Z"
+      },
+      {
+        "source": "boamp",
+        "external_id": "26-101637",
+        "source_url": "https://www.boamp.fr/pages/avis/?q=idweb:26-101637",
+        "lead_id": "c32280e5-047f-46b8-a906-4f3f393940f3",
+        "status": "queued",
+        "review_reason": null,
+        "deadline": "2026-11-15T23:00:00.000Z"
+      },
+      {
+        "source": "boamp",
+        "external_id": "26-101790",
+        "source_url": "https://www.boamp.fr/pages/avis/?q=idweb:26-101790",
+        "lead_id": null,
+        "status": "needs_review",
+        "review_reason": "NOT_IT",
+        "deadline": "2026-11-22T23:00:00.000Z"
+      },
+      {
+        "source": "find_tender",
+        "external_id": "098299-2026",
+        "source_url": "https://www.find-tender.service.gov.uk/Notice/098299-2026",
+        "lead_id": null,
+        "status": "needs_review",
+        "review_reason": "NOT_IT",
+        "deadline": null
+      },
+      {
+        "source": "boamp",
+        "external_id": "26-101178",
+        "source_url": "https://www.boamp.fr/pages/avis/?q=idweb:26-101178",
+        "lead_id": "123656b1-c08e-49b6-bd13-32ebd86915a7",
+        "status": "queued",
+        "review_reason": null,
+        "deadline": "2026-11-12T23:00:00.000Z"
+      }
+    ]
+  },
+  "opportunities_api": {
+    "execution": {
+      "id": "18080",
+      "workflowId": "9vw1PRJl8zAxzfJ2",
+      "mode": "manual",
+      "status": "success",
+      "startedAt": "2026-10-20T09:42:53.967Z",
+      "stoppedAt": "2026-10-20T09:42:56.136Z",
+      "retryOf": null,
+      "retrySuccessId": null,
+      "waitTill": null
+    },
+    "total": 122,
+    "sourceCounts": {
+      "ted": 83,
+      "find_tender": 17,
+      "boamp": 5,
+      "haicop": 17
+    },
+    "newSourceExamples": [
+      {
+        "source": "find_tender",
+        "external_id": "098747-2026",
+        "source_url": "https://www.find-tender.service.gov.uk/Notice/098747-2026",
+        "status": "needs_review",
+        "lead_id": null
+      },
+      {
+        "source": "boamp",
+        "external_id": "26-101790",
+        "source_url": "https://www.boamp.fr/pages/avis/?q=idweb:26-101790",
+        "status": "needs_review",
+        "lead_id": null
+      },
+      {
+        "source": "haicop",
+        "external_id": "Tender-104309",
+        "source_url": "https://www.marchespublics.gov.tn/fr/appels-doffres/Tender-104309",
+        "status": "queued",
+        "lead_id": "0252eb7b-f591-4237-840a-7799b04e64e7"
+      }
+    ]
+  },
+  "vercel": {
+    "url": "https://olivesoft-lime.vercel.app",
+    "public_page_status": 200,
+    "unauthenticated_api_status": 401,
+    "authenticated_browser_check": "not verified: Vercel MCP team permission 403; no local workspace password or Vercel CLI available",
+    "frontend_redeployment": "not required; existing proxy/UI accepts arbitrary source strings"
+  },
+  "checks": [
+    "7 country adapter tests passed",
+    "5 existing discovery tests passed",
+    "disposable PostgreSQL migration, migration replay and intake/replay assertions passed",
+    "21 node configurations validated through n8n MCP"
+  ],
+  "limitations": [
+    "Public tender coverage, not private-company projects.",
+    "Three-day France/England and fourteen-day Tunisia overlap; long downtime needs a manual backfill.",
+    "Bounded pagination: TED/BOAMP 1000, UK 5000, Tunisia 2000 source rows per run.",
+    "England notices without an identifiable English/UK-wide delivery or fallback buyer region are excluded.",
+    "Tunisia detail pages are fetched; linked attachments are not downloaded or OCRed.",
+    "Official collection uses no paid scraping provider; existing DeepSeek extraction/matching and hosting still incur their existing costs."
+  ]
+}

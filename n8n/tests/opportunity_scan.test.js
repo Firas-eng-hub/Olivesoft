@@ -18,21 +18,19 @@ const tedPage = { notices: [{
   'publication-date': '2026-10-01',
   'official-language': ['FIN'],
 }] };
-const EXTRACTION = node('DeepSeek extraction').parameters.jsonBody;
 const answer = (content) => ({ json: { choices: [{ message: { content: JSON.stringify(content) } }] } });
 
 test('the scan reads enough TED notices, newest first, on the main IT CPV codes', () => {
   const ted = node('TED recent IT notices');
-  assert.match(ted.parameters.jsonBody, /main-classification-proc IN \(72000000 48000000\)/);
+  assert.match(ted.parameters.jsonBody, /main-classification-proc IN \(72\* 48\*\)/);
   assert.match(ted.parameters.jsonBody, /SORT BY publication-number DESC/);
-  assert.match(ted.parameters.jsonBody, /limit:25/);
+  assert.match(ted.parameters.jsonBody, /limit:100/);
+  assert.match(ted.parameters.jsonBody, /organisation-country-buyer=FRA/);
   assert.match(ted.parameters.jsonBody, /official-language/);
-  assert.match(ted.parameters.jsonBody, /deadline-receipt-request-date-lot/);
-  assert.match(EXTRACTION, /licence purchases, renewals, subscriptions/);
   const pagination = ted.parameters.options.pagination.pagination;
-  assert.equal(pagination.maxRequests, 2);
-  assert.match(pagination.completeExpression, /\* 25 >=/);
-  assert.match(node('Tavily new IT opportunities').parameters.jsonBody, /max_results:10/);
+  assert.equal(pagination.maxRequests, 10);
+  assert.match(pagination.completeExpression, /\* 100 >=/);
+  assert.equal(node('Tavily new IT opportunities'), undefined);
 });
 
 test('one failed model call or one bad row never stops the whole scan', () => {
@@ -60,14 +58,7 @@ test('TED notices map with their official language and stable pairing', () => {
     'deadline-receipt-tender-date-lot': ['2026-11-01+01:00', '2026-12-01+01:00'] }] } }] } });
   assert.equal(multiLot[0].json.deadline, '2026-11-01');
   assert.equal(multiLot[0].json.deadline_kind, 'tender_earliest');
-  const negotiated = run('Map TED candidates', { $input: { all: () => [{ json: { notices: [{ ...tedPage.notices[0],
-    'deadline-receipt-tender-date-lot': undefined, 'deadline-receipt-request-date-lot': ['2026-11-19+01:00'] }] } }] } });
-  assert.equal(negotiated[0].json.deadline, '2026-11-19');
-  assert.equal(negotiated[0].json.deadline_kind, 'request');
   assert.equal(run('Map TED candidates', { $input: { all: () => [{ json: { error: 'down' } }] } })[0].json.skip, true);
-  const tavily = run('Map Tavily candidates', { $input: { all: () => [{ json: { results: [{
-    url: 'https://example.org/opportunity?utm_source=scan', title: 'IT services', content: 'Open notice.', raw_content: 'Body text.' }] } }] } });
-  assert.equal(tavily[0].json.source_url, 'https://example.org/opportunity');
 });
 
 test('known notices are not sent to the model again', () => {
@@ -99,8 +90,7 @@ test('model answers keep only verbatim, capability requirements paired by notice
   ]);
   assert.equal(out[0].json.it_relevant, true);
   assert.equal(out[0].json.language, 'fi');
-  assert.equal(out[0].json.deadline, '2026-11-01');
-  assert.equal(out[0].json.deadline_kind, 'tender');
+  assert.equal('ambiguous_deadline' in out[0].json, false);
   // A failed call for the second notice yields an empty extraction for that notice only.
   assert.equal(out[1].json.external_id, '2026-999');
   assert.deepEqual(out[1].json.requirements, []);

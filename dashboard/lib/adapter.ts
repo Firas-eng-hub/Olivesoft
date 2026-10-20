@@ -15,7 +15,11 @@ export const demoAdapter: DashboardAdapter = {
     try {
       const parsed: unknown = JSON.parse(stored);
       if (typeof parsed === "object" && parsed !== null && "leads" in parsed && "jobs" in parsed && Array.isArray(parsed.leads) && Array.isArray(parsed.jobs)) {
-        return parsed as DashboardData;
+        const storedData = parsed as DashboardData;
+        const defaults = new Map(seedData.leads.map((lead) => [lead.id, lead.pipelineIncluded]));
+        return { ...storedData, leads: storedData.leads.map((lead) => ({ ...lead,
+          pipelineIncluded: lead.pipelineIncluded ?? defaults.get(lead.id) ?? true,
+        })) };
       }
     } catch {
       // A broken local demo cache should never block the dashboard.

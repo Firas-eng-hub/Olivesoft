@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CircleAlert, RefreshCcw } from "lucide-react";
+import { ArrowUpRight, CircleAlert, RefreshCcw, Plus, Check } from "lucide-react";
 import type { Lead } from "@/lib/types";
 
 export type DiscoveryItem = {
@@ -24,6 +24,7 @@ export type DiscoveryItem = {
   assessment?: string;
   mandatoryGaps?: number;
   acceptedAt?: string | null;
+  pipelineIncluded?: boolean;
 };
 
 // Why a discovered notice was not queued automatically (migration 021 review reasons).
@@ -46,17 +47,28 @@ function assessmentText(item: DiscoveryItem) {
   return item.leadId ? "Assessing profile" : "Awaiting intake";
 }
 
-export default function Discovery({ password, live, demoLeads, onSelect, onOpen }: {
+export default function Discovery({ password, live, demoLeads, onSelect, onOpen, onAddToPipeline }: {
   password: string;
   live: boolean;
   demoLeads: Lead[];
   onSelect: (item: DiscoveryItem) => void;
   onOpen: (id: string) => void;
+  onAddToPipeline: (item: DiscoveryItem) => Promise<boolean>;
 }) {
   const [items, setItems] = useState<DiscoveryItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [addingIds, setAddingIds] = useState<Set<string>>(new Set());
+
+  async function add(item: DiscoveryItem) {
+    setAddingIds((current) => new Set(current).add(item.id));
+    try {
+      if (await onAddToPipeline(item)) setItems((current) => current.map((value) => value.id === item.id ? { ...value, pipelineIncluded: true } : value));
+    } finally {
+      setAddingIds((current) => { const next = new Set(current); next.delete(item.id); return next; });
+    }
+  }
 
   useEffect(() => {
     if (!live) return;
@@ -82,22 +94,22 @@ export default function Discovery({ password, live, demoLeads, onSelect, onOpen 
     return () => controller.abort();
   }, [password, live, refresh]);
 
-  const shown = live ? items : demoLeads.map((lead) => ({
+  const shown: DiscoveryItem[] = live ? items : demoLeads.map((lead) => ({
     id: lead.id, title: lead.title, organization: lead.organization,
     summary: lead.summary, url: lead.sourceUrl ?? "", source: lead.source,
     requirements: lead.requirements.map((requirement) => requirement.label),
     publishedAt: lead.detectedAt, deadline: lead.deadline, deadlineKind: null, status: "queued" as const,
     leadId: lead.id, fitScore: lead.score, assessment: lead.assessment ?? (lead.score === null ? "insufficient_evidence" : "review_required"),
     mandatoryGaps: lead.requirements.filter((requirement) => requirement.mandatory && ["unknown", "unsupported"].includes(requirement.status)).length,
-    acceptedAt: lead.acceptedAt,
+    acceptedAt: lead.acceptedAt, pipelineIncluded: lead.pipelineIncluded,
   }));
 
   return <div className="view-enter discovery-view">
-    <div className="page-heading"><div><div className="overline"><span className="overline-pulse" /> AUTOMATIC DISCOVERY</div><h1>Opportunities<span className="heading-dot">.</span></h1><p>New notices are collected automatically. Review their evidence and choose which ones to pursue.</p></div><button className="secondary-button" disabled={busy} onClick={() => setRefresh((value) => value + 1)}><RefreshCcw size={16} /> Refresh list</button></div>
+    <div className="page-heading"><div><div className="overline"><span className="overline-pulse" /> AUTOMATIC DISCOVERY</div><h1>Opportunities<span className="heading-dot">.</span></h1><p>New notices are collected automatically. Matches above 70% enter the pipeline automatically. Use Add to pipeline to include another opportunity manually.</p></div><button className="secondary-button" disabled={busy} onClick={() => setRefresh((value) => value + 1)}><RefreshCcw size={16} /> Refresh list</button></div>
     {busy && <div className="panel discovery-empty">Loading saved opportunities…</div>}
     {error && <p className="knowledge-form-error" role="alert">{error}</p>}
     {!busy && !error && <p className="discovery-count">{shown.length} saved opportunit{shown.length === 1 ? "y" : "ies"}{live ? " from scheduled discovery" : " in the demo workspace"}.</p>}
     {!busy && !error && shown.length === 0 && <div className="panel discovery-empty">No opportunities have been discovered yet. The scheduled n8n scan will add new notices here.</div>}
-    <div className="discovery-results">{shown.map((item) => <article className="panel discovery-card" key={item.id}><div><span className="eyebrow">{item.source.toUpperCase()}{item.publishedAt ? ` · ${new Date(item.publishedAt).toLocaleDateString()}` : ""}{item.deadline ? ` · ${item.deadlineKind === "request" ? "Participation requests by" : item.deadlineKind === "tender_earliest" ? "First lot due" : "Due"} ${new Date(item.deadline).toLocaleDateString()}` : ""}</span><h2>{item.title}</h2><p className="discovery-org">{item.organization}</p><p>{item.summary}</p><p><strong>{item.fitScore === null || item.fitScore === undefined ? "Fit pending" : `${item.fitScore}% profile fit`}</strong> · {assessmentText(item)}{item.mandatoryGaps ? ` · ${item.mandatoryGaps} mandatory gap${item.mandatoryGaps === 1 ? "" : "s"}` : ""}{item.acceptedAt ? " · Accepted" : ""}</p>{item.status === "needs_review" && <p><CircleAlert size={15} /> The source lacks enough verified detail for automatic assessment.</p>}</div><div className="discovery-card-actions">{/^https:\/\//.test(item.url) && <a className="secondary-button compact" href={item.url} target="_blank" rel="noopener noreferrer">Open source <ArrowUpRight size={16} /></a>}{item.leadId ? <button className="primary-button" onClick={() => onOpen(item.leadId!)}>Review fit <ArrowUpRight size={16} /></button> : item.status === "needs_review" ? <button className="primary-button" onClick={() => onSelect(item)}>Complete details <ArrowUpRight size={16} /></button> : null}</div></article>)}</div>
+    <div className="discovery-results">{shown.map((item) => <article className="panel discovery-card" key={item.id}><div><span className="eyebrow">{item.source.toUpperCase()}{item.publishedAt ? ` · ${new Date(item.publishedAt).toLocaleDateString()}` : ""}{item.deadline ? ` · ${item.deadlineKind === "request" ? "Participation requests by" : item.deadlineKind === "tender_earliest" ? "First lot due" : "Due"} ${new Date(item.deadline).toLocaleDateString()}` : ""}</span><h2>{item.title}</h2><p className="discovery-org">{item.organization}</p><p>{item.summary}</p><p><strong>{item.fitScore === null || item.fitScore === undefined ? "Fit pending" : `${item.fitScore}% profile fit`}</strong> · {assessmentText(item)}{item.mandatoryGaps ? ` · ${item.mandatoryGaps} mandatory gap${item.mandatoryGaps === 1 ? "" : "s"}` : ""}{item.acceptedAt ? " · Accepted" : ""}</p>{item.status === "needs_review" && <p><CircleAlert size={15} /> The source lacks enough verified detail for automatic assessment.</p>}</div><div className="discovery-card-actions"><button className="primary-button" disabled={item.pipelineIncluded || item.status === "expired" || addingIds.has(item.id)} title={item.status === "expired" ? "The submission deadline has passed" : undefined} onClick={() => void add(item)}>{item.pipelineIncluded ? <Check size={16} /> : <Plus size={16} />}{item.pipelineIncluded ? "In pipeline" : addingIds.has(item.id) ? "Adding…" : "Add to pipeline"}</button>{/^https:\/\//.test(item.url) && <a className="secondary-button compact" href={item.url} target="_blank" rel="noopener noreferrer">Open source <ArrowUpRight size={16} /></a>}{item.leadId ? <button className="primary-button" onClick={() => onOpen(item.leadId!)}>Review fit <ArrowUpRight size={16} /></button> : item.status === "needs_review" ? <button className="primary-button" onClick={() => onSelect(item)}>Complete details <ArrowUpRight size={16} /></button> : null}</div></article>)}</div>
   </div>;
 }

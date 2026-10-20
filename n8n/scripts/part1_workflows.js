@@ -111,6 +111,10 @@ return $input.all().map((item,i)=>{
 
 function patch14() {
   const f = '14_opportunity_scan.json', w = load(f);
+  if (w.nodes.some(n => n.name === 'HAICOP Tunisia notices')) {
+    save(f, require('./export_country_sources').configureSources(w));
+    return;
+  }
   const ted = find(w, 'TED recent IT notices');
   ted.parameters.jsonBody = `={{ JSON.stringify({query:'main-classification-proc IN (72000000 48000000) AND notice-type=cn-standard AND publication-date>='+$now.minus({days:2}).toFormat('yyyyMMdd')+' SORT BY publication-number DESC',fields:['publication-number','notice-title','buyer-name','publication-date','description-proc','description-lot','deadline-receipt-tender-date-lot','deadline-receipt-request-date-lot','official-language','organisation-country-buyer','main-classification-proc'],page:1,limit:${TED_PAGE},paginationMode:'PAGE_NUMBER'}) }}`;
   const pg = ted.parameters.options.pagination.pagination;
