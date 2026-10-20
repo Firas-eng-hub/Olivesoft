@@ -11,11 +11,14 @@ export async function GET(request: Request) {
   if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return Response.json({ error: "Invalid opportunity ID." }, { status: 400 });
   try {
     if (id) {
-      const result = await n8nRequest(config.origin, config.apiKey, `lead?id=${id}`);
+      const [result, pipeline] = await Promise.all([
+        n8nRequest(config.origin, config.apiKey, `lead?id=${id}`),
+        n8nRequest(config.origin, config.apiKey, "olivesoft/v1/pipeline") as Promise<{ pipeline_lead_ids?: string[] }>,
+      ]);
       if (result && typeof result === "object" && "error" in result) return Response.json({ error: "Opportunity not found." }, { status: 404 });
-      return Response.json({ lead: mapLead(result) }, { headers: { "Cache-Control": "no-store" } });
+      return Response.json({ lead: mapLead({ ...(result as Record<string, unknown>), pipeline_included: pipeline.pipeline_lead_ids?.includes(id) === true }) }, { headers: { "Cache-Control": "no-store" } });
     }
-    const leads = await n8nRequest(config.origin, config.apiKey, "leads");
+    const leads = await n8nRequest(config.origin, config.apiKey, "olivesoft/v1/pipeline");
     const data = mapLeadsResponse(leads);
     try {
       const jobs = await n8nRequest(config.origin, config.apiKey, "jobs");

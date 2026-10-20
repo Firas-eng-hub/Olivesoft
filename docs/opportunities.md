@@ -1,5 +1,30 @@
 # Automatic opportunities rollout (draft, 2026-10-01)
 
+## Country sources rollout — 2026-10-20
+
+The published `14_opportunity_scan` now collects public tenders for Tunisia, France, and England daily at 06:00 Africa/Tunis. This supersedes the historical TED/Tavily collection description below. The existing dashboard proxy and source labels already support these sources; no dashboard code or Vercel redeployment was needed.
+
+| Coverage | Official source | Collection |
+|---|---|---|
+| France | TED Search API | French buyer country, CPV `72*`/`48*`, recent competition notices; includes specific software/service subcodes. |
+| France | BOAMP Explore API | French IT keyword search; national notices excluding `JOUE`, which is collected through TED. |
+| England | Find a Tender OCDS API | Active IT tender/update notices; English or UK-wide delivery regions, with buyer-region fallback only when delivery regions are absent. Solely Scottish, Welsh, or Northern Irish deliveries are excluded. |
+| Tunisia | HAICOP public DataTables feed | French/Arabic IT title filters, followed by public detail-page text extraction. |
+
+Tavily is removed from this workflow's collection path. Official collection requires no source credential or paid scraper. Existing DeepSeek extraction/matching and hosting retain their costs. Other workflows, including prospect research and legacy manual discovery, may still use Tavily.
+
+Keep `Postgres account` bound to all three database nodes and `deepseek` bound to `DeepSeek extraction`. Source HTTP nodes use authentication `none`. Apply additive migration `023_country_discovery_sources.sql` before publishing this graph: it extends both database source allowlists and preserves the existing function bodies, privileges, rows, and deadline rules. The user explicitly approved its live application and workflow activation. Import exports stay credential-free and inactive.
+
+The Git export includes the newer live TED participation-deadline/earliest-lot fix observed during rollout. Unknown fields remain unknown; only source-backed requirement quotes enter intake. Known candidates skip extraction. Provider failures and empty feeds emit sentinel items so the other merge inputs can finish. Structured deadlines are trusted only from the corresponding official adapters. The dashboard still supports explicit acceptance; discovery never accepts or submits a bid.
+
+Verification evidence is in [country-rollout.json](opportunity-discovery/country-rollout.json). Hosted collection execution `18039` returned 22 TED, 5 BOAMP, 17 English and 17 Tunisian candidates without source errors. Migration execution `18070` succeeded. Production scan `18072` populated the new sources; execution retention is disabled, so durable database readback `18075` and authenticated production API readback `18080` are the completion evidence. New-source totals were 5 BOAMP (3 queued), 17 England (7 queued), and 17 Tunisia (4 queued). The API returned all three source names through the existing response contract. These are candidates, not guaranteed eligible contracts or completed RAG fits.
+
+The public Vercel dashboard returned 200 and its private opportunities route rejected unauthenticated access with 401. Authenticated browser rendering remains unverified: Vercel MCP returned team-scope 403, and no local team password or Vercel CLI was available. No frontend deployment was attempted. Peer review remains pending.
+
+Limits: France/England use a three-day lookback; Tunisia uses fourteen days. Pagination caps are 1,000 TED, 1,000 BOAMP, 5,000 UK and 2,000 Tunisian source rows per run; this is bounded collection, not a completeness guarantee or a durable backfill checkpoint. Extend the date windows and monitor pagination when recovering longer downtime. England records with unknown geography are excluded. Tunisia attachment downloads/OCR, legacy Contracts Finder coverage, private tenders, and full historical backfills are not implemented.
+
+Regenerate source nodes with `node n8n/scripts/export_country_sources.js`. The older Part 1 exporter preserves this country configuration. Run `node n8n/tests/country_sources.test.js`, `node n8n/tests/opportunity_scan.test.js`, and `bash db/tests/run_country_sources.sh` (isolated Docker PostgreSQL, no shared volume). Restore the prior published workflow version to roll back collection; the expanded source allowlists can remain safely in place.
+
 The user requested automatic tender discovery under the name **Opportunities**, with a RAG based profile fit percentage and an explicit acceptance decision. They deferred proposal generation for this pass. Acceptance stores comments, priorities, and exclusions for later proposal work; it does not queue a proposal job or send text to GLM.
 
 ## Data flow

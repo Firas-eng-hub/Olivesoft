@@ -1,0 +1,213 @@
+{
+  "verified_at": "2026-10-20",
+  "migration": "024_opportunity_pipeline.sql",
+  "migration_status": "applied live",
+  "workflow_id": "KcJx8sBYnu7gO0rS",
+  "published_version": "7f47afc7-660c-4429-987c-1c8528235cb8",
+  "workflow_active": true,
+  "preflight": {
+    "execution": {
+      "id": "18158",
+      "workflowId": "besbv4R5TzumXTOc",
+      "mode": "manual",
+      "status": "success",
+      "startedAt": "2026-10-20T10:01:48.211Z",
+      "stoppedAt": "2026-10-20T10:01:48.595Z",
+      "retryOf": null,
+      "retrySuccessId": null,
+      "waitTill": null
+    },
+    "rows": [
+      {
+        "additions": null,
+        "pipeline": null,
+        "add_function": null
+      },
+      {
+        "leads": 79,
+        "assessed": 66
+      },
+      {
+        "source": "boamp",
+        "candidates": 5
+      },
+      {
+        "source": "find_tender",
+        "candidates": 17
+      },
+      {
+        "source": "haicop",
+        "candidates": 17
+      },
+      {
+        "source": "ted",
+        "candidates": 83
+      }
+    ]
+  },
+  "migration_readback": {
+    "execution": {
+      "id": "18163",
+      "workflowId": "besbv4R5TzumXTOc",
+      "mode": "manual",
+      "status": "success",
+      "startedAt": "2026-10-20T10:02:28.545Z",
+      "stoppedAt": "2026-10-20T10:02:28.986Z",
+      "retryOf": null,
+      "retrySuccessId": null,
+      "waitTill": null
+    },
+    "rows": [
+      {
+        "pipeline_count": 10,
+        "manual_count": 9
+      },
+      {
+        "relname": "opportunity_pipeline_additions",
+        "relrowsecurity": true
+      },
+      {
+        "rolname": "authenticated",
+        "can_read_additions": false,
+        "can_read_pipeline": false,
+        "can_add": false
+      },
+      {
+        "rolname": "anon",
+        "can_read_additions": false,
+        "can_read_pipeline": false,
+        "can_add": false
+      }
+    ]
+  },
+  "manual_add_transaction": {
+    "execution": {
+      "id": "18172",
+      "workflowId": "besbv4R5TzumXTOc",
+      "mode": "manual",
+      "status": "success",
+      "startedAt": "2026-10-20T10:04:18.305Z",
+      "stoppedAt": "2026-10-20T10:04:18.639Z",
+      "retryOf": null,
+      "retrySuccessId": null,
+      "waitTill": null
+    },
+    "rows": [
+      {
+        "check_name": "manual_low_fit_choice",
+        "candidate_id": "1b5ac37f-6c83-4093-8d4e-3d7c03ff2e43",
+        "lead_id": "e1165c4a-0d49-49f0-84d5-863a440c1b6a",
+        "fit_score": 0
+      },
+      {
+        "check_name": "manual_add",
+        "result": {
+          "lead_id": "e1165c4a-0d49-49f0-84d5-863a440c1b6a",
+          "http_status": 200,
+          "already_added": false,
+          "pipeline_included": true
+        }
+      },
+      {
+        "check_name": "manual_add_replay",
+        "result": {
+          "lead_id": "e1165c4a-0d49-49f0-84d5-863a440c1b6a",
+          "http_status": 200,
+          "already_added": true,
+          "pipeline_included": true
+        }
+      },
+      {
+        "check_name": "manual_side_effects",
+        "single_membership": true,
+        "in_pipeline": true,
+        "acceptances_unchanged": true,
+        "proposals_unchanged": true
+      },
+      {
+        "check_name": "automatic_rule",
+        "violations": 0
+      },
+      {
+        "check_name": "current_membership",
+        "total": 10,
+        "manual": 9,
+        "automatic": 1
+      },
+      {
+        "check_name": "existing_member_candidate",
+        "existing_member_candidate_id": "7cfe65de-fe6e-4204-a304-ff9fa46884fe"
+      }
+    ]
+  },
+  "manual_add_note": "A real 0% candidate was added and replayed inside one transaction, then rolled back. No new persistent manual choice, acceptance or proposal was created by this test.",
+  "api": {
+    "execution": {
+      "id": "18210",
+      "workflowId": "besbv4R5TzumXTOc",
+      "mode": "manual",
+      "status": "success",
+      "startedAt": "2026-10-20T10:07:08.122Z",
+      "stoppedAt": "2026-10-20T10:07:26.667Z",
+      "retryOf": null,
+      "retrySuccessId": null,
+      "waitTill": null
+    },
+    "database": [
+      {
+        "pipeline_count": 10,
+        "manual_count": 9
+      }
+    ],
+    "checks": [
+      {
+        "name": "Read authenticated pipeline",
+        "status": 200,
+        "items": 10,
+        "pipelineLeadIds": 10,
+        "allIncluded": true
+      },
+      {
+        "name": "Replay existing pipeline member",
+        "status": 200,
+        "body": {
+          "lead_id": "0c63d29e-7ef6-4150-b22c-2ddd52378103",
+          "http_status": 200,
+          "already_added": true,
+          "pipeline_included": true
+        }
+      },
+      {
+        "name": "Reject invalid pipeline input",
+        "status": 400,
+        "body": {
+          "code": "INVALID_REQUEST",
+          "http_status": 400
+        }
+      },
+      {
+        "name": "Reject missing opportunity",
+        "status": 404,
+        "body": {
+          "code": "NOT_FOUND",
+          "http_status": 404
+        }
+      }
+    ]
+  },
+  "unauthenticated_checks": [
+    {
+      "method": "GET",
+      "path": "/webhook/olivesoft/v1/pipeline",
+      "status": 403
+    },
+    {
+      "method": "POST",
+      "path": "/webhook/olivesoft/v1/opportunities/pipeline",
+      "status": 403
+    }
+  ],
+  "malformed_input_fix": "The deployed Postgres query safely parses a UUID once before calling the membership function. Hosted verification confirms malformed IDs return 400.",
+  "frontend_status": "Prepared locally for Git deployment at the user's request; not pushed or redeployed in this pass.",
+  "local_validation": "Disposable PostgreSQL migration, boundary, manual replay and actual exported query checks passed again after the UUID correction."
+}

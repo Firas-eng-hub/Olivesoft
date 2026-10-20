@@ -1,0 +1,179 @@
+{
+  "name": "25_opportunity_pipeline",
+  "nodes": [
+    {
+      "id": "18c0233f-df69-4ba0-bdbc-b3af5d0c499c",
+      "name": "GET pipeline",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "path": "olivesoft/v1/pipeline",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "c5288ea8-9662-46fb-8756-232fd0aa9bef"
+    },
+    {
+      "id": "7180d18b-37ff-4a2a-b79d-a0421e518f5d",
+      "name": "Read pipeline",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        272,
+        128
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT jsonb_build_object('items',coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb),'pipeline_lead_ids',(SELECT coalesce(jsonb_agg(lead_id),'[]'::jsonb) FROM public.opportunity_pipeline)) AS body FROM (SELECT true AS pipeline_included,l.id,l.title,l.source,l.extracted,l.raw_payload,l.relevance_score,l.status,l.deadline,l.created_at,l.updated_at,\n p.fit_score,p.mandatory_gaps,p.unknown_count,p.assessment,a.accepted_at,a.comments AS acceptance_comments,a.priorities AS acceptance_priorities,a.exclusions AS acceptance_exclusions,\n (SELECT json_agg(json_build_object('requirement_id',j.requirement_id,'status',j.status,'mandatory',j.mandatory,'evidence_match_ids',j.evidence_match_ids,'note',j.note) ORDER BY j.requirement_id) FROM public.requirement_judgments j WHERE j.lead_id=l.id) AS judgments,\n (SELECT to_jsonb(s) FROM public.lead_proposal_status(ARRAY[l.id]) s) AS proposal\nFROM public.leads l JOIN public.opportunity_pipeline membership ON membership.lead_id=l.id LEFT JOIN public.opportunity_assessments p ON p.lead_id=l.id\nLEFT JOIN public.opportunity_acceptances a ON a.lead_id=l.id\nWHERE NOT l.is_test\nORDER BY l.updated_at DESC LIMIT 200) t;",
+        "options": {}
+      }
+    },
+    {
+      "id": "912bf66d-cfc5-41ca-b253-35c57d02fcfe",
+      "name": "Respond pipeline",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        128
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c8e9021b-9ca6-4b62-ab0a-63f449bf94e9",
+      "name": "POST add to pipeline",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        224
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/opportunities/pipeline",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "dfd26c53-62e4-4f9d-a9d3-c889c6ed9989"
+    },
+    {
+      "id": "814904bd-1c30-4bbc-b442-f8698d7e9da9",
+      "name": "Add manual pipeline membership",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        272,
+        352
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH request AS (SELECT substring($1::text FROM '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$')::uuid AS candidate_id) SELECT CASE WHEN candidate_id IS NULL THEN jsonb_build_object('code','INVALID_REQUEST','http_status',400) ELSE public.add_opportunity_to_pipeline(candidate_id) END AS body FROM request;",
+        "options": {
+          "queryReplacement": "={{ [String($json.body?.candidate_id ?? '')] }}"
+        }
+      }
+    },
+    {
+      "id": "5998912d-7b09-47d6-b305-ec13bb5c6586",
+      "name": "Respond pipeline addition",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        352
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ Number($json.body.http_status) }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "GET pipeline": {
+      "main": [
+        [
+          {
+            "node": "Read pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pipeline": {
+      "main": [
+        [
+          {
+            "node": "Respond pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST add to pipeline": {
+      "main": [
+        [
+          {
+            "node": "Add manual pipeline membership",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add manual pipeline membership": {
+      "main": [
+        [
+          {
+            "node": "Respond pipeline addition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": [],
+  "nodeGroups": [
+    {
+      "id": "1b32609f-abc9-48f9-8a66-4d6e1c7938ac",
+      "name": "Automatic pipeline",
+      "nodeNames": [
+        "Read pipeline",
+        "Respond pipeline"
+      ],
+      "description": "Completed matches above 70% and explicit manual additions."
+    },
+    {
+      "id": "8d4fbc6b-8163-48a0-8772-b14e6ba380e3",
+      "name": "Manual additions",
+      "nodeNames": [
+        "Add manual pipeline membership",
+        "Respond pipeline addition"
+      ],
+      "description": "Persist a teammate choice without acceptance or proposal generation."
+    }
+  ]
+}

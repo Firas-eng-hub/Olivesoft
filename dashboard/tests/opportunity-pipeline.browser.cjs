@@ -1,0 +1,61 @@
+// UI fixtures only. Real threshold/membership behavior is checked in db/tests/024_assertions.sql.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+ try {
+  const page=await browser.newPage({viewport:{width:1360,height:1000}}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const uuid=n=>`aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12,'0')}`;
+  const scores=[71,69,70,null,null,null];
+  const names=['High fit services','Low fit services','Boundary services','Pending services','Incomplete services','Expired services'];
+  const leads=names.map((title,i)=>({id:uuid(i+1),title,organization:'Public Agency',sector:'Software',location:'France',summary:'Software development and support services.',stage:i===3?'researched':'matched',score:scores[i],coverage:scores[i],deadline:'2027-11-20',detectedAt:'2026-10-20',tags:[],requirements:[],evidence:[],artifacts:[],priority:'Medium',source:'boamp',pipelineIncluded:i===0}));
+  const opportunities=leads.map((l,i)=>({id:uuid(i+11),title:l.title,organization:l.organization,summary:l.summary,requirements:['Develop secure APIs'],url:'https://example.org/'+i,source:'boamp',publishedAt:'2026-10-20',deadline:l.deadline,status:i===5?'expired':i===4?'needs_review':'queued',leadId:i<4?l.id:null,fitScore:l.score,pipelineIncluded:i===0}));
+  let additions=0,reviews=0,acceptances=0;
+  await page.route('**/api/**',async route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname==='/api/knowledge/status')return route.fulfill({json:{configured:true}});
+   if(url.pathname==='/api/overview')return route.fulfill({json:url.searchParams.has('id')?{lead:leads.find(l=>l.id===url.searchParams.get('id'))}:{leads:leads.filter(l=>l.pipelineIncluded),jobs:[]}});
+   if(url.pathname==='/api/opportunities')return route.fulfill({json:{items:opportunities}});
+   if(url.pathname==='/api/opportunities/pipeline'){
+    additions++;const body=route.request().postDataJSON();assert.deepEqual(Object.keys(body),['candidateId']);
+    const index=opportunities.findIndex(x=>x.id===body.candidateId);opportunities[index].pipelineIncluded=true;leads[index].pipelineIncluded=true;
+    return route.fulfill({json:{lead_id:leads[index].id,pipeline_included:true}});
+   }
+   if(url.pathname==='/api/opportunities/review'){
+    reviews++;opportunities[4].leadId=leads[4].id;opportunities[4].status='queued';return route.fulfill({json:{leadId:leads[4].id,jobId:uuid(99)}});
+   }
+   if(url.pathname.includes('/accept'))acceptances++;
+   return route.fulfill({json:{items:[]}});
+  });
+  await page.goto(process.env.BASE_URL||'http://127.0.0.1:3211');
+  await page.getByLabel('Team password').fill('synthetic-fixture-password');await page.getByRole('button',{name:'Open workspace'}).click();
+  await page.locator('.main-nav').getByRole('button',{name:/Pipeline/}).click();
+  assert.equal(await page.locator('.pipeline-list-panel').getByText('High fit services').count(),1);
+  assert.equal(await page.locator('.pipeline-list-panel').getByText('Boundary services').count(),0);
+  await page.locator('.main-nav').getByRole('button',{name:'Opportunities',exact:true}).click();
+  await page.locator('.discovery-card').filter({hasText:'Low fit services'}).getByRole('button',{name:'Add to pipeline',exact:true}).click();
+  await page.locator('.discovery-card').filter({hasText:'Low fit services'}).getByRole('button',{name:'In pipeline',exact:true}).waitFor();
+  assert.equal(additions,1);assert.equal(acceptances,0);
+  assert.equal(await page.locator('.discovery-card').filter({hasText:'Expired services'}).getByRole('button',{name:'Add to pipeline',exact:true}).isDisabled(),true);
+  await page.locator('.main-nav').getByRole('button',{name:/Pipeline/}).click();
+  assert.equal(await page.locator('.pipeline-list-panel').getByText('Low fit services').count(),1);
+  assert.equal(await page.locator('.pipeline-list-panel').getByText('Boundary services').count(),0);
+  await page.locator('.main-nav').getByRole('button',{name:'Opportunities',exact:true}).click();
+  await page.locator('.discovery-card').filter({hasText:'Incomplete services'}).getByRole('button',{name:'Add to pipeline',exact:true}).click();
+  await page.getByRole('dialog').waitFor();assert.equal(additions,1);
+  await page.getByRole('button',{name:'Create opportunity',exact:true}).click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(reviews,1);assert.equal(additions,2);assert.equal(acceptances,0);
+  await page.locator('.main-nav').getByRole('button',{name:'Opportunities',exact:true}).click();
+  await page.locator('.discovery-card').first().waitFor();
+  fs.mkdirSync('/tmp/olivesoft-pipeline-browser',{recursive:true});
+  await page.screenshot({path:'/tmp/olivesoft-pipeline-browser/desktop.png',fullPage:true});
+  await page.setViewportSize({width:375,height:812});
+  await page.waitForFunction(()=>document.querySelector('.sidebar').getBoundingClientRect().right<=1);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+  await page.screenshot({path:'/tmp/olivesoft-pipeline-browser/mobile.png',fullPage:true});
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({passed:true,manualAdditions:additions,reviews,acceptances,viewports:[1360,375],screenshots:'/tmp/olivesoft-pipeline-browser'}));
+ } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
