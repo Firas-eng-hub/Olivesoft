@@ -49,6 +49,18 @@ claims=$(cat "$a" "$b" | sort | tr '\n' ' '); drafts=$(cat "$c" "$d" | sort | tr
 [[ "$drafts" == "f t " ]] || { echo "concurrent drafts: $drafts"; exit 1; }
 [[ $(q -At -c "SELECT count(*) FROM public.pipeline_jobs WHERE lead_id='$race' AND operation='draft'" | tr -d '\r') == 1 ]] || { echo "draft jobs not unique"; exit 1; }
 echo "one generation started and one draft queued under concurrency"
+echo "== research backfill fill-rate gate (fixture cohort, rolled back)"
+gate=$(mktemp); bad=$(mktemp)
+{ echo "BEGIN;"; cat db/tests/research_backfill_fixture.sql db/tests/research_backfill_fill_rates.sql; echo "ROLLBACK;"; } >"$gate"
+out=$(q -f "$gate" 2>&1) || { echo "$out"; echo "FAILED: the fill-rate gate rejected a passing cohort"; exit 1; }
+grep -o "research backfill: .*" <<<"$out" || true
+{ echo "BEGIN;"; cat db/tests/research_backfill_fixture.sql
+  echo "UPDATE public.prospects SET partners='[{\"name\":\"Invented\",\"source_urls\":[\"https://nowhere.example.org\"]}]' WHERE id=(SELECT id FROM public.prospects ORDER BY created_at DESC LIMIT 1);"
+  cat db/tests/research_backfill_fill_rates.sql; echo "ROLLBACK;"; } >"$bad"
+if out=$(q -f "$bad" 2>&1); then echo "$out"; echo "FAILED: the gate accepted an uncited claim"; exit 1; fi
+grep -q "1 uncited claim" <<<"$out" || { echo "$out"; echo "FAILED: unexpected gate error"; exit 1; }
+rm -f "$gate" "$bad"
+echo "fill-rate gate passes the fixture cohort and rejects an uncited claim"
 echo "== PREPARE workflow queries"
 # Stand-in for the knowledge registry that lives outside these migrations (08 lists it); this disposable schema only.
 q -c "CREATE TABLE IF NOT EXISTS public.knowledge_documents(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), doc_id text, asset_type text, title text, version integer, state text, metadata jsonb, created_at timestamptz DEFAULT now());"

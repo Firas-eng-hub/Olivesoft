@@ -6,10 +6,12 @@ const FILES = ['02_prospect_research', '07_job_runner', '08_read_api', '09_actio
   '24_accept_and_generate', '25_opportunity_pipeline', '26_simulated_feed'];
 const lines = [];
 let n = 0;
-for (const f of FILES) {
-  const file = path.join(__dirname, '../workflows', f + '.json');
-  if (!fs.existsSync(file)) continue;
-  for (const node of JSON.parse(fs.readFileSync(file, 'utf8')).nodes) {
+const graphs = FILES.map(f => [f, path.join(__dirname, '../workflows', f + '.json')]).filter(([, file]) => fs.existsSync(file))
+  .map(([f, file]) => [f, JSON.parse(fs.readFileSync(file, 'utf8'))]);
+// The one-off research backfill (A8) is generated, not exported; plan its query too.
+graphs.push(['research_backfill', require('../scripts/research_backfill').buildBackfill('2026-10-21T02:00')]);
+for (const [f, workflow] of graphs) {
+  for (const node of workflow.nodes) {
     if (!node.type.endsWith('.postgres') || typeof node.parameters?.query !== 'string') continue;
     const query = node.parameters.query.trim().replace(/;\s*$/, '');
     if (query.includes('{{')) throw Error(`${f}/${node.name}: expressions belong in queryReplacement`);
