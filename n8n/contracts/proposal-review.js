@@ -12,10 +12,21 @@ function validateReviewCommand(b) {
  }
  return b;
 }
+// Item counts each layout family draws (bodyRange in n8n/templates/olivesoft/*.json; a test keeps this table in sync and checks it
+// against the real design resolver). An edit outside the range would be saved but could never be regenerated.
+const REVIEW_LAYOUT_RANGE={cover:[1,3],executive:[4,4],context:[1,2],solution:[2,4],architecture:[2,6],methodology:[3,6],timeline:[2,5],deliverables:[4,20],benefits:[1,4],risk:[4,16],governance:[2,4],reference:[1,3],divider:[0,1],closing:[1,3],appendix:[1,18]};
+// Same rule as the design resolver: an explicit family wins; generic purposes are placed by their item count.
+function reviewFamily(purpose,count,structure) {
+ if(Object.hasOwn(REVIEW_LAYOUT_RANGE,purpose))return purpose;
+ return ({summary:count===4?'executive':count<=2?'context':'appendix',response:'appendix',approach:structure?.type==='diagram'?'methodology':count<=2?'context':'appendix',next:'closing'})[purpose];
+}
 function reviseProposalContent(content, command) {
  const b=validateReviewCommand(command),next=JSON.parse(JSON.stringify(content));
  reviewAssert(b.operation==='revise','INVALID_REQUEST');
  const s=next.slides.find(s=>s.id===b.slideId); reviewAssert(s && !s.structure,'SLIDE_NOT_EDITABLE');
+ const family=reviewFamily(s.purpose,b.body.length,s.structure),range=REVIEW_LAYOUT_RANGE[family];
+ reviewAssert(range,'SLIDE_NOT_EDITABLE');
+ reviewAssert(b.body.length>=range[0] && b.body.length<=range[1],'REVISION_LAYOUT_CAPACITY:'+family+':'+range[0]+':'+range[1]);
  s.title=b.title.trim();s.body=b.body.map(x=>x.trim());
  // Preserve requirement links, but never attribute manual prose to original source excerpts.
  s.sourceIds=[];s.evidence=[];s.responseStatus='Requires User Input';

@@ -22,7 +22,7 @@ code('Review or revise',runtime+`
 try{
  const snapshot=$json,command=$('Validate request').first().json.request;
  return [{json:{valid:true,content:command.operation==='revise'?reviseProposalContent(snapshot.content,command):null,report:command.operation==='get'?buildProposalReview(snapshot):null}}];
-}catch{return [{json:{valid:false,http_status:400,body:{code:'INVALID_REVISION_OR_CONTENT'}}}];}`);
+}catch(e){const m=/^REVISION_LAYOUT_CAPACITY:([a-z]+):(\\d+):(\\d+)$/.exec(String(e?.message??''));return [{json:{valid:false,http_status:400,body:m?{code:'REVISION_LAYOUT_CAPACITY',family:m[1],min:Number(m[2]),max:Number(m[3])}:{code:'INVALID_REVISION_OR_CONTENT'}}}];}`);
 gate('Result valid?','={{ $json.valid }}');
 sql('Persist review or revision','SELECT public.proposal_review_save($1::uuid,$2::uuid,$3::jsonb,$4::jsonb,$5::jsonb) AS response;',"={{ [$('Validate verified identity').first().json.actor,$('Validate request').first().json.request.proposalId,JSON.stringify($('Validate request').first().json.request),JSON.stringify($json.content),JSON.stringify($json.report)] }}");
 code('Format result',"const r=$json.response??$json; return [{json:[200,400,401,404,409,503].includes(r.http_status)&&r.body?r:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];");
