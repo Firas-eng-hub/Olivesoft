@@ -81,7 +81,9 @@ function prOfficialDomain(buyer, domain) {
   (distinct.length > 0 && label.replace(/-/g, '') === distinct.join('') && label.length >= 5);
  return ok ? host : null;
 }
-const prHost = url => { try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
+// n8n's Code node sandbox has no URL global, and a try/catch around new URL silently rejected every source: parse by hand.
+const prUrlHost = (url, scheme) => { const m = new RegExp('^(?:' + scheme + ')://([^/?#\\s:@]+)(?::\\d{1,5})?(?:[/?#]|$)', 'i').exec(String(url ?? '').trim()); return m ? m[1].toLowerCase() : ''; };
+const prHost = url => prUrlHost(url, '[a-z][a-z0-9+.-]*').replace(/^www\./, '');
 // Organisation match for one source: >=60% of the buyer's significant tokens and >=75% of its distinctive ones,
 // or a verified acronym (written in capitals in the source and spelled by the buyer name, or written in the
 // buyer name itself), or a URL on the verified official domain.
@@ -113,11 +115,9 @@ function prMatchOrganisation(buyer, text, url, officialDomain) {
 }
 
 function prPublicUrl(url) {
- try {
-  const u = new URL(url), h = u.hostname.toLowerCase();
-  return u.protocol === 'https:' && !/^(localhost|.*\.local|.*\.internal|127\.|10\.|0\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(h)
-   && !h.startsWith('[') && /\.[a-z]{2,}$/.test(h);
- } catch { return false; }
+ const h = prUrlHost(url, 'https');
+ return !!h && !/^(localhost|.*\.local|.*\.internal|127\.|10\.|0\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(h)
+  && !h.startsWith('[') && /\.[a-z]{2,}$/.test(h);
 }
 // JSON-escaped text from a truncated tool response: decode the escapes so excerpts compare as plain text.
 function prUnescape(s) {

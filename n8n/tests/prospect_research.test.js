@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../contracts/prospect-research.js'), 'utf8').replace(/\r\n/g, '\n');
-const pr = new Function(source + '\nreturn {prValidate,prMatchOrganisation,prOfficialDomain,prCollectEvidence,prBrief,PR_SYSTEM_PROMPT};')();
+const pr = new Function(source + '\nreturn {prValidate,prMatchOrganisation,prOfficialDomain,prCollectEvidence,prBrief,prPublicUrl,prHost,PR_SYSTEM_PROMPT};')();
 const generator = require('../scripts/prospect_research.js');
 const workflow = () => JSON.parse(fs.readFileSync(generator.FILE, 'utf8'));
 
@@ -159,4 +159,26 @@ test('repeated generator runs give an identical export', () => {
   const once = generator.patch02(structuredClone(committed));
   assert.deepEqual(once, committed);
   assert.deepEqual(generator.patch02(structuredClone(once)), committed);
+});
+
+// n8n's Code node sandbox has no URL global. A try/catch around `new URL` once rejected every source there, so the live card
+// came back empty while these tests (which run with Node's globals) passed. This runs the same code in a bare context.
+test('validation works in a sandbox without the URL global', () => {
+  const vm = require('node:vm');
+  const ctx = vm.createContext({});
+  vm.runInContext(source + '\nthis.api = {prValidate, prPublicUrl, prHost};', ctx);
+  assert.equal(vm.runInContext('typeof URL', ctx), 'undefined');
+  const card = ctx.api.prValidate({ leadId: LEAD_ID, lead: lead(BUYER), output: answer(), steps: steps(), now: '2026-10-20T00:00:00Z' });
+  assert.equal(card.sector, 'Public vocational training');
+  assert.equal(card.partners.length, 1);
+  assert.equal(card.raw.sources.length > 0, true);
+  assert.equal(card.raw.research.retrieved_urls, 1);
+});
+
+test('public URL check accepts public https hosts and rejects private, credentialed or non-https ones', () => {
+  for (const ok of ['https://www.cnfcpp.tn/fr/rapport', 'https://nl.wikipedia.org/wiki/X', 'https://a.example.org:8443/p?q=1#f']) assert.equal(pr.prPublicUrl(ok), true, ok);
+  for (const bad of ['http://www.cnfcpp.tn', 'https://localhost/x', 'https://10.0.0.5/x', 'https://192.168.1.1/', 'https://user:pw@evil.example.org/', 'https://intranet.internal/x',
+    'https://[::1]/x', 'https://nodot/x', 'ftp://x.example.org', '', null, 'not a url']) assert.equal(pr.prPublicUrl(bad), false, String(bad));
+  assert.equal(pr.prHost('https://www.Example.org/a'), 'example.org');
+  assert.equal(pr.prHost('http://sub.example.org:80/'), 'sub.example.org');
 });
