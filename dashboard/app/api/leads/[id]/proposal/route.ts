@@ -8,7 +8,7 @@ const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options"
 // Workspace mode (migration 016): n8n checks only the bearer shape and resolves the fixed workspace actor.
 const WORKSPACE_BEARER = "Bearer workspace-dashboard-0000000001";
 
-/** Download (or preview) the automatically generated proposal of an accepted lead. */
+/** Download (or preview) the generated proposal of an accepted lead, or its automatic draft with ?variant=draft. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const config = n8nConfig();
   if (!config) return Response.json({ error: "Proposals are not configured." }, { status: 503, headers });
@@ -18,8 +18,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const kind = query.get("kind");
   if (!UUID.test(id) || (kind !== "pdf" && kind !== "pptx")) return Response.json({ error: "Invalid request." }, { status: 400, headers });
   try {
-    const lead = await n8nRequest(config.origin, config.apiKey, `lead?id=${encodeURIComponent(id)}`) as { proposal?: Record<string, unknown> | null };
-    const proposal = lead?.proposal ?? null;
+    const lead = await n8nRequest(config.origin, config.apiKey, `lead?id=${encodeURIComponent(id)}`) as { proposal?: Record<string, unknown> | null; draft?: Record<string, unknown> | null };
+    const proposal = (query.get("variant") === "draft" ? lead?.draft : lead?.proposal) ?? null;
     const proposalId = String(proposal?.proposal_id ?? "");
     const artifactId = String(proposal?.[kind === "pdf" ? "pdf_artifact_id" : "pptx_artifact_id"] ?? "");
     if (proposal?.state !== "ready" || !UUID.test(proposalId) || !UUID.test(artifactId))

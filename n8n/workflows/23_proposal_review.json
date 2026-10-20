@@ -469,7 +469,8 @@
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
     "executionTimeout": 60,
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
   },
   "nodeGroups": [
     {

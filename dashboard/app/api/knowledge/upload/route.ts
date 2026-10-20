@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   try { form = await request.formData(); } catch { return failure("Invalid upload body.", 400); }
   const file = form.get("file");
   const kind = form.get("kind");
-  if (!(file instanceof File) || !["cv", "expertise", "project"].includes(String(kind))) return failure("File and category are required.", 400);
+  if (!(file instanceof File) || !["cv", "expertise", "project", "client", "tool"].includes(String(kind))) return failure("File and category are required.", 400);
   if (file.size === 0 || file.size > MAX_FILE_BYTES) return failure("File must be between 1 byte and 4 MB.", 413);
 
   const filename = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 120);

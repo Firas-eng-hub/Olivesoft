@@ -138,7 +138,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT lead_id,accepted_at,conflict FROM public.accept_opportunity(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'comments',$1::jsonb->>'priorities',$1::jsonb->>'exclusions');",
+        "query": "SELECT a.lead_id,a.accepted_at,a.conflict,(SELECT to_jsonb(s) FROM public.lead_proposal_status(ARRAY[a.lead_id]) s) AS proposal FROM public.accept_opportunity(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'comments',$1::jsonb->>'priorities',$1::jsonb->>'exclusions') a;",
         "options": {
           "queryReplacement": "={{ JSON.stringify($json) }}"
         }
@@ -188,7 +188,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({lead_id:$json.lead_id,accepted_at:$json.accepted_at}) }}",
+        "responseBody": "={{ JSON.stringify({lead_id:$json.lead_id,accepted_at:$json.accepted_at,proposal:$json.proposal??null}) }}",
         "options": {
           "responseCode": 200
         }
@@ -808,7 +808,8 @@
   "pinData": {},
   "settings": {
     "timezone": "Africa/Tunis",
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
   },
   "tags": []
 }

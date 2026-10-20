@@ -604,7 +604,8 @@
     "saveDataSuccessExecution": "none",
     "timezone": "UTC",
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
   },
   "nodeGroups": [
     {

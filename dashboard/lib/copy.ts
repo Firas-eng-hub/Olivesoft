@@ -11,6 +11,8 @@ export const operationLabels: Record<Job["operation"], string> = {
   intake: "New tender",
   retry: "Retry",
   proposal: "Proposal",
+  research: "Refresh research",
+  draft: "Automatic draft",
 };
 
 export const matchLabels: Record<MatchStatus, string> = {
