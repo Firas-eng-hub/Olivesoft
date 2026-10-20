@@ -1,0 +1,234 @@
+{
+  "startedAt": "2026-10-20T14:12:01.676Z",
+  "sourceCommit": "5a840e0751330cb3f064c9c07411f96de4c9fec9",
+  "workingTreeStatus": "M .gitignore\n M README.md\n M dashboard/tests/opportunity-pipeline.browser.cjs\n M dashboard/tests/proposal-workspace.browser.cjs\n M db/tests/run_part1.sh\n M db/tests/run_proposal_content.sh\n M db/tests/run_proposal_delivery.sh\n M db/tests/run_proposal_review.sh\n M docs/live-overview.md\n M docs/pipeline-rollout.md\n M n8n/tests/proposal_content.integration.js\n M n8n/tests/proposal_delivery.integration.js\n M n8n/tests/proposal_review.integration.js\n M n8n/tests/rfp_ingestion.integration.js\n M renderer/package.json\n?? db/tests/proposal_integration_schema.sh\n?? docs/ARCHITECTURE.md\n?? docs/api-reference.md\n?? docs/test-report.md\n?? n8n/tests/fixtures/agents/integration.cjs\n?? scripts/",
+  "trackedDiffSha256": "c73d3522fd8db6a8668cfa5833b47d0667201c7861d860b1660ac90fb685e796",
+  "sourceManifestSha256": "b84714e1796a6473697a6694215963393c1b2ef7789b2ac40f8d9c8a541e299a",
+  "versions": {
+    "node": "v24.19.0",
+    "npm": "11.9.0",
+    "platform": "linux/x64",
+    "docker": "28.4.0",
+    "postgresImage": "sha256:81bd698b4594e751a3269e4dcd3e03a4a0ec0daf7b72e7aa1abd43cce9887542"
+  },
+  "scope": "Local only; exported n8n graphs, disposable PostgreSQL, synthetic browser fixtures; no real AI/Auth/Storage calls.",
+  "requested": {
+    "db": true,
+    "browser": true
+  },
+  "suites": [
+    {
+      "name": "n8n",
+      "command": "node --test --test-reporter=tap n8n/tests/canva.test.js n8n/tests/company_research.test.js n8n/tests/country_sources.test.js n8n/tests/opportunity_scan.test.js n8n/tests/presentation_design.test.js n8n/tests/proposal_agents.test.js n8n/tests/proposal_content.test.js n8n/tests/proposal_delivery_failure.test.js n8n/tests/proposal_foundation.test.js n8n/tests/proposal_from_lead.test.js n8n/tests/proposal_review.test.js n8n/tests/rag_benchmark.test.js n8n/tests/requirement_matching.test.js n8n/tests/rfp_ingestion.test.js",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:01.730Z",
+      "finishedAt": "2026-10-20T14:12:02.309Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "counts": {
+        "tests": 75,
+        "pass": 75,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "n8n.log"
+    },
+    {
+      "name": "renderer",
+      "command": "npm test --prefix renderer",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:02.310Z",
+      "finishedAt": "2026-10-20T14:12:04.888Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "counts": {
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "renderer.log"
+    },
+    {
+      "name": "dashboard",
+      "command": "node --test --test-reporter=tap dashboard/tests/opportunity-pipeline.test.cjs dashboard/tests/proposal-proxy.test.cjs dashboard/tests/proposal-session.test.cjs dashboard/tests/proposal-workflow-proxy.test.cjs dashboard/tests/rfp-proxy.test.cjs",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:04.888Z",
+      "finishedAt": "2026-10-20T14:12:06.009Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "counts": {
+        "tests": 23,
+        "pass": 23,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "dashboard.log"
+    },
+    {
+      "name": "typecheck",
+      "command": "npm run typecheck --prefix dashboard",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:06.009Z",
+      "finishedAt": "2026-10-20T14:12:06.968Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "typecheck.log"
+    },
+    {
+      "name": "documentation",
+      "command": "node scripts/check-docs.mjs",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:06.968Z",
+      "finishedAt": "2026-10-20T14:12:06.996Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "documentation.log"
+    },
+    {
+      "name": "run_company_research",
+      "command": "bash db/tests/run_company_research.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:07.045Z",
+      "finishedAt": "2026-10-20T14:12:10.869Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "run_company_research.log"
+    },
+    {
+      "name": "run_country_sources",
+      "command": "bash db/tests/run_country_sources.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:10.869Z",
+      "finishedAt": "2026-10-20T14:12:13.167Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "run_country_sources.log"
+    },
+    {
+      "name": "run_part1",
+      "command": "bash db/tests/run_part1.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:13.168Z",
+      "finishedAt": "2026-10-20T14:12:16.462Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "run_part1.log"
+    },
+    {
+      "name": "run_proposal_content",
+      "command": "bash db/tests/run_proposal_content.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:16.462Z",
+      "finishedAt": "2026-10-20T14:12:23.240Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "run_proposal_content.log"
+    },
+    {
+      "name": "run_proposal_delivery",
+      "command": "bash db/tests/run_proposal_delivery.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:23.240Z",
+      "finishedAt": "2026-10-20T14:12:33.919Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "run_proposal_delivery.log"
+    },
+    {
+      "name": "run_proposal_foundation",
+      "command": "bash db/tests/run_proposal_foundation.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:33.920Z",
+      "finishedAt": "2026-10-20T14:12:37.310Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "run_proposal_foundation.log"
+    },
+    {
+      "name": "run_proposal_review",
+      "command": "bash db/tests/run_proposal_review.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:37.310Z",
+      "finishedAt": "2026-10-20T14:12:50.348Z",
+      "exitCode": 1,
+      "signal": null,
+      "status": "failed",
+      "log": "run_proposal_review.log"
+    },
+    {
+      "name": "run_rfp_ingestion",
+      "command": "bash db/tests/run_rfp_ingestion.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:50.348Z",
+      "finishedAt": "2026-10-20T14:12:55.104Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "run_rfp_ingestion.log"
+    },
+    {
+      "name": "run_workspace_actor",
+      "command": "bash db/tests/run_workspace_actor.sh",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:55.105Z",
+      "finishedAt": "2026-10-20T14:12:57.328Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "run_workspace_actor.log"
+    },
+    {
+      "name": "browser-tooling",
+      "command": "node -e const p=require(process.env.PLAYWRIGHT_MODULE||'playwright'); console.log('Playwright '+require(require.resolve((process.env.PLAYWRIGHT_MODULE||'playwright')+'/package.json')).version); (async()=>{const b=await p.chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});console.log(await b.version());await b.close()})().catch(e=>{console.error(e.message);process.exitCode=1})",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:57.329Z",
+      "finishedAt": "2026-10-20T14:12:57.716Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "browser-tooling.log"
+    },
+    {
+      "name": "browser-build",
+      "command": "npm run build --prefix dashboard",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:57.716Z",
+      "finishedAt": "2026-10-20T14:12:59.656Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "browser-build.log"
+    },
+    {
+      "name": "browser",
+      "command": "node scripts/test-browser.mjs",
+      "cwd": ".",
+      "startedAt": "2026-10-20T14:12:59.656Z",
+      "finishedAt": "2026-10-20T14:13:17.933Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "browser.log"
+    }
+  ],
+  "finishedAt": "2026-10-20T14:13:17.934Z",
+  "sourceFilesUnchangedDuringRun": true
+}

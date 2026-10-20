@@ -1,4 +1,6 @@
-# Live dashboard overview
+# Dashboard integration overview
+
+Current code reference: [architecture](ARCHITECTURE.md), [complete API reference](api-reference.md), and [fresh local test report](test-report.md). This file also retains dated production observations; those observations are historical and were not rechecked by the documentation pass.
 
 The Vercel project uses `dashboard` as its root directory. Its Next.js server routes call n8n, which connects to Supabase Postgres; the browser never receives an n8n or Supabase key. Set these Vercel Production variables and redeploy:
 
@@ -15,15 +17,15 @@ The n8n Header Auth credential must use header name `api-key`. The same credenti
 
 | Dashboard route | n8n webhook | Purpose |
 | --- | --- | --- |
-| `GET /api/overview` | `GET /webhook/leads` | Latest 200 leads for overview and pipeline |
-| `GET /api/overview?id=UUID` | `GET /webhook/lead?id=UUID` | Lead details, requirements, and matched document evidence |
-| `POST /api/tenders` | `POST /webhook/tenders` | Manual tender intake |
+| `GET /api/overview` | `GET /webhook/olivesoft/v1/pipeline` | Current pipeline members (latest returned rows) |
+| `GET /api/overview?id=UUID` | `GET /webhook/lead?id=UUID` plus `GET /webhook/olivesoft/v1/pipeline` | Lead details, requirements, matched document evidence and membership |
+| `POST /api/tenders` | `POST /webhook/olivesoft/v1/intake` (async flag), otherwise legacy `/webhook/tenders` | Manual tender intake |
 | `GET /api/discovery?source=ted` | `GET /webhook/tenders/discover/ted` | Recent official EU IT competition notices |
 | `GET /api/discovery?source=tavily` | `GET /webhook/tenders/discover/tavily` | Wider web tender suggestions |
 | `GET /api/overview` | `GET /webhook/jobs` | Recent durable job records for Activity |
 | `GET /api/knowledge/documents` | `GET /webhook/knowledge/documents` | Latest saved version of each uploaded knowledge document |
 
-The dashboard requires the team password in `x-olivesoft-upload-password` for these live routes. Its server sends `api-key` to n8n. The browser uses the team password in memory for the current page session. Do not send the n8n key to browser code or prefix it with `NEXT_PUBLIC_`.
+The main dashboard requires the team password in `x-olivesoft-upload-password` for these live routes. Its server sends `api-key` to n8n. The browser uses the team password in memory for the current page session. The separate `/api/proposals/*` workspace instead uses the shared-password HttpOnly cookie described in the API reference, not per-user login. Do not send the n8n key to browser code or prefix it with `NEXT_PUBLIC_`.
 
 The **Find tenders** view scans TED's public Search API or Tavily Search through the published `tender_discovery` n8n workflow. The server proxy checks the same team password. Results are suggestions, not saved leads. A teammate opens the original notice, corrects title, buyer, summary, and deadline in the review form, and then submits through the existing tender intake route. The intake stores the source label and original URL in `raw_payload`. TED searches recent competition notices in IT service CPV 72000000. Tavily uses its n8n Header Auth credential; if the Tavily request fails, the workflow searches SerpApi through its n8n Query Auth credential and labels those suggestions `SerpApi`.
 
@@ -37,9 +39,11 @@ The supplied Tavily and SerpApi keys were tested directly and stored in the igno
 
 If the password is accepted but the overview returns a 502, check the server response message. A 401/403 from the n8n leads webhook means the Vercel `OLIVESOFT_N8N_UPLOAD_API_KEY` value does not match the `OLIVESOFT_N8N_UPLOAD_API_KEY` n8n Header Auth credential. A 404 means the published `wf5_api` leads webhook or configured n8n origin is wrong. The password and the Supabase Storage key are separate credentials; neither can replace this webhook API key. A jobs read failure no longer prevents leads from opening, but Activity remains empty until that read succeeds.
 
-The overview cards, monthly chart bars, pipeline stages, and recent tender rows open filtered or detailed views. Counts and chart bars come from the returned leads. The n8n list endpoint is capped at 200, so these are recent-workspace figures until pagination and total counts are added. The local demo remains available when the three Vercel variables are absent.
+The overview cards, monthly chart bars, pipeline stages, and recent tender rows open filtered or detailed views. Counts and chart bars come from the returned leads. The n8n list endpoint is capped at 200, so these are recent-workspace figures until pagination and total counts are added. The current dashboard shows an unavailable/retry state when the three Vercel variables are absent; the former local demo and seeded fallback have been removed.
 
-## Verification and limits
+## Historical verification and limits
+
+The entries below describe their recorded dates, including failures later superseded by the October rollout notes above. They are not current readiness assertions. The final workflow-ID paragraph is also historical: use the canonical recorded IDs in [ARCHITECTURE.md](ARCHITECTURE.md), particularly for 02 and 05.
 
 On 2026-09-29, manual n8n execution 193 confirmed the published intake rejects tenders without an explicit requirements list (422). Executions 194, 195, and 196 created synthetic lead `d29d2eb0-f781-4db4-aab8-45d50ebd035a` and advanced it to `matched`. Research remained partial with zero public citations, and matching stored document scores without requirement judgments. This is not proposal evidence. On 2026-09-29, draft RAG workflow execution 249 returned the expected document at rank one for all ten labelled FR/EN queries (hit@5 10/10); this is retrieval evidence only. See [RAG evaluation](rag-evaluation.md) and [draft pipeline rollout](pipeline-rollout.md) for the migration, new exports, deployment order, and remaining release gates.
 

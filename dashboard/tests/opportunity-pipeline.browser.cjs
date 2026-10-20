@@ -1,7 +1,8 @@
 // UI fixtures only. Real threshold/membership behavior is checked in db/tests/024_assertions.sql.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
+const fs=require('node:fs'),path=require('node:path');
+const evidenceDir=path.resolve(process.env.OLIVESOFT_TEST_EVIDENCE_DIR || '/tmp/olivesoft-pipeline-browser');
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
  try {
@@ -56,13 +57,13 @@ const fs=require('node:fs');
   await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(acceptances,0);
   await page.locator('.main-nav').getByRole('button',{name:'Opportunities',exact:true}).click();
   await page.locator('.discovery-card').first().waitFor();
-  fs.mkdirSync('/tmp/olivesoft-pipeline-browser',{recursive:true});
-  await page.screenshot({path:'/tmp/olivesoft-pipeline-browser/desktop.png',fullPage:true});
+  fs.mkdirSync(evidenceDir,{recursive:true});
+  await page.screenshot({path:path.join(evidenceDir,'pipeline-desktop.png'),fullPage:true});
   await page.setViewportSize({width:375,height:812});
   await page.waitForFunction(()=>document.querySelector('.sidebar').getBoundingClientRect().right<=1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
-  await page.screenshot({path:'/tmp/olivesoft-pipeline-browser/mobile.png',fullPage:true});
+  await page.screenshot({path:path.join(evidenceDir,'pipeline-mobile.png'),fullPage:true});
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({passed:true,manualAdditions:additions,reviews,acceptances,viewports:[1360,375],screenshots:'/tmp/olivesoft-pipeline-browser'}));
+  console.log(JSON.stringify({passed:true,manualAdditions:additions,reviews,acceptances,viewports:[1360,375],screenshots:evidenceDir}));
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

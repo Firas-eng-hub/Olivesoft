@@ -9,3 +9,7 @@
 .env.*
 !.env.example
 .vercel/
+
+# Local verification outputs (curated logs are retained under docs/test-evidence).
+.test-evidence/
+docs/test-evidence/**/artifacts/
