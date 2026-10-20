@@ -26,7 +26,7 @@
       "parameters": {
         "width": 520,
         "height": 260,
-        "content": "## 24 accept and generate\nCalled by 15 after an opportunity is accepted (and by its retry path), without waiting.\n1. Seed one workspace proposal from the lead (migration 017).\n2. Ingest the lead-derived offer text through 17.\n3. Generate PPTX + PDF through 22.\nEvery step is idempotent per lead; progress lands in proposal_private.lead_generations for the Proposals tab."
+        "content": "## 24 accept and generate\nStarted by 15 after acceptance or retry (mode accepted) and by 07 for the automatic first draft above 70% (mode draft).\n1. Claim: lead_generation_claim returns a running or ready proposal instead of starting again (idempotent Accept, migration 027).\n2. Seed the draft or accepted proposal of the lead.\n3. Ingest the lead-derived offer text through 17 (Execute Workflow).\n4. Generate PPTX + PDF through 22 (Execute Workflow).\nReturns one envelope {schema_version, job_id, lead_id, operation, input, result, warnings}."
       }
     },
     {
@@ -39,24 +39,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const id=String($json.lead_id??'');\nif(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw Error('INVALID_LEAD');\nreturn [{json:{lead_id:id.toLowerCase()}}];"
-      }
-    },
-    {
-      "id": "c5a30cb9a9d3ad29e85f5666550b99b4",
-      "name": "Mark seeding",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        880,
-        0
-      ],
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,'running','seeding') AS mark;",
-        "options": {
-          "queryReplacement": "={{ JSON.stringify($json) }}"
-        }
+        "jsCode": "const j=$json;const id=String(j.lead_id??'');\nif(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw Error('INVALID_LEAD');\n// 15 (accept, retry) sends {lead_id}; 07 sends the job envelope with mode draft or accepted.\nconst mode=String(j.mode??j.input?.mode??'accepted');\nif(!['draft','accepted'].includes(mode))throw Error('INVALID_MODE');\nreturn [{json:{lead_id:id.toLowerCase(),mode,job_id:typeof j.job_id==='string'?j.job_id:null}}];"
       }
     },
     {
@@ -70,9 +53,9 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT public.proposal_seed_from_lead($1::uuid) AS seed;",
+        "query": "SELECT public.proposal_seed_from_lead(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'mode') AS seed;",
         "options": {
-          "queryReplacement": "={{ $('Validate lead').first().json.lead_id }}"
+          "queryReplacement": "={{ JSON.stringify($('Validate lead').first().json) }}"
         }
       }
     },
@@ -86,7 +69,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const lead_id=$('Validate lead').first().json.lead_id,s=$json.seed??{};\nif(s.ok!==true)return [{json:{lead_id,ok:false,code:String(s.code??'SEED_FAILED')}}];\nreturn [{json:{lead_id,ok:true,proposal_id:s.proposal_id,rfp_text:s.rfp_text,need_rfp:s.rfp_status!=='analyzed',operation:s.delivery_state==='failed'?'retry':'generate'}}];"
+        "jsCode": "const v=$('Validate lead').first().json,s=$json.seed??{};\nif(s.ok!==true)return [{json:{lead_id:v.lead_id,mode:v.mode,ok:false,code:String(s.code??'SEED_FAILED')}}];\nconst prefix=v.mode==='draft'?'draft':'lead';\nreturn [{json:{lead_id:v.lead_id,mode:v.mode,ok:true,proposal_id:s.proposal_id,rfp_text:s.rfp_text,need_rfp:s.rfp_status!=='analyzed',operation:s.delivery_state==='failed'?'retry':'generate',\n rfp_key:prefix+'-rfp-'+v.lead_id,generation_key:prefix+'-gen-'+v.lead_id,filename:(v.mode==='draft'?'draft-offer-':'offer-')+v.lead_id+'.txt'}}];"
       }
     },
     {
@@ -168,7 +151,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,'running','rfp') AS mark;",
+        "query": "SELECT public.lead_generation_mark_kind(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'mode','running','rfp') AS mark;",
         "options": {
           "queryReplacement": "={{ JSON.stringify($json) }}"
         }
@@ -177,61 +160,28 @@
     {
       "id": "18103fcc5139262538e7015528c969f9",
       "name": "Ingest offer text",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
         2200,
         0
       ],
       "parameters": {
-        "method": "POST",
-        "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/webhook/olivesoft/v1/proposals/rfp",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "authorization",
-              "value": "Bearer workspace-accept-flow-0000000001"
-            },
-            {
-              "name": "x-proposal-id",
-              "value": "={{ $('Plan generation').first().json.proposal_id }}"
-            },
-            {
-              "name": "idempotency-key",
-              "value": "=lead-rfp-{{ $('Plan generation').first().json.lead_id }}"
-            },
-            {
-              "name": "x-rfp-filename",
-              "value": "=offer-{{ $('Plan generation').first().json.lead_id }}.txt"
-            }
-          ]
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZTWLq7L4KEivVa0B"
         },
-        "sendBody": true,
-        "contentType": "raw",
-        "rawContentType": "text/plain; charset=utf-8",
-        "body": "={{ $('Plan generation').first().json.rfp_text }}",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
         "options": {
-          "timeout": 120000,
-          "redirect": {
-            "redirect": {
-              "followRedirects": false
-            }
-          },
-          "response": {
-            "response": {
-              "fullResponse": true,
-              "neverError": true,
-              "responseFormat": "text"
-            }
-          }
+          "waitForSubWorkflow": true
         }
       },
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 5000
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
     },
     {
       "id": "834dac9a271794382ab747f7b5d13ce6",
@@ -290,7 +240,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const p=$('Plan generation').first().json;\nreturn [{json:{lead_id:p.lead_id,proposal_id:p.proposal_id,operation:p.operation}}];"
+        "jsCode": "const p=$('Plan generation').first().json;\nreturn [{json:{lead_id:p.lead_id,mode:p.mode,proposal_id:p.proposal_id,operation:p.operation}}];"
       }
     },
     {
@@ -304,7 +254,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,'running','generating') AS mark;",
+        "query": "SELECT public.lead_generation_mark_kind(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'mode','running','generating') AS mark;",
         "options": {
           "queryReplacement": "={{ JSON.stringify($json) }}"
         }
@@ -313,48 +263,28 @@
     {
       "id": "1a8048a9cd40d80b4121fe697562a485",
       "name": "Generate proposal",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
         3300,
         0
       ],
       "parameters": {
-        "method": "POST",
-        "url": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/webhook/olivesoft/v1/proposals/workflow",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "authorization",
-              "value": "Bearer workspace-accept-flow-0000000001"
-            }
-          ]
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "THlIjhYIJAdwVSZ8"
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({operation:$('Ready to generate').first().json.operation,proposalId:$('Ready to generate').first().json.proposal_id,idempotencyKey:'lead-gen-'+$('Ready to generate').first().json.lead_id}) }}",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
         "options": {
-          "timeout": 560000,
-          "redirect": {
-            "redirect": {
-              "followRedirects": false
-            }
-          },
-          "response": {
-            "response": {
-              "fullResponse": true,
-              "neverError": true,
-              "responseFormat": "text"
-            }
-          }
+          "waitForSubWorkflow": true
         }
       },
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 5000
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
     },
     {
       "id": "06740d8494d139d90d3bc46f65ac3930",
@@ -414,9 +344,9 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'state',$1::jsonb->>'stage') AS mark;",
+        "query": "SELECT public.lead_generation_mark_kind(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'mode',$1::jsonb->>'state',$1::jsonb->>'stage') AS mark;",
         "options": {
-          "queryReplacement": "={{ JSON.stringify($json) }}"
+          "queryReplacement": "={{ JSON.stringify({...$json,mode:$('Validate lead').first().json.mode}) }}"
         }
       }
     },
@@ -431,10 +361,100 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT public.lead_generation_mark(($1::jsonb->>'lead_id')::uuid,'failed','failed',$1::jsonb->>'code') AS mark;",
+        "query": "SELECT public.lead_generation_mark_kind(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'mode','failed','failed',$1::jsonb->>'code') AS mark;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify({...$json,mode:$('Validate lead').first().json.mode}) }}"
+        }
+      }
+    },
+    {
+      "id": "41a90ee5-3f4d-b8e9-98ef-09546f7de756",
+      "name": "Claim generation",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.lead_generation_claim(($1::jsonb->>'lead_id')::uuid,$1::jsonb->>'mode') AS claim;",
         "options": {
           "queryReplacement": "={{ JSON.stringify($json) }}"
         }
+      }
+    },
+    {
+      "id": "13966d09-3d1c-16e5-aefc-2dcc16f3f0a5",
+      "name": "Claimed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        990,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "53e1c9974b6aefa0f3a388c923899ce0",
+              "leftValue": "={{ $json.claim?.proceed === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0ca86261-15dc-b1b7-8c25-7837fc1cb162",
+      "name": "Build offer request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "const p=$('Plan generation').first().json;\nreturn [{json:{authorization:\"Bearer workspace-accept-flow-0000000001\",proposalId:p.proposal_id,idempotencyKey:p.rfp_key,filename:p.filename,text:p.rfp_text}}];"
+      }
+    },
+    {
+      "id": "8be7caa8-5e13-0549-4042-6b407ac5c1a9",
+      "name": "Build generation request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "const p=$('Plan generation').first().json;\nreturn [{json:{authorization:\"Bearer workspace-accept-flow-0000000001\",operation:p.operation,proposalId:p.proposal_id,idempotencyKey:p.generation_key}}];"
+      }
+    },
+    {
+      "id": "5b987a15-08e1-f707-2274-85364d97e4eb",
+      "name": "Return generation envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const v=$('Validate lead').first().json,j=$json,claim=j.claim,m=j.mark??claim??{};\nconst existing=claim?.proceed===false;\nreturn [{json:{schema_version:1,job_id:v.job_id,lead_id:v.lead_id,operation:'proposal_generation',input:{mode:v.mode},\n result:{state:m.state??'failed',stage:m.stage??null,proposal_id:m.proposal_id??null,code:m.error??null,existing},\n warnings:existing?['GENERATION_ALREADY_'+String(m.state??'').toUpperCase()]:[]}}];"
       }
     }
   ],
@@ -454,18 +474,7 @@
       "main": [
         [
           {
-            "node": "Mark seeding",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Mark seeding": {
-      "main": [
-        [
-          {
-            "node": "Seed proposal",
+            "node": "Claim generation",
             "type": "main",
             "index": 0
           }
@@ -534,7 +543,7 @@
       "main": [
         [
           {
-            "node": "Ingest offer text",
+            "node": "Build offer request",
             "type": "main",
             "index": 0
           }
@@ -596,7 +605,7 @@
       "main": [
         [
           {
-            "node": "Generate proposal",
+            "node": "Build generation request",
             "type": "main",
             "index": 0
           }
@@ -637,6 +646,79 @@
         [
           {
             "node": "Mark failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim generation": {
+      "main": [
+        [
+          {
+            "node": "Claimed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claimed?": {
+      "main": [
+        [
+          {
+            "node": "Seed proposal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return generation envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build offer request": {
+      "main": [
+        [
+          {
+            "node": "Ingest offer text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build generation request": {
+      "main": [
+        [
+          {
+            "node": "Generate proposal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark result": {
+      "main": [
+        [
+          {
+            "node": "Return generation envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark failed": {
+      "main": [
+        [
+          {
+            "node": "Return generation envelope",
             "type": "main",
             "index": 0
           }

@@ -380,6 +380,79 @@
         "width": 800,
         "height": 220
       }
+    },
+    {
+      "id": "4c593708-9f5c-1d7e-666d-7f1552480e1c",
+      "name": "Called by workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "bf63b7d5-e258-fa1c-b3a8-bdaec10ee4b1",
+      "name": "Internal request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        260
+      ],
+      "parameters": {
+        "jsCode": "// Called by 24: the same upload 17's webhook receives (text/plain body, workspace bearer, proposal and key headers).\nconst j=$json;\nreturn [{json:{headers:{authorization:String(j.authorization??''),'x-proposal-id':String(j.proposalId??''),'idempotency-key':String(j.idempotencyKey??''),\n 'x-rfp-filename':String(j.filename??''),'content-type':'text/plain; charset=utf-8'},body:String(j.text??'')}}];"
+      }
+    },
+    {
+      "id": "7a30d3be-6353-7c20-305d-61a545aa6d30",
+      "name": "Internal call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3330,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f37847ae773d259ee6feb834d9df3abb",
+              "leftValue": "={{ $('Internal request').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f151b226-f9e7-3a22-a0cf-c96db58f54d7",
+      "name": "Internal response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3450,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{statusCode:$json.http_status,body:$json.body}}];"
+      }
     }
   ],
   "connections": {
@@ -580,6 +653,46 @@
       "main": [
         [
           {
+            "node": "Internal call?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by workflow": {
+      "main": [
+        [
+          {
+            "node": "Internal request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Internal request": {
+      "main": [
+        [
+          {
+            "node": "Validate upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Internal call?": {
+      "main": [
+        [
+          {
+            "node": "Internal response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Respond",
             "type": "main",
             "index": 0
@@ -597,7 +710,8 @@
     "saveDataSuccessExecution": "none",
     "timezone": "UTC",
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
   },
   "nodeGroups": [
     {

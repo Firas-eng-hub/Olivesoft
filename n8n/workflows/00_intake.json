@@ -255,7 +255,8 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Africa/Tunis"
+    "timezone": "Africa/Tunis",
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
   },
   "active": false,
   "pinData": {},

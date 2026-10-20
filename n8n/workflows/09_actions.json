@@ -11,7 +11,7 @@
         -290
       ],
       "parameters": {
-        "content": "Authenticated POST /webhook/olivesoft/v1/actions/retry. Requires migration 006. Rebind Postgres account and OLIVESOFT_N8N_UPLOAD_API_KEY. Proposal generation must remain disabled until verified exports exist.",
+        "content": "Authenticated POST /webhook/olivesoft/v1/actions/{retry,generate,research,draft/retry}. Requires migrations 006 and 027. research queues one Refresh research job (07 re-runs 02); draft/retry resets the one failed draft job. Rebind Postgres account and OLIVESOFT_N8N_UPLOAD_API_KEY.",
         "height": 220,
         "width": 550
       }
@@ -345,6 +345,340 @@
           "responseCode": 400
         }
       }
+    },
+    {
+      "id": "68f072f5-3ef1-9019-0bc6-0f1545152270",
+      "name": "POST /actions/research",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -600,
+        1080
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/actions/research",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "webhookId": "834de153-e7bb-edfa-fa08-393cded8bc66"
+    },
+    {
+      "id": "111201d0-3f67-1627-86b0-5c7b153066b0",
+      "name": "Validate research",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -370,
+        1080
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body??$json;const id=String(b.lead_id??''),key=String(b.idempotency_key??'');\nreturn [{json:{valid:/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)&&key.length>=8&&key.length<=200,lead_id:id,idempotency_key:key}}];"
+      }
+    },
+    {
+      "id": "623b6417-55cd-d4c2-2c3f-553a10a74610",
+      "name": "Valid research",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -150,
+        1080
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cceb83f0ce83afdc6da03629a2328c39",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f862d671-a65b-2e97-bd53-f4bfe6650867",
+      "name": "Queue research",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        100,
+        980
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT job_id,state,conflict,existing FROM public.queue_pipeline_research('team',$1::jsonb->>'idempotency_key',($1::jsonb->>'lead_id')::uuid);",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($json) }}"
+        }
+      }
+    },
+    {
+      "id": "02c9030e-0af6-4281-a894-7eb6dc4eb55c",
+      "name": "Refused research",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        980
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3f7dd5c99800618f3a347d1b46678d37",
+              "leftValue": "={{ $json.conflict === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f7dd5be5-f0d1-e40f-24af-20cdca9de223",
+      "name": "Respond refused research",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        550,
+        1060
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({code:\"RESEARCH_CONFLICT\",message:\"Research can be refreshed once the lead is past detection; test leads are excluded and a request key belongs to one lead.\",job_id:$json.job_id}) }}",
+        "options": {
+          "responseCode": 409
+        }
+      }
+    },
+    {
+      "id": "918093a3-f701-1791-41ce-cded2253cd14",
+      "name": "Respond queued research",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        550,
+        900
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({job_id:$json.job_id,status:$json.state,existing:$json.existing===true}) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "7d178431-77db-90a4-4e44-0d73f1021d22",
+      "name": "Respond invalid research",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        100,
+        1210
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({code:\"INVALID_RESEARCH\",message:\"A lead UUID and an idempotency key (8-200 characters) are required.\",job_id:null}) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "ad88db0f-1865-5908-3cb0-67f24f15ac49",
+      "name": "POST /actions/draft/retry",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -600,
+        1620
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/actions/draft/retry",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "webhookId": "d3ca86f9-660b-a148-4a70-dbe4db5468ab"
+    },
+    {
+      "id": "4a199688-41e3-78e9-e5f9-9bfb2b6fdb3c",
+      "name": "Validate draft retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -370,
+        1620
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body??$json;const id=String(b.lead_id??''),key=String(b.idempotency_key??'');\nreturn [{json:{valid:/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)&&key.length>=8&&key.length<=200,lead_id:id,idempotency_key:key}}];"
+      }
+    },
+    {
+      "id": "7c0c553f-abcf-551f-86fe-e08957d614c0",
+      "name": "Valid draft retry",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -150,
+        1620
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d17d73a2473c503082dde6d788eb33fd",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1f210062-6165-1567-f82b-b1d64ef896e1",
+      "name": "Queue draft retry",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        100,
+        1520
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT job_id,state,requeued,reason FROM public.queue_draft_retry(($1::jsonb->>'lead_id')::uuid);",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($json) }}"
+        }
+      }
+    },
+    {
+      "id": "7570a5c2-6d61-8104-3c2b-835247432d0a",
+      "name": "Refused draft retry",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        1520
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "572f2f8fdad895112a34a86e282ebd45",
+              "leftValue": "={{ $json.requeued !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2f0f15dd-50f9-2f31-88c0-1834299bc978",
+      "name": "Respond refused draft retry",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        550,
+        1600
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({code:\"DRAFT_NOT_RETRYABLE\",reason:$json.reason,message:$json.reason===\"NO_DRAFT\"?\"This lead has no automatic draft.\":\"The draft is queued, running or ready; only a failed draft can be retried.\",job_id:$json.job_id}) }}",
+        "options": {
+          "responseCode": 409
+        }
+      }
+    },
+    {
+      "id": "8ce45510-4116-1c32-ec92-e193eba0ff76",
+      "name": "Respond queued draft retry",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        550,
+        1440
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({job_id:$json.job_id,status:$json.state}) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "e12a3973-0b07-b098-10d1-00b63d4d3849",
+      "name": "Respond invalid draft retry",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        100,
+        1750
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({code:\"INVALID_DRAFT_RETRY\",message:\"A lead UUID and an idempotency key (8-200 characters) are required.\",job_id:null}) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
     }
   ],
   "connections": {
@@ -485,12 +819,151 @@
           }
         ]
       ]
+    },
+    "POST /actions/research": {
+      "main": [
+        [
+          {
+            "node": "Validate research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate research": {
+      "main": [
+        [
+          {
+            "node": "Valid research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid research": {
+      "main": [
+        [
+          {
+            "node": "Queue research",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond invalid research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue research": {
+      "main": [
+        [
+          {
+            "node": "Refused research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refused research": {
+      "main": [
+        [
+          {
+            "node": "Respond refused research",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond queued research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /actions/draft/retry": {
+      "main": [
+        [
+          {
+            "node": "Validate draft retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate draft retry": {
+      "main": [
+        [
+          {
+            "node": "Valid draft retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid draft retry": {
+      "main": [
+        [
+          {
+            "node": "Queue draft retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond invalid draft retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue draft retry": {
+      "main": [
+        [
+          {
+            "node": "Refused draft retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refused draft retry": {
+      "main": [
+        [
+          {
+            "node": "Respond refused draft retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond queued draft retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "pinData": {},
   "settings": {
     "timezone": "Africa/Tunis",
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
   }
 }
