@@ -4,6 +4,30 @@ OliveSoft finds public tenders, researches buyers, matches requirements against 
 
 For the Phase 2 submission, [docs/SUBMISSION.md](docs/SUBMISSION.md) maps every required item to its file. Start with the [architecture and pipeline diagrams](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md), and [test report with local evidence](docs/test-report.md). Existing production observations are dated historical records, not a fresh deployment verification.
 
+## Try the live application (for evaluators)
+
+| | |
+| --- | --- |
+| **Dashboard** | https://olivesoft-lime.vercel.app/ |
+| **Proposal workspace** | https://olivesoft-lime.vercel.app/proposals |
+| **Password** | `azerty123` (team access; type it when the page asks for it) |
+
+This is the deployed application, connected to the live n8n workflows, database and vector store. The knowledge base is synthetic (55 documents); the tenders are real public notices detected by the daily scan.
+
+**A quick tour (about 5 minutes)**
+
+1. **Opportunities**: the notices detected from TED, BOAMP, Find a Tender and HAICOP, with their fit score. A notice that is incomplete is held for review with its reason.
+2. **Pipeline**: only leads with a fit above 70%. Open the Austrian motorway operator (ASFINAG, 80%): the **research** tab shows the sector, revenue range, projects and partners, each with its source; the requirement matrix shows, for every requirement, supported, partial, unsupported or unknown with the evidence quote.
+3. **Knowledge**: the five document families (CVs, projects, stacks, clients, tools).
+4. **Proposals**: ready decks (for example Austria and the Netherlands) with preview and PPTX/PDF download. The proposal workspace link above also lets you review and edit the slides.
+5. **Add opportunity**: add a tender by hand or from a PDF/DOCX/TXT file.
+
+Please note:
+- **Accepting an opportunity starts a real generation** (language-model calls, one to three minutes) and creates a proposal for that lead.
+- Nothing is ever sent by e-mail; the e-mail text in the review panel is only a draft.
+- If the page shows "unavailable" or a retry state, wait a minute and retry; the backend runs on hosted services.
+- The password is a shared demonstration password for evaluators.
+
 ## Current behavior
 
 The dashboard requires a configured backend and shared team access. Missing configuration or connection failure shows an unavailable/retry state; there is no seeded demo fallback. The main workspace uses a team-password header; the separate proposal workspace uses a shared-password HttpOnly session cookie. Per-user accounts are not enabled.
