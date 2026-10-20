@@ -2,6 +2,21 @@
 
 Verification date: **2026-10-20**. This pass documents the current implementation and fixes local test infrastructure. **The full run is not green:** 112 unit tests pass, all three browser scripts pass, and eight of nine disposable-database suites pass. The review/regeneration suite exposes an existing slide-layout defect. No production workflow, hosted database, or paid provider was called.
 
+## Latest run (supersedes the counts below for the JavaScript suites)
+
+Run on **2026-10-20 at 22:24 UTC** on commit `f799f46` (main after PRs #28 and #29), Windows 11, Node 22. The database suites that need Docker were **not** run in this pass; their 2026-10-20 results further down still stand, including the known failure that PR #28 addresses.
+
+| Suite | Command | Result |
+| --- | --- | --- |
+| n8n unit and contract tests | `node --test n8n/tests/*.test.js` | **143 tests: 143 pass** on the second and later runs. The **first run on a fresh Windows checkout fails 2** (`knowledge_ingestion` test 34 and `presentation_design` test 73): these tests compare the committed export with the generator output, the generators write LF, and the checkout is CRLF (`core.autocrlf=true`). The first run rewrites those files; runs 2 and 3 passed 143/143. Not a product defect, but it hides real failures behind a rerun. |
+| Dashboard | `node --test dashboard/tests/*.test.cjs` | **35 tests: 35 pass** |
+| Dashboard types | `npm run typecheck` (in `dashboard/`) | clean |
+| Renderer | `npm test` (in `renderer/`) | **19 tests: 18 pass, 0 fail, 1 skipped** (`agents-fit.test.js` is skipped by this command and passes when run alone) |
+
+What changed since the table below was written: the n8n suite grew from 75 to 143 tests (prospect research, orchestration, intake, cross-source dedup, the layout-capacity check of slide edits, the matching and retrieval benchmarks, the research backfill). Two regressions of this day were caught only by live runs, not by the tests, because Node has globals that n8n lacks: the validator of workflow 02 lost every source (no `URL` in Code nodes) and workflow 22 built its content address with `new URL` (not available in expressions). Both are fixed; new tests run that code without `URL`. Code nodes of workflows 00 and 18 still call `new URL` and are not yet fixed.
+
+Benchmark and live-run results are not part of the automated suites; see [RAG evaluation](rag-evaluation.md) and `docs/test-evidence/2026-10-20/` (`research-backfill.md`, `live-rollout.md`).
+
 ## Reproduce and identify the tested tree
 
 From the repository root, install dashboard/renderer dependencies, provide Docker and the PostgreSQL image, and make optional Playwright/Chromium available:
