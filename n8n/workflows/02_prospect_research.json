@@ -101,7 +101,7 @@
     },
     {
       "id": "ea99a66e-ad95-4406-93db-fe773e2ce3b6",
-      "name": "Z.ai GLM (agent)",
+      "name": "DeepSeek (agent)",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
@@ -112,8 +112,7 @@
         "model": {
           "__rl": true,
           "value": "deepseek-flash",
-          "mode": "id",
-          "cachedResultName": "glm-5.3"
+          "mode": "id"
         },
         "options": {}
       }
@@ -174,7 +173,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "UPDATE leads SET status = 'researched', updated_at = now() WHERE id = $1::uuid RETURNING id, status;",
+        "query": "UPDATE leads SET status = 'researched', updated_at = now() WHERE id = $1::uuid AND status IN ('detected','failed','researched') RETURNING id, status;",
         "options": {
           "queryReplacement": "={{ $json.lead_id }}"
         }
@@ -263,7 +262,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "UPDATE leads SET status = 'failed', updated_at = now()\nWHERE id = NULLIF($1::jsonb->>'lead_id','')::uuid RETURNING id, status;",
+        "query": "UPDATE leads SET status = 'failed', updated_at = now()\nWHERE id = NULLIF($1::jsonb->>'lead_id','')::uuid AND status NOT IN ('matched','proposal_ready') RETURNING id, status;",
         "options": {
           "queryReplacement": "={{ $json.error_json }}"
         }
@@ -333,7 +332,7 @@
         ]
       ]
     },
-    "Z.ai GLM (agent)": {
+    "DeepSeek (agent)": {
       "ai_languageModel": [
         [
           {
@@ -458,6 +457,7 @@
   "pinData": {},
   "settings": {
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
   }
 }
