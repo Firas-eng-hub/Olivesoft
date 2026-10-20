@@ -42,3 +42,7 @@ Everything below was done on the production instance with the owner's approval, 
 - The new 03 no longer routes `.md` uploads, although the upload workflow still accepts them.
 - Other Code nodes call `new URL` (00 intake, 18 company research, "Neutral profiles" in 22). The n8n Code sandbox has no `URL` global, so these may fail on valid input; not yet checked.
 - One-off workflows created for the runs (`oneoff_*`) are inactive and should be archived from the n8n UI.
+
+## Later the same day
+- **Workflow 23 (proposal review)** was published with the layout-capacity check from PR #28 (drift-checked: no drift). A slide edit that its layout cannot draw is refused with `400 {code:"REVISION_LAYOUT_CAPACITY",family,min,max}` instead of being saved and failing at regeneration.
+- **`errorWorkflow` was missing on eleven live workflows** (03, 04, 08, 09, 11, 12, 17, 19, 22, 23, 25) although every export sets it to the error handler `3qyIiBfrSWIGE0PD` (workflow 10). My deploy script had copied the setting from the live workflow instead of from the export, so it was never added. It is now applied: all 16 published workflows (02, 03, 04, 05, 07, 08, 09, 11, 12, 17, 19, 22, 23, 24, 25, 26) carry it. Only the setting changed; nodes were identical to their exports.
