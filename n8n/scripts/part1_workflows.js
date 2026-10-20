@@ -247,9 +247,43 @@ function patch02() {
   save(f, w);
 }
 
-module.exports = { patch14, patch05, patch07, patch02, EXTRACTION_PROMPT, deepseek, load, save, find, rename, uid, ERROR_WORKFLOW };
+// ---------- 08_read_api and 15_opportunity_api (read side) ----------
+const swap = (text, from, to, done) => {
+  if (text.includes(done)) return text;
+  if (!text.includes(from)) throw Error('query anchor not found: ' + from.slice(0, 60));
+  return text.replace(from, () => to);
+};
+function patch08() {
+  const f = '08_read_api.json', w = load(f);
+  const list = find(w, 'List Leads');
+  // The list carries the judgments so requirement statuses are right without opening each lead; test leads are hidden.
+  list.parameters.query = swap(list.parameters.query,
+    ' (SELECT to_jsonb(s) FROM public.lead_proposal_status(ARRAY[l.id]) s) AS proposal\n',
+    " (SELECT json_agg(json_build_object('requirement_id',j.requirement_id,'status',j.status,'mandatory',j.mandatory,'evidence_match_ids',j.evidence_match_ids,'note',j.note) ORDER BY j.requirement_id) FROM public.requirement_judgments j WHERE j.lead_id=l.id) AS judgments,\n (SELECT to_jsonb(s) FROM public.lead_proposal_status(ARRAY[l.id]) s) AS proposal\n",
+    'AS judgments');
+  list.parameters.query = swap(list.parameters.query,
+    'LEFT JOIN public.opportunity_acceptances a ON a.lead_id=l.id\nORDER BY',
+    'LEFT JOIN public.opportunity_acceptances a ON a.lead_id=l.id\nWHERE NOT l.is_test\nORDER BY',
+    'WHERE NOT l.is_test');
+  save(f, w);
+}
+function patch15() {
+  const f = '15_opportunity_api.json', w = load(f);
+  const list = find(w, 'List discovered opportunities');
+  list.parameters.query = swap(list.parameters.query,
+    'c.resolved_lead_id AS lead_id,c.first_seen_at,c.last_seen_at,',
+    'c.resolved_lead_id AS lead_id,l.status AS lead_status,c.review_reason,c.language,c.first_seen_at,c.last_seen_at,',
+    'l.status AS lead_status');
+  list.parameters.query = swap(list.parameters.query,
+    'LEFT JOIN public.opportunity_acceptances a ON a.lead_id=c.resolved_lead_id\nWHERE c.row_rank=1',
+    'LEFT JOIN public.opportunity_acceptances a ON a.lead_id=c.resolved_lead_id\nLEFT JOIN public.leads l ON l.id=c.resolved_lead_id\nWHERE c.row_rank=1 AND NOT coalesce(l.is_test,false)',
+    'LEFT JOIN public.leads l ON l.id=c.resolved_lead_id');
+  save(f, w);
+}
+
+module.exports = { patch14, patch05, patch07, patch02, patch08, patch15, EXTRACTION_PROMPT, deepseek, load, save, find, rename, uid, ERROR_WORKFLOW };
 if (require.main === module) {
   const only = process.argv.slice(2);
-  const all = { '14': patch14, '05': patch05, '07': patch07, '02': patch02 };
+  const all = { '14': patch14, '05': patch05, '07': patch07, '02': patch02, '08': patch08, '15': patch15 };
   for (const [k, fn] of Object.entries(all)) if (!only.length || only.includes(k)) { fn(); console.log('patched', k); }
 }

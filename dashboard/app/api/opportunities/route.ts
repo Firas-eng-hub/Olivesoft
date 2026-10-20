@@ -16,13 +16,18 @@ export async function GET(request: Request) {
       title: String(row.title ?? ""),
       organization: String(row.organization ?? ""),
       summary: String(row.summary ?? ""),
-      requirements: Array.isArray(row.requirements) ? row.requirements.filter((value): value is string => typeof value === "string") : [],
+      // Discovery stores requirement objects {label, quote, mandatory, kind}; older rows are plain strings.
+      requirements: Array.isArray(row.requirements) ? row.requirements
+        .map((value) => typeof value === "string" ? value : value && typeof value === "object" ? (value as Row).label : null)
+        .filter((value): value is string => typeof value === "string" && value.length > 0) : [],
       url: String(row.source_url ?? ""),
       source: String(row.source ?? ""),
       publishedAt: row.published_at ? String(row.published_at) : null,
       deadline: row.deadline ? String(row.deadline) : null,
       status: String(row.status ?? "needs_review"),
+      reviewReason: row.review_reason ? String(row.review_reason) : null,
       leadId: row.lead_id ? String(row.lead_id) : null,
+      leadStatus: row.lead_status ? String(row.lead_status) : null,
       fitScore: row.fit_score === null || row.fit_score === undefined || !Number.isFinite(Number(row.fit_score))
         ? null : Math.max(0, Math.min(100, Number(row.fit_score))),
       assessment: String(row.assessment ?? "insufficient_evidence"),

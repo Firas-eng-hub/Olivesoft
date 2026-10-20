@@ -87,3 +87,12 @@ test('the judge is a direct DeepSeek call that cannot stop the workflow, and no 
     assert.equal(JSON.stringify(w).includes('"credentials"'), false, w.name);
   }
 });
+
+test('read APIs return judgments and real lead status, and hide test leads', () => {
+  const list = node(load('08_read_api.json'), 'List Leads').parameters.query;
+  assert.match(list, /AS judgments/);
+  assert.match(list, /WHERE NOT l\.is_test/);
+  const opportunities = node(load('15_opportunity_api.json'), 'List discovered opportunities').parameters.query;
+  assert.match(opportunities, /l\.status AS lead_status,c\.review_reason,c\.language/);
+  assert.match(opportunities, /NOT coalesce\(l\.is_test,false\)/);
+});

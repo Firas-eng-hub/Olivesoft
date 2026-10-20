@@ -73,7 +73,8 @@ export function mapLead(value: unknown): Lead {
     return {
       id: string(req.id, `R-${String(index + 1).padStart(2, "0")}`),
       label: typeof item === "string" ? item : string(req.label ?? req.text ?? req.description, "Requirement"),
-      mandatory: req.mandatory !== false,
+      // Mandatory only when the extraction says so; matching judgments below carry the stored flag.
+      mandatory: typeof item === "object" && item !== null && req.mandatory === true,
       status: "unknown",
       evidenceIds: [],
       note: "Review the matched source documents for support.",
@@ -116,6 +117,7 @@ export function mapLead(value: unknown): Lead {
     if (!judgment) continue;
     const value = String(judgment.status);
     if (["supported", "partial", "unsupported", "unknown"].includes(value)) requirement.status = value as RequirementMatch["status"];
+    if (typeof judgment.mandatory === "boolean") requirement.mandatory = judgment.mandatory;
     requirement.evidenceIds = array(judgment.evidence_match_ids).map(String);
     requirement.note = string(judgment.note, requirement.note);
   }
