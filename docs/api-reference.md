@@ -11,13 +11,13 @@ Dashboard paths are relative to the Next.js origin. n8n paths below include the 
 - **N8n**: every listed webhook has n8n Header Auth (`api-key`). Proposal webhooks 16–19, 22–23 also validate `Authorization: Bearer <20–8192 permitted characters>`. They currently resolve a fixed workspace actor; this is not live per-user Supabase authentication.
 - Unless noted, bodies are JSON. Dashboard validation errors use `{error:"…"}` or `{code:"…"}` depending on the route family; the shapes are not interchangeable. Responses disable caching on authenticated paths. Upstream HTML, SQL errors and service credentials must not be relayed.
 
-## Dashboard routes (20 files)
+## Dashboard routes (22 files)
 
 In the table, n8n destinations omit only the `/webhook/` prefix. Common Team failures: 503 configuration missing, 401 access denied, 502 upstream/invalid response; route-specific statuses follow. Session routes also have 401 `UNAUTHORIZED`, 403 `INVALID_ORIGIN`, or 503 `SIGN_IN_UNAVAILABLE` before their proxy runs. Unsupported HTTP methods are handled by Next.js.
 
 | Methods | Dashboard path | Auth | Inputs and successful output | n8n destination; additional failures |
 | --- | --- | --- | --- | --- |
-| POST | /api/tenders | Team | Tender fields below; optional `idempotency-key`. Returns `{leadId,jobId}` 202 with async intake, otherwise `{leadId}` 201 | `olivesoft/v1/intake` when `OLIVESOFT_N8N_ASYNC_INTAKE=1`, else `tenders`; 400 invalid input/key, 409 conflicting key |
+| POST | /api/tenders | Team | Tender fields below; optional `idempotency-key`. Returns `{leadId,jobId}` 202 with async intake, otherwise `{leadId}` 201 | `olivesoft/v1/intake` when `OLIVESOFT_N8N_ASYNC_INTAKE=1`, else `tenders`; 400 invalid input/key, 409 conflicting key **File branch:** a `multipart/form-data` request (`file` = PDF, DOCX or TXT, 1 byte to 10 MB, extension, MIME type and signature must agree, plus `title`, `organization`, `summary`, optional `deadline`) goes to `olivesoft/v1/tenders/file`; 400 invalid file or details, 413 size, 415 type, 422 `OCR_REQUIRED` (scanned PDF), `EMPTY_TEXT` or `MISSING_REQUIREMENTS`, 409 `KEY_CONFLICT`. |
 | GET | /api/overview | Team | Optional `?id=UUID`: `{lead}`; otherwise mapped `{leads,jobs}` | Detail: `lead?id=…` and `olivesoft/v1/pipeline`; list: `olivesoft/v1/pipeline` plus `jobs`; 400 bad UUID, 404 detail absent. Job-read failure alone leaves jobs empty |
 | GET | /api/discovery | Team | `?source=ted` or `tavily`; returns suggestion `{items:[…]}` | `tenders/discover/ted` or `tenders/discover/tavily`; 400 invalid source |
 | GET | /api/opportunities | Team | `{items:[…]}` including deadlineKind, reviewReason, leadId, fitScore, assessment, pipelineIncluded | `olivesoft/v1/opportunities` and `olivesoft/v1/pipeline` |
@@ -27,9 +27,11 @@ In the table, n8n destinations omit only the `/webhook/` prefix. Common Team fai
 | GET, POST | /api/leads/[id]/proposal | Team | GET requires `?kind=pdf\|pptx`, optional `disposition=inline`; returns bytes. POST has no required body; 202 generation receipt | GET `lead?id=…`, then `olivesoft/v1/proposals/workflow` download using server-supplied workspace bearer. POST `olivesoft/v1/opportunities/proposal/retry`; 400 invalid ID/kind, 404 not ready, POST 409 not accepted |
 | GET | /api/artifacts/[id] | Team | Legacy artifact UUID; bytes with attachment filename and validated MIME | `artifact/download?id=…`, then signed private Storage fetch; 400 bad UUID, 404 not ready |
 | GET | /api/knowledge/status | Public | 200 `{configured:boolean}`; presence check only, not upstream health | None; does not disclose values |
-| POST | /api/knowledge/upload | Team | Multipart fields `file`, `kind=cv\|expertise\|project`; 201 `{status,docId,version,storagePath,bucket,indexing:"pending"}` | `olivesoft/v1/knowledge/upload` as raw bytes/headers; 400 bad form, 413 size, 415 type/signature, 504 timeout |
+| POST | /api/knowledge/upload | Team | Multipart fields `file`, `kind=cv\|expertise\|project\|client\|tool`; 201 `{status,docId,version,storagePath,bucket,indexing:"pending"}` | `olivesoft/v1/knowledge/upload` as raw bytes/headers; 400 bad form, 413 size, 415 type/signature, 504 timeout |
 | GET | /api/knowledge/documents | Team | 200 `{items:[{id,docId,kind,name,version,state,storagePath,uploadedAt}]}`; maps stack→expertise | `knowledge/documents` |
 | POST | /api/actions/retry | Team | `{leadId}`, optional `idempotency-key`; 202 `{jobId}` | `olivesoft/v1/actions/retry`; async-intake flag required; 400 invalid, 409 retry conflict |
+| POST | /api/leads/[id]/research | Team | Optional `idempotency-key`; 202 `{jobId,status,existing}` (a repeated click returns the queued or running job) | `olivesoft/v1/actions/research`; 400 invalid id or key, 409 opportunity not yet queued or a test lead, 502 upstream |
+| POST | /api/leads/[id]/draft | Team | Optional `idempotency-key`; 202 `{jobId,status}` | `olivesoft/v1/actions/draft/retry`; 400 invalid, 409 only a failed automatic draft can be retried (queued, running or ready drafts are refused) |
 | POST | /api/actions/generate | None | Always 410 `{code:"MOVED_TO_ACCEPT",error:"…"}` | None; retired in favor of acceptance |
 | GET, POST, DELETE | /api/proposals/session | Public/session | GET `{authenticated}`; POST exactly `{password}`; DELETE clears session, returns `{authenticated:false}` | None; same-Origin on POST/DELETE; 400 invalid JSON/shape, 401 invalid password, 403 Origin, 415 MIME, 503 unavailable |
 | GET, POST | /api/proposals | Session | GET `?id=UUID` or `?limit=50&offset=0`; POST foundation command; returns snapshot or `{items}` | POST `olivesoft/v1/proposals`; `OLIVESOFT_N8N_PROPOSAL_FOUNDATION=1`; 400/401/404/409/413/503 relayed; POST also 415 MIME |
@@ -50,7 +52,7 @@ Knowledge upload supports 1 byte–4 MiB PDF/DOCX/TXT, matching extension/MIME p
 
 Downloads are served as bytes, not arbitrary URL redirects. The new proposal download validates exact private bucket/path, UUIDs, kind/MIME, size ≤25 MiB, signature and SHA-256. The legacy artifact download verifies allowed bucket/origin, metadata, size and signatures but does not verify SHA-256. `disposition=inline` is supported by the accepted-lead GET route, usually for PDF preview.
 
-## n8n webhook inventory (25 nodes)
+## n8n webhook inventory (28 nodes)
 
 All rows require N8n Header Auth; **+Bearer** marks the additional proposal bearer-shape check. Read responses are 200 unless stated. Framework/SQL execution errors may produce n8n error responses; those are not a stable documented JSON contract. Response fields below are summaries of the actual response nodes/functions.
 
@@ -65,6 +67,9 @@ All rows require N8n Header Auth; **+Bearer** marks the additional proposal bear
 | GET | /webhook/artifact/download | 08 legacy | `?id=UUID` → `{id,kind,mime_type,size_bytes,signed_url}`; missing/invalid ID 404 ARTIFACT_NOT_FOUND; 60-second private signing |
 | GET | /webhook/knowledge/documents | 08 | No input → `{items:[{id,doc_id,asset_type,title,version,state,storage_path,created_at}]}`; latest version per doc, latest 200 |
 | POST | /webhook/olivesoft/v1/actions/retry | 09 | `{lead_id,idempotency_key}` → 202 `{job_id,status}`; 400 INVALID_RETRY, 409 RETRY_CONFLICT. Atomic retry queue keyed by scope/key |
+| POST | /webhook/olivesoft/v1/actions/research | 09 | `{lead_id,idempotency_key}` (UUID, key 8-200 characters) → 202 `{job_id,status,existing}`; 400 invalid, 409 lead not queued or a test lead. Queues one run of 02 for the lead through job runner 07; a repeat returns the queued or running job (`queue_pipeline_research`) |
+| POST | /webhook/olivesoft/v1/actions/draft/retry | 09 | `{lead_id,idempotency_key}` → 202 `{job_id,status}`; 409 when there is no failed draft to reset. Resets the single automatic-draft job of the lead (`queue_draft_retry`) |
+| POST | /webhook/olivesoft/v1/tenders/file | 17 | Raw body (PDF, DOCX or TXT, at most 10 MB) with headers `api-key`, `content-type`, `x-tender-filename`, `idempotency-key` (8-120 characters) and `x-tender-meta` (base64url JSON `{title,organization,summary,deadline}`). Extracts text (PDF and DOCX natively, no OCR), asks the model for requirements and keeps only those whose quote appears verbatim in the file, then queues the lead through `queue_tender_intake`. Refusals: 415 `UNSUPPORTED_FILE`, 400 `INVALID_FILE` / `INVALID_METADATA`, 413 `FILE_SIZE`, 422 `OCR_REQUIRED` / `EMPTY_TEXT` / `MISSING_REQUIREMENTS`, 409 `KEY_CONFLICT` |
 | POST | /webhook/olivesoft/v1/actions/generate | 09 legacy | `{lead_id,idempotency_key}` → 202 `{job_id,status}`; 400 INVALID_GENERATION, 409 GENERATION_CONFLICT; assessment/judgment/acceptance gates; still available in export although dashboard route is retired |
 | POST | /webhook/olivesoft/v1/knowledge/upload | 12 | Raw bytes, `content-type`, `content-length`, `x-olivesoft-kind`, `x-olivesoft-filename`, optional `x-olivesoft-doc-id` → 201 `{status,doc_id,version,bucket,storage_path,indexing:"pending"}`; 400 invalid. 4 MiB; cv/expertise/project; direct workflow also accepts Markdown. Allocates next version, stores then asynchronously starts 03; no upload-key replay guarantee |
 | GET | /webhook/tenders/discover/ted | 13 | No input → suggestion `{source,items,…}`; live provider availability unverified here; no persistence; read may perform paid/provider calls |
