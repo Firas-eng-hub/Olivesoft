@@ -1,4 +1,6 @@
-# Tender pipeline rollout (draft, 2026-09-29)
+# Historical tender pipeline rollout (2026-09-29)
+
+Archived rollout plan and observations from September. Later rollout records are in [live-overview.md](live-overview.md) and `Truth.md`; current code behavior is described in [ARCHITECTURE.md](ARCHITECTURE.md) and [api-reference.md](api-reference.md). Statements below such as “not released” and “dashboard default” apply to the historical baseline, not today’s implementation. Production was not rechecked in this documentation pass.
 
 The new pipeline is **not released**. The renderer project at `https://olivesoft-og6r.vercel.app/` returned HTTP 200 for `GET /` and `GET /api/render` on 2026-09-30 after its route fix; an unauthenticated `POST /api/render` returned HTTP 401. A POST with the locally stored token also returned 401, so the deployed Vercel and local renderer tokens must be aligned before proposal generation. The existing production `/webhook/tenders` route remains the dashboard default. Set `OLIVESOFT_N8N_ASYNC_INTAKE=1` only after the steps below pass. An export is not live evidence.
 

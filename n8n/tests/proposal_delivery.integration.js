@@ -1,6 +1,7 @@
 // Actual exported n8n graphs + disposable PostgreSQL + real PPTX renderer.
 // Auth, GLM selections and private Storage are in-memory boundary doubles.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{spawnSync,spawn}=require('node:child_process'),{createHash}=require('node:crypto');
+const replies=require('./fixtures/agents/integration.cjs');
 const container=process.argv[2];if(!/^olivesoft-phase7-test-\d+$/.test(container??''))throw Error('Disposable Phase 7 container required');
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 const graphs=Object.fromEntries([19,22,...(process.env.OLIVESOFT_TEST_REVIEW ? [23] : [])].map(i=>[i,JSON.parse(fs.readFileSync(path.join(__dirname,`../workflows/${i===19?'19_proposal_content':i===23?'23_proposal_review':'22_proposal_delivery'}.json`)))]));
@@ -33,10 +34,11 @@ async function execute(graph,body,opts={}){
     item={json:name==='Content operation'?{operation:cols[0],key:cols[1]}:name==='Prepare render'?{response:JSON.parse(cols[0]),context:JSON.parse(cols[1]),result:JSON.parse(cols[2])}:{response:JSON.parse(cols[0])}};
    }
   }else if(name==='Workspace identity')item={json:opts.auth??{statusCode:200,body:{id:opts.actor??owner,is_anonymous:false}}};
-  else if(n.type.endsWith('.agent')){
-   modelCalls++;const c=outputs.get('Prepare handoff').json.catalog;
-   const selection=name==='Proposal strategist'?{objectiveIds:c.objectiveIds.slice(0,1),actionIds:c.actionIds,requirementIds:c.requiredIds}:{slides:[...c.objectiveIds.slice(0,1),...c.requiredIds,...c.actionIds].map(id=>({titleKey:id.startsWith('requirement:')?'response':id.startsWith('action:')?'approach':'context',itemIds:[id]}))};
-   item={json:{output:JSON.stringify(selection)}};
+  else if(n.type.endsWith('.agent') || ['Proposal writer','Proposal writer revision'].includes(name)){
+   modelCalls++;
+   const strategy=name==='Proposal strategist';
+   const reply=strategy?replies.strategy(outputs.get('Prepare handoff').json.catalog):replies.writing(JSON.parse(outputs.get('Writer handoff').json.writingInput));
+   item={json:strategy?{output:JSON.stringify(reply)}:{choices:[{message:{content:JSON.stringify(reply)}}]}};
   }else if(name==='Run existing content'){
    const r=await execute(19,JSON.parse(expr(n.parameters.jsonBody)),opts);item={json:{statusCode:r.http_status,body:r.body}};
   }else if(name==='Render editable PPTX'){
@@ -103,11 +105,12 @@ const advance=(claim,stage,metadata={})=>sql('SELECT public.proposal_delivery_ad
  assert.equal(raw('SET ROLE authenticated; SELECT public.proposal_delivery_begin($1::uuid,$2::uuid,NULL,\'get\')',[owner,pid]).status,1);
  assert.equal(raw('SET ROLE authenticated; SELECT * FROM proposal_private.delivery_runs').status,1);assert.equal(raw('SET ROLE anon; SELECT * FROM proposal_private.artifacts').status,1);
  if(process.env.OLIVESOFT_TEST_REVIEW) await require('./proposal_review.integration')({execute,sql,raw,create,command,owner,other,begin,advance,storage,counters:()=>({modelCalls,renderCalls,uploads})});
- fs.mkdirSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')),{recursive:true});
- fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/delivered.pptx'),bytes);
- fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/delivered.pdf'),pdfBytes);
- fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/design-input.json'),JSON.stringify(storedDesign,null,2)+'\n');
- fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/qa-report.json'),JSON.stringify(g.qa,null,2)+'\n');
- fs.writeFileSync(path.join(__dirname,'../../docs/proposal-generator/'+(process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7')+'/local-evidence.json'),JSON.stringify({environment:'Disposable PostgreSQL 16; actual exported 19/22 graphs; actual Phase 6 PPTX renderer; mocked Auth/GLM/Storage',state:g.state,trace:g.trace,qaStatus:g.qa.status,artifact:{kind:a.kind,sizeBytes:a.sizeBytes,sha256:a.sha256},pdfArtifact:{kind:pdfArtifact.kind,sizeBytes:pdfArtifact.sizeBytes,sha256:pdfArtifact.sha256},modelCalls,renderCalls,uploads,assertions:'happy path, source-backed content, private artifact registration, signing gate, foreign reads/actions/downloads, invalid/anonymous auth, replay, eight-way claim, storage/render/SQL failures, three-attempt limit, expired leases, stale fences, browser-role denial; passed',limitations:['No hosted credentials/publication','No real model/Auth/Storage request','No rendered visual QA or actual PowerPoint opening']},null,2)+'\n');
+ const evidenceDir=path.resolve(process.env.OLIVESOFT_TEST_EVIDENCE_DIR || path.join(__dirname,'../../.test-evidence'),process.env.OLIVESOFT_TEST_REVIEW?'phase9':'phase7');
+ fs.mkdirSync(evidenceDir,{recursive:true});
+ fs.writeFileSync(path.join(evidenceDir,'delivered.pptx'),bytes);
+ fs.writeFileSync(path.join(evidenceDir,'delivered.pdf'),pdfBytes);
+ fs.writeFileSync(path.join(evidenceDir,'design-input.json'),JSON.stringify(storedDesign,null,2)+'\n');
+ fs.writeFileSync(path.join(evidenceDir,'qa-report.json'),JSON.stringify(g.qa,null,2)+'\n');
+ fs.writeFileSync(path.join(evidenceDir,'local-evidence.json'),JSON.stringify({environment:'Disposable PostgreSQL 16; actual exported 19/22 graphs; actual Phase 6 PPTX renderer; mocked Auth/GLM/Storage',state:g.state,trace:g.trace,qaStatus:g.qa.status,artifact:{kind:a.kind,sizeBytes:a.sizeBytes,sha256:a.sha256},pdfArtifact:{kind:pdfArtifact.kind,sizeBytes:pdfArtifact.sizeBytes,sha256:pdfArtifact.sha256},modelCalls,renderCalls,uploads,assertions:'happy path, source-backed content, private artifact registration, signing gate, foreign reads/actions/downloads, invalid/anonymous auth, replay, eight-way claim, storage/render/SQL failures, three-attempt limit, expired leases, stale fences, browser-role denial; passed',limitations:['No hosted credentials/publication','No real model/Auth/Storage request','No rendered visual QA or actual PowerPoint opening']},null,2)+'\n');
  console.log('Phase 7 graphs/SQL/real PPTX passed: persisted stages, private delivery, owner denials, replay, retries, eight-way claim, stale fences and role denial. Auth/GLM/Storage mocked.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

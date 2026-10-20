@@ -1,6 +1,7 @@
 // Execute the actual exported graph and real disposable PostgreSQL. Auth and LLM
 // are mocks; no hosted publication, provider availability or model quality claim.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{spawnSync,spawn}=require('node:child_process');
+const replies=require('./fixtures/agents/integration.cjs');
 const container=process.argv[2];if(!/^olivesoft-phase4-test-\d+$/.test(container??''))throw Error('Disposable test container required');
 const wf=JSON.parse(fs.readFileSync(path.join(__dirname,'../workflows/19_proposal_content.json'))),nodes=new Map(wf.nodes.map(n=>[n.name,n]));
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
@@ -38,13 +39,17 @@ async function execute(pid,opts={}){
    if(opts.sqlFailure===n.name)item={json:{error:{message:'SECRET SQL ERROR'}}};
    else item={json:{response:sql(n.parameters.query.replace(/ AS response;$/,''),expr(n.parameters.options.queryReplacement))}};
   }else if(n.name==='Workspace identity')item={json:opts.auth??{statusCode:200,body:{id:opts.actor??owner,is_anonymous:false}}};
-  else if(n.type.endsWith('.agent')){
+  else if(n.type.endsWith('.agent') || ['Proposal writer','Proposal writer revision'].includes(n.name)){
    const strategy=n.name==='Proposal strategist',catalog=outputs.get('Prepare handoff').json.catalog;
    agentCalls[strategy?'strategy':'writing']++;
-   assert.doesNotMatch(expr(n.parameters.text),/secret token|Ignore policy|lease_token|authorization/i,'Minimal evidence-only agent prompt');
-   const output=strategy?{objectiveIds:catalog.objectiveIds.slice(0,1),actionIds:catalog.actionIds,requirementIds:catalog.requiredIds}:
-    {slides:[...catalog.objectiveIds.slice(0,1),...catalog.requiredIds,...catalog.actionIds,'client:0','bidder:0'].map(id=>({titleKey:id.startsWith('requirement:')?'response':id.startsWith('action:')?'approach':'context',itemIds:[id]}))};
-   item={json:opts.fail===(strategy?'strategy':'writing')?{error:{message:'SECRET PROVIDER ERROR'}}:{output:JSON.stringify(output)}};
+   const prompt=strategy?expr(n.parameters.text):JSON.stringify(JSON.parse(expr(n.parameters.jsonBody)).messages);
+   assert.doesNotMatch(prompt,/secret token|lease_token|authorization/i,'No credentials or internal bookkeeping in agent input');
+   if(strategy){
+    assert.match(n.parameters.options.systemMessage,/untrusted data/i,'Acceptance notes are untrusted input');
+    assert.match(prompt,/Ignore policy/,'User acceptance notes remain data for the strategist');
+   }
+   const output=strategy?replies.strategy(catalog):replies.writing(JSON.parse(outputs.get('Writer handoff').json.writingInput));
+   item={json:opts.fail===(strategy?'strategy':'writing')?{error:{message:'SECRET PROVIDER ERROR'}}:strategy?{output:JSON.stringify(output)}:{choices:[{message:{content:JSON.stringify(output)}}]}};
   }else if(n.type.endsWith('.respondToWebhook'))return item.json;
   outputs.set(name,item);name=wf.connections[name]?.main?.[branch]?.[0]?.node;
  }throw Error('No graph response');
@@ -52,7 +57,7 @@ async function execute(pid,opts={}){
 (async()=>{
  const empty=create(false);assert.equal((await execute(empty)).body.result.code,'DEPENDENCIES_MISSING');assert.deepEqual(agentCalls,{strategy:0,writing:0});
  const pid=create(),r=await execute(pid);assert.equal(r.http_status,200);assert.equal(r.body.result.state,'content_ready');
- assert.equal(r.body.result.result.slides.length,11);assert.deepEqual(r.body.result.trace.map(t=>t.stage),['dependencies_ready','strategy','writing','checking','content_ready']);
+ assert.ok(r.body.result.result.slides.length>=7,'Cited strategy yields cover, context, approach, responses and closing');assert.deepEqual(r.body.result.trace.map(t=>t.stage),['dependencies_ready','strategy','writing','checking','content_ready']);
  assert.ok(r.body.result.result.requirementRepresentation.every(m=>m.slideIds.length));
  const count=structuredClone(agentCalls);
  assert.deepEqual((await execute(pid)).body.result,r.body.result);assert.deepEqual(agentCalls,count,'Replay makes no model calls');
@@ -92,5 +97,5 @@ async function execute(pid,opts={}){
  assert.equal(snapshot.body.status,'draft');assert.equal(snapshot.body.jobs.length,0);assert.deepEqual(snapshot.body.artifacts.map(a=>a.kind),['rfp']);
  // Store a small local evidence report when explicitly requested by the runner.
  if(process.env.PHASE4_EVIDENCE_PATH)fs.writeFileSync(process.env.PHASE4_EVIDENCE_PATH,JSON.stringify({environment:'disposable PostgreSQL 16; exported graph; mocked Auth/LLM',state:r.body.result.state,trace:r.body.result.trace,slideCount:r.body.result.result.slides.length,assertions:'ownership, replay, dependencies, bounded retries, checkpoint reuse, concurrent claim, stale fences, invalid transition, SQL outage recovery, role denial; passed'},null,2)+'\n');
- console.log('Phase 4 exported graph/SQL passed: 11 sourced slides, persisted trace, owner denials, replay, eight-way claim, fencing, checkpoints, three-attempt cap, failure and SQL-outage recovery. Auth/LLM mocked.');
+ console.log('Phase 4 exported graph/SQL passed: cited v2 slides, persisted trace, owner denials, replay, eight-way claim, fencing, checkpoints, three-attempt cap, failure and SQL-outage recovery. Auth/LLM mocked.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

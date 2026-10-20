@@ -1,0 +1,40 @@
+== db/tests/006_base_fixture.sql
+NOTICE:  extension "pgcrypto" already exists, skipping
+== db/migrations/006_pipeline_jobs.sql
+NOTICE:  extension "pgcrypto" already exists, skipping
+== db/migrations/007_opportunities.sql
+== db/migrations/015_require_opportunity_acceptance.sql
+== db/tests/008_auth_fixture.sql
+== db/migrations/008_proposal_foundation.sql
+NOTICE:  extension "pgcrypto" already exists, skipping
+== db/tests/009_storage_fixture.sql
+== db/migrations/009_rfp_ingestion.sql
+== db/migrations/010_company_research.sql
+== db/migrations/011_proposal_content.sql
+== db/migrations/012_proposal_delivery.sql
+== db/migrations/013_proposal_review.sql
+== db/migrations/014_proposal_pdf.sql
+== db/migrations/016_workspace_actor.sql
+== db/migrations/017_proposal_from_lead.sql
+== db/migrations/018_template_v2.sql
+== db/migrations/019_agent_content.sql
+== db/migrations/020_content_diagnostic.sql
+== db/tests/007_assertions.sql
+== db/tests/015_assertions.sql
+claim_pipeline_job 21b01e01279885d7bab00b418b9f1812
+complete_pipeline_stage 1f43d9e5e7f0477a0a8259972dd6c266
+persist_requirement_matrix a03f53b279639e89852301e19a6eddf3
+proposal_seed_from_lead 7817a81cb6516be58c25294cbe445bdb
+record_discovered_opportunity 87b05fbe6e58c3889a26a78a4868d177
+== db/migrations/021_discovery_quality.sql
+== db/migrations/022_test_leads.sql
+== db/migrations/023_deadline_kind.sql
+== db/tests/017_assertions.sql
+NOTICE:  017 proposal-from-lead assertions passed
+== db/tests/018_assertions.sql
+NOTICE:  018 template v2 assertions passed
+== db/tests/019_assertions.sql
+NOTICE:  019 agent content assertions passed
+== db/tests/021_assertions.sql
+NOTICE:  021 assertions passed
+part 1 database checks passed

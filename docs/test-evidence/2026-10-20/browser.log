@@ -1,0 +1,6 @@
+Passed: unconfigured, connection failure, stale demo cache ignored, and all six empty live views.
+live-only: PASS
+{"passed":true,"manualAdditions":2,"reviews":1,"acceptances":0,"viewports":[1360,375],"screenshots":"/workspace/Olivesoft/docs/test-evidence/2026-10-20/artifacts"}
+opportunity-pipeline: PASS
+Browser passed: unconfigured state, unauthenticated route, save/analyze without generation, explicit acceptance, fixture states, warnings, explicit retry, PPTX/PDF downloads, selected slide editing, new-version safety, cookie sign-in/sign-out and mobile layout. UI APIs mocked.
+proposal-workspace: PASS

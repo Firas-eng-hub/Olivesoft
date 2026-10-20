@@ -132,6 +132,8 @@ async function main() {
  ]);
  assert.ok([200,409].includes(race[0].http_status));assert.equal(race[1].http_status,201);
  console.log('PASS: exported workflow + disposable SQL; representative/injection upload, owner denial, replay, SHA-256, storage failure/retry, fencing, retry cap and invented-source rejection. Auth/Storage mocked.');
- fs.writeFileSync('/tmp/olivesoft-phase2-sample.json',JSON.stringify(result.body,null,2)+'\n');
+ const evidenceDir=path.resolve(process.env.OLIVESOFT_TEST_EVIDENCE_DIR || path.join(__dirname,'../../.test-evidence'));
+ fs.mkdirSync(evidenceDir,{recursive:true});
+ fs.writeFileSync(path.join(evidenceDir,'rfp-sample.json'),JSON.stringify(result.body,null,2)+'\n');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

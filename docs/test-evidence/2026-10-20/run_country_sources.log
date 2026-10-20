@@ -1,0 +1,13 @@
+                  body
+----------------------------------------
+ {"items": [], "pipeline_lead_ids": []}
+(1 row)
+
+                      body
+-------------------------------------------------
+ {"code": "INVALID_REQUEST", "http_status": 400}
+(1 row)
+
+Country source and pipeline migration/query checks passed
+NOTICE:  extension "pgcrypto" already exists, skipping
+NOTICE:  extension "pgcrypto" already exists, skipping

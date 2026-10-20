@@ -11,12 +11,6 @@ for attempt in {1..30}; do
  sleep 1
 done
 run_sql() { docker exec -i "$content_test_container" psql -U postgres -v ON_ERROR_STOP=1 < "$1"; }
-run_sql db/tests/008_auth_fixture.sql
-run_sql db/migrations/008_proposal_foundation.sql
-run_sql db/tests/008_assertions.sql
-run_sql db/tests/009_storage_fixture.sql
-run_sql db/migrations/009_rfp_ingestion.sql
-run_sql db/migrations/010_company_research.sql
-run_sql db/migrations/011_proposal_content.sql
-PHASE4_EVIDENCE_PATH=/tmp/olivesoft-phase4-evidence.json node n8n/tests/proposal_content.integration.js "$content_test_container"
+bash db/tests/proposal_integration_schema.sh "$content_test_container"
+PHASE4_EVIDENCE_PATH="${PHASE4_EVIDENCE_PATH:-/tmp/olivesoft-phase4-evidence.json}" node n8n/tests/proposal_content.integration.js "$content_test_container"
 run_sql db/tests/009_assertions.sql
