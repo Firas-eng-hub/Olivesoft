@@ -201,9 +201,11 @@ const matrix=reqs.map(req=>{const i=byId.get(req.requirement_id);const ctx=i===u
  const docs=ctx.documents??[];const selected=Array.isArray(out.selected_document_ids)?out.selected_document_ids.map(String):[];
  const chosen=docs.filter(d=>selected.includes(String(d.document_id)));
  let quote='';for(const d of chosen){const q=locate(d.excerpt,out.quote);if(q&&q.length>=20){quote=q;break;}}
- let status=String(out.status??'unknown').trim().toLowerCase();
+ let status=String(out.status??'unknown').trim().toLowerCase();const said=String(out.note??'').trim().slice(0,300);
+ // Keep the judge's own reason; say why when its answer could not be used.
+ const why=!docs.length?'Knowledge search returned no documents.':!['supported','partial','unsupported','unknown'].includes(String(out.status??'').trim().toLowerCase())?'No valid judgment was returned.':status!=='unknown'&&!quote?'The quote given by the judge was not found in the selected documents.':'';
  if(!['supported','partial','unsupported'].includes(status)||!quote)status='unknown';
- return {requirement_id:req.requirement_id,label:req.label,mandatory:req.mandatory,status,selected_document_ids:status==='unknown'?[]:chosen.map(d=>d.document_id),quote:status==='unknown'?'':quote,note:status==='unknown'?'No direct supporting quotation was validated.':String(out.note??'').slice(0,300),documents:docs.map(d=>({document_id:d.document_id,asset_type:d.asset_type,title:d.title,source_bucket:d.source_bucket,source_path:d.source_path,section:d.section,excerpt:d.excerpt,score:Number(d.score??0)}))};});
+ return {requirement_id:req.requirement_id,label:req.label,mandatory:req.mandatory,status,selected_document_ids:status==='unknown'?[]:chosen.map(d=>d.document_id),quote:status==='unknown'?'':quote,note:status==='unknown'?(why||said||'The excerpts do not allow a decision.'):said,documents:docs.map(d=>({document_id:d.document_id,asset_type:d.asset_type,title:d.title,source_bucket:d.source_bucket,source_path:d.source_path,section:d.section,excerpt:d.excerpt,score:Number(d.score??0)}))};});
 return [{json:{matrix_json:JSON.stringify({lead_id:$('Build Requirement Queries').first().json.lead_id,matrix})}}];`;
 
 function patch05() {

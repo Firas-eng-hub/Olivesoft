@@ -47,6 +47,13 @@ const fs=require('node:fs');
   await page.getByRole('dialog').waitFor();assert.equal(additions,1);
   await page.getByRole('button',{name:'Create opportunity',exact:true}).click();
   await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(reviews,1);assert.equal(additions,2);assert.equal(acceptances,0);
+  // A matched lead outside the pipeline can still be opened from its card and accepted.
+  await page.locator('.main-nav').getByRole('button',{name:'Opportunities',exact:true}).click();
+  await page.locator('.discovery-card').filter({hasText:'Boundary services'}).getByRole('button',{name:/Review fit/}).click();
+  await page.getByRole('button',{name:'Accept opportunity'}).click();
+  await page.getByRole('dialog').waitFor();
+  await page.getByRole('dialog').getByRole('button',{name:'Close'}).click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(acceptances,0);
   await page.locator('.main-nav').getByRole('button',{name:'Opportunities',exact:true}).click();
   await page.locator('.discovery-card').first().waitFor();
   fs.mkdirSync('/tmp/olivesoft-pipeline-browser',{recursive:true});

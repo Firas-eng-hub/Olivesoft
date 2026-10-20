@@ -58,6 +58,18 @@ test('a failed search or a missing answer makes that requirement unknown without
   assert.deepEqual(rows.map((r) => r.status), ['unknown', 'unknown', 'unknown']);
   assert.deepEqual(rows[0].documents, []);
   assert.equal(rows[2].label, 'ab');
+  assert.deepEqual(rows.map((r) => r.note), ['Knowledge search returned no documents.',
+    'The quote given by the judge was not found in the selected documents.', 'No valid judgment was returned.']);
+});
+
+test('an unknown judgment keeps the judge\'s own reason instead of a generic note', () => {
+  const { rows } = matrix({ requirements: [{ label: 'Microsoft 365 tenant migration', quote: 'q', mandatory: false }] }, found, () => [
+    { ...answer({ status: 'unknown', selected_document_ids: [], quote: '', note: 'No excerpt mentions Microsoft 365 tenant migration.' }), pairedItem: { item: 0 } },
+  ]);
+  assert.equal(rows[0].status, 'unknown');
+  assert.equal(rows[0].note, 'No excerpt mentions Microsoft 365 tenant migration.');
+  assert.deepEqual(rows[0].selected_document_ids, []);
+  assert.equal(rows[0].documents.length, 1);
 });
 
 test('exhibition offer: an unsupported judgment needs a verbatim quote and keeps the documents', () => {
