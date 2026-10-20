@@ -295,7 +295,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({filter:{should:[{must:[{key:'document_id',match:{value:$('Resolve latest revision').item.json.document_id}},{key:'version',range:{lt:Number($('Resolve latest revision').item.json.version)}}]},{key:'document_id',match:{any:$('Resolve latest revision').item.json.legacy_ids}}]}}) }}",
+        "jsonBody": "={{ JSON.stringify({filter:{should:[{must:[{key:'document_id',match:{value:$('Resolve latest revision').item.json.document_id} },{key:'version',range:{lt:Number($('Resolve latest revision').item.json.version)} }]},{key:'document_id',match:{any:$('Resolve latest revision').item.json.legacy_ids} }]} }) }}",
         "options": {}
       },
       "id": "bc510045-6abf-4545-a57e-0235d896d6bc",

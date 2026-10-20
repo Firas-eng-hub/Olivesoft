@@ -1,0 +1,9 @@
+collection total points: 66
+  cv 31
+  project 15
+  stack 6
+  client 8
+  tool 6
+c02-ingenieure-integration-de-donnees-talend-fr-v1 | points 2 | by version {"3":2} | first text: "gacy vers Snowflake avec des modèles dbt orchestrés dans Airflow. - A mis en place des tests de qualité de don"
+p04-intelligent-trademark-registration-platform-en-v1 | points 1 | by version {"3":1} | first text: "Project P04 - Intelligent Trademark Registration Platform ID: P04 | version: v2 | asset_type: project | langua"
+stk-01-data-integration-and-api-en-v1 | points 1 | by version {"3":1} | first text: "Capability stack STK-01 - Data Integration and API ID: STK-01 | version: v2 | asset_type: stack | language: en"

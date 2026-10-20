@@ -1,0 +1,9 @@
+collection total points: 66
+  cv 31
+  project 15
+  stack 6
+  client 8
+  tool 6
+c02-ingenieure-integration-de-donnees-talend-fr-v1 | points 2 | by version {"2":2} | first text: "mis en place des tests de qualité de données automatisés, réduisant de 30 % les coûts d'exploitation data. Lea"
+p04-intelligent-trademark-registration-platform-en-v1 | points 1 | by version {"2":1} | first text: "Project P04 - Intelligent Trademark Registration Platform ID: P04 | version: v1 | asset_type: project | langua"
+stk-01-data-integration-and-api-en-v1 | points 1 | by version {"2":1} | first text: "Capability stack STK-01 - Data Integration and API ID: STK-01 | version: v1 | asset_type: stack | language: en"
