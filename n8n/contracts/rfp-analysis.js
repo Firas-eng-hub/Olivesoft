@@ -87,3 +87,82 @@ function analyzeRfp(text, artifactId, retrievedAt) {
     responseMapping: requirements.map(r => ({ requirementId: r.id, sourceIds: r.sourceIds,
       status: 'Requires User Input', response: null, slideIds: [], note: 'Response not assessed in Phase 2.' })) };
 }
+
+// ---------- Tender file intake (17 POST /tenders/file, H1) ----------
+// A PDF, DOCX or TXT tender (<= 10 MB) becomes an intake lead. Extension, MIME type and file signature must agree;
+// image-only PDFs are refused with OCR_REQUIRED. The file text is data only, never instructions.
+const TENDER_FILE_MAX = 10 * 1024 * 1024;
+const TENDER_FILE_TYPES = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  txt: 'text/plain',
+};
+function tenderFileKind(filename, contentType, bytes) {
+  const ext = (/\.([a-z0-9]{1,5})$/i.exec(String(filename ?? '')) ?? [])[1]?.toLowerCase();
+  const mime = String(contentType ?? '').split(';')[0].trim().toLowerCase();
+  if (!TENDER_FILE_TYPES[ext] || TENDER_FILE_TYPES[ext] !== mime) throw Error('UNSUPPORTED_FILE');
+  if (!bytes.length || bytes.length > TENDER_FILE_MAX) throw Error('FILE_SIZE');
+  const head = bytes.subarray(0, 8).toString('latin1'), tail = bytes.subarray(Math.max(0, bytes.length - 2048)).toString('latin1');
+  if (ext === 'pdf' && (!head.startsWith('%PDF-') || !tail.includes('%%EOF'))) throw Error('INVALID_FILE');
+  if (ext === 'docx') {
+    // A DOCX is a ZIP whose entry names are stored in clear: it must hold the Word body and the content types.
+    const names = bytes.toString('latin1');
+    if (!head.startsWith('PK\x03\x04') || !names.includes('word/document.xml') || !names.includes('[Content_Types].xml')) throw Error('INVALID_FILE');
+  }
+  if (ext === 'txt') {
+    const text = bytes.toString('utf8');
+    if (!bytes.equals(Buffer.from(text, 'utf8')) || /\x00/.test(text) || /^\s*(?:%PDF-|PK\x03\x04)/.test(text)) throw Error('INVALID_FILE');
+  }
+  return ext;
+}
+// Metadata travels as base64url JSON in x-tender-meta (header-safe for accents). Limits match queue_tender_intake.
+function validateTenderFile(headers, bytes) {
+  const key = String(headers['idempotency-key'] ?? '');
+  if (!/^[A-Za-z0-9_-]{8,200}$/.test(key)) throw Error('INVALID_METADATA');
+  const filename = String(headers['x-tender-filename'] ?? '');
+  if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,115}\.(?:pdf|docx|txt)$/i.test(filename)) throw Error('UNSUPPORTED_FILE');
+  const kind = tenderFileKind(filename, headers['content-type'], bytes);
+  let meta;
+  try { meta = JSON.parse(Buffer.from(String(headers['x-tender-meta'] ?? ''), 'base64url').toString('utf8')); } catch { throw Error('INVALID_METADATA'); }
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw Error('INVALID_METADATA');
+  const title = String(meta.title ?? '').trim(), organization = String(meta.organization ?? '').trim();
+  const summary = String(meta.summary ?? '').trim(), deadline = String(meta.deadline ?? '').trim();
+  if (title.length < 4 || title.length > 100 || organization.length < 2 || organization.length > 80 || summary.length > 700 ||
+      (deadline && !(/^\d{4}-\d{2}-\d{2}$/.test(deadline) && new Date(deadline + 'T00:00:00Z').toISOString().slice(0, 10) === deadline))) throw Error('INVALID_METADATA');
+  return { kind, key, filename, meta: { title, organization, summary, deadline: deadline || null } };
+}
+// Text extracted by n8n (Extract From File for PDF, word/document.xml for DOCX). Too few letters means a scan.
+function assessTenderText(kind, text, pages) {
+  const clean = String(text ?? '').replace(/\u0000/g, '').replace(/[ \t ]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+  const letters = (clean.match(/\p{L}/gu) ?? []).length;
+  if (kind === 'pdf' && letters < Math.max(200, 40 * Math.max(1, Number(pages) || 1))) throw Error('OCR_REQUIRED');
+  if (letters < 40) throw Error('EMPTY_TEXT');
+  return clean.slice(0, 400000);
+}
+// Same quote rule as the scan (14): a requirement is kept only when its quote is verbatim in the file text.
+function validateTenderExtraction(text, meta, answer, file) {
+  let out = {};
+  try { out = JSON.parse(String(answer ?? '{}')) ?? {}; } catch { out = {}; }
+  const norm = s => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase(), body = norm(text);
+  const KINDS = ['skill', 'technology', 'deliverable', 'certification', 'staffing', 'reference', 'other'], seen = new Set();
+  const requirements = (Array.isArray(out.requirements) ? out.requirements : []).flatMap(r => {
+    if (!r || typeof r !== 'object') return [];
+    const label = String(r.label ?? '').replace(/\s+/g, ' ').trim().slice(0, 300), quote = String(r.quote ?? '').replace(/\s+/g, ' ').trim();
+    if (label.length < 4 || quote.length < 4 || quote.length > 500 || !body.includes(norm(quote)) || seen.has(norm(label))) return [];
+    seen.add(norm(label));
+    return [{ label, quote, mandatory: r.mandatory === true, kind: KINDS.includes(r.kind) ? r.kind : 'other' }];
+  }).slice(0, 15);
+  const date = String(out.deadline ?? '').slice(0, 10);
+  const deadline = meta.deadline ?? (/^\d{4}-\d{2}-\d{2}$/.test(date) && String(text).includes(date) ? date : null);
+  const summary = (meta.summary.length >= 12 ? meta.summary : String(text).replace(/\s+/g, ' ').trim().slice(0, 600)).slice(0, 700);
+  const warnings = [];
+  if ((out.requirements?.length ?? 0) > requirements.length) warnings.push('Requirements without a verbatim quote were dropped');
+  if (!meta.deadline && !deadline) warnings.push('No submission deadline found');
+  if (out.it_relevant === false) warnings.push('The model judged this tender not IT-related; review before matching');
+  if (!requirements.length) return { ok: false, code: 'MISSING_REQUIREMENTS', warnings };
+  return { ok: true, warnings, input: { title: meta.title, organization: meta.organization, summary, requirements, deadline, source: 'manual',
+    language: /^[a-z]{2}$/.test(String(out.language ?? '')) ? out.language : null,
+    source_file: { name: file.filename, kind: file.kind, bytes: file.bytes, sha256: file.sha256 },
+    extraction_evidence: requirements.map(r => ({ quote: r.quote, source_file: file.filename })) } };
+}
+// end of rfp-analysis contract

@@ -44,6 +44,17 @@ function createRun(workflow, mocks = {}) {
       }
       return out;
     }
+    if (t === 'switch') {
+      const out = Array.from({ length: node.parameters.numberOutputs }, () => []);
+      for (const item of input) { const i = evaluate(node.parameters.output, item, input); if (Number.isInteger(i) && out[i]) out[i].push(item); }
+      return out;
+    }
+    if (t === 'extractFromFile' || t === 'compression') {
+      // File nodes are n8n's own code; tests supply what they would output (items with json and binary).
+      calls.push({ kind: 'file', node: node.name, items: input });
+      if (!mocks.file) throw Error('no file mock for ' + node.name);
+      return [await mocks.file({ node: node.name, items: input })];
+    }
     if (t === 'postgres' || t === 'executeWorkflow' || t === 'httpRequest') {
       const out = [];
       const list = t === 'executeWorkflow' ? [input] : input.map(i => [i]);
@@ -87,7 +98,7 @@ function createRun(workflow, mocks = {}) {
   }
   return {
     calls, outputs,
-    async start(trigger, json) { await visit(trigger, [{ json }]); return this; },
+    async start(trigger, json, binary) { await visit(trigger, [binary ? { json, binary } : { json }]); return this; },
     output: name => (outputs.get(name) ?? []).flat().map(i => i.json),
     ran: name => outputs.has(name),
   };
