@@ -3,6 +3,7 @@
 // API responses below are explicit UI fixtures; no live backend claim.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 (async()=>{
+ const evidenceDir=path.resolve(process.env.OLIVESOFT_TEST_EVIDENCE_DIR || '/tmp/olivesoft-browser');fs.mkdirSync(evidenceDir,{recursive:true});
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try {
  const page=await browser.newPage({viewport:{width:1360,height:1000}}),errors=[];
@@ -20,7 +21,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
   assert.equal(request.headers().authorization,undefined,'Browser never forwards a raw token');assert.equal(request.headers()['api-key'],undefined);
   const respond=body=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   if(url.pathname==='/api/proposals/session'){
-   if(request.method()==='POST'){assert.deepEqual(request.postDataJSON(),{email:'browser@example.test',password:'synthetic-password'});signedIn=true;}
+   if(request.method()==='POST'){assert.deepEqual(request.postDataJSON(),{password:'synthetic-password'});signedIn=true;}
    if(request.method()==='DELETE')signedIn=false;
    return respond({authenticated:signedIn});
   }
@@ -50,7 +51,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
   throw Error('Unexpected browser request '+request.url());
  });
  await page.goto('http://localhost:3107/proposals');
- await page.getByLabel('Email',{exact:true}).fill('browser@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await page.getByLabel('Team password',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();
  await page.getByLabel('Proposal title',{exact:true}).fill('Browser fixture proposal');await page.getByLabel('Target client',{exact:true}).fill('Synthetic Buyer');
  await page.getByLabel('RFP document (.txt, UTF-8, max 256 KiB)').setInputFiles(path.join(__dirname,'../../n8n/tests/fixtures/rfp/representative.txt'));
  await page.getByRole('button',{name:'Save and analyze RFP',exact:true}).click();
@@ -66,14 +67,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
  proposal.artifacts=[{id:aid,kind:'pptx',sizeBytes:pptx.length},{id:pdfId,kind:'pdf',sizeBytes:pdf.length}];
  await page.getByRole('button',{name:'Refresh status'}).click();await page.getByText('ready / ready',{exact:true}).waitFor();
  const downloaded=page.waitForEvent('download');await page.getByRole('button',{name:/Download PPTX/}).click();const download=await downloaded;
- await download.saveAs('/tmp/olivesoft-phase7-browser.pptx');assert.deepEqual(fs.readFileSync('/tmp/olivesoft-phase7-browser.pptx'),pptx);
- const downloadedPdf=page.waitForEvent('download');await page.getByRole('button',{name:/Download PDF/}).click();await (await downloadedPdf).saveAs('/tmp/olivesoft-followup-browser.pdf');assert.deepEqual(fs.readFileSync('/tmp/olivesoft-followup-browser.pdf'),pdf);
+ await download.saveAs(path.join(evidenceDir,'olivesoft-phase7-browser.pptx'));assert.deepEqual(fs.readFileSync(path.join(evidenceDir,'olivesoft-phase7-browser.pptx')),pptx);
+ const downloadedPdf=page.waitForEvent('download');await page.getByRole('button',{name:/Download PDF/}).click();await (await downloadedPdf).saveAs(path.join(evidenceDir,'olivesoft-followup-browser.pdf'));assert.deepEqual(fs.readFileSync(path.join(evidenceDir,'olivesoft-followup-browser.pdf')),pdf);
  await page.getByRole('button',{name:/Edit slide-/}).first().click();await page.getByLabel('Slide title',{exact:true}).fill('Browser edited slide');await page.getByRole('button',{name:'Save selected slide revision'}).click();await page.getByRole('button',{name:'Accept opportunity and generate',exact:true}).waitFor();assert.equal(edits,1);assert.equal(generates,1,'Saving edits does not generate automatically');
  await page.getByRole('button',{name:'Prepare a new version'}).click();assert.match(await page.getByLabel('Proposal title',{exact:true}).inputValue(),/revision/);assert.equal(creates,1,'Preparing new version does not send a request');
- await page.screenshot({path:'/tmp/olivesoft-phase7-desktop.png',fullPage:true});
+ await page.screenshot({path:path.join(evidenceDir,'olivesoft-phase7-desktop.png'),fullPage:true});
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'Mobile page has no horizontal overflow');
- await page.screenshot({path:'/tmp/olivesoft-phase7-mobile.png',fullPage:true});
- await page.getByRole('button',{name:'Sign out'}).click();await page.getByRole('heading',{name:'Sign in'}).waitFor();assert.equal(await page.getByRole('heading',{name:'Browser fixture proposal'}).count(),0,'Disconnect clears private UI');
+ await page.screenshot({path:path.join(evidenceDir,'olivesoft-phase7-mobile.png'),fullPage:true});
+ await page.getByRole('button',{name:'Sign out'}).click();await page.getByRole('heading',{name:'Team access'}).waitFor();assert.equal(await page.getByRole('heading',{name:'Browser fixture proposal'}).count(),0,'Disconnect clears private UI');
  assert.deepEqual(errors,[]);
  console.log('Browser passed: unconfigured state, unauthenticated route, save/analyze without generation, explicit acceptance, fixture states, warnings, explicit retry, PPTX/PDF downloads, selected slide editing, new-version safety, cookie sign-in/sign-out and mobile layout. UI APIs mocked.');
  } finally {await browser.close();}

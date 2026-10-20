@@ -1,0 +1,103 @@
+
+> olivesoft-proposal-renderer@0.1.0 test
+> node --test --test-reporter=tap *.test.js
+
+TAP version 13
+# Subtest: worst-case agent text at every limit renders without overflow in PPTX and PDF
+ok 1 - worst-case agent text at every limit renders without overflow in PPTX and PDF
+  ---
+  duration_ms: 396.425156
+  type: 'test'
+  ...
+# Subtest: all 15 families preserve native content, diagrams, source notes and bounded repairs
+ok 2 - all 15 families preserve native content, diagrams, source notes and bounded repairs
+  ---
+  duration_ms: 123.053297
+  type: 'test'
+  ...
+# Subtest: unrepairable overflow and unavailable glyph fail with no downloadable file
+ok 3 - unrepairable overflow and unavailable glyph fail with no downloadable file
+  ---
+  duration_ms: 85.702228
+  type: 'test'
+  ...
+# Subtest: rejects low contrast, invalid template version and unsupported structure upstream
+ok 4 - rejects low contrast, invalid template version and unsupported structure upstream
+  ---
+  duration_ms: 0.924455
+  type: 'test'
+  ...
+# Subtest: sourced numeric data becomes an editable native chart
+ok 5 - sourced numeric data becomes an editable native chart
+  ---
+  duration_ms: 11.361119
+  type: 'test'
+  ...
+# Subtest: approved logo selection fails explicitly when asset bytes are unavailable
+ok 6 - approved logo selection fails explicitly when asset bytes are unavailable
+  ---
+  duration_ms: 38.700355
+  type: 'test'
+  ...
+# Subtest: internal exported graph validates envelope and preserves explicit QA failure
+ok 7 - internal exported graph validates envelope and preserves explicit QA failure
+  ---
+  duration_ms: 0.757967
+  type: 'test'
+  ...
+# Subtest: design bundle contains an intact PDF for all fifteen slide families
+ok 8 - design bundle contains an intact PDF for all fifteen slide families
+  ---
+  duration_ms: 158.899656
+  type: 'test'
+  ...
+# Subtest: brand template 2.0.0 renders the approved OliveSoft logo in Raleway with no overflow, in PPTX and PDF
+ok 9 - brand template 2.0.0 renders the approved OliveSoft logo in Raleway with no overflow, in PPTX and PDF
+  ---
+  duration_ms: 353.379674
+  type: 'test'
+  ...
+# Subtest: a template asset whose bytes no longer match the pinned checksum is rejected
+ok 10 - a template asset whose bytes no longer match the pinned checksum is rejected
+  ---
+  duration_ms: 1.164833
+  type: 'test'
+  ...
+# Subtest: the Vercel function bundles every folder the renderer reads at runtime
+ok 11 - the Vercel function bundles every folder the renderer reads at runtime
+  ---
+  duration_ms: 0.733392
+  type: 'test'
+  ...
+# Subtest: a function holding only the files named by literal paths renders a v2 deck (Vercel packaging)
+ok 12 - a function holding only the files named by literal paths renders a v2 deck (Vercel packaging)
+  ---
+  duration_ms: 496.727771
+  type: 'test'
+  ...
+# Subtest: renders an editable PPTX archive and readable PDF with expected pages
+ok 13 - renders an editable PPTX archive and readable PDF with expected pages
+  ---
+  duration_ms: 289.636925
+  type: 'test'
+  ...
+# Subtest: rejects unresolved tags and unsupported cited claims
+ok 14 - rejects unresolved tags and unsupported cited claims
+  ---
+  duration_ms: 0.910655
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2424.306156
+npm notice
+npm notice New major version of npm available! 11.9.0 -> 12.2.0
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.0
+npm notice To update run: npm install -g npm@12.2.0
+npm notice

@@ -1,5 +1,5 @@
 // Shared actual-graph harness with Phase 7. All data is in a disposable local database.
-const assert=require('node:assert/strict'),fs=require('node:fs');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports=async({execute,sql,raw,create,command,owner,other,begin,advance,storage,counters})=>{
  const pid=create();await execute(22,command(pid));
  const get={operation:'get',proposalId:pid},loaded=await execute(23,get);
@@ -33,11 +33,12 @@ module.exports=async({execute,sql,raw,create,command,owner,other,begin,advance,s
  assert.equal(raw('SET ROLE authenticated; SELECT public.proposal_review_load($1::uuid,$2::uuid)',[owner,pid]).status,1);
  assert.equal(raw('SET ROLE authenticated; SELECT * FROM proposal_private.content_revisions').status,1);
  const stale=sql('SELECT public.proposal_review_save($1::uuid,$2::uuid,$3::jsonb,NULL,$4::jsonb)',[owner,pid,JSON.stringify(get),JSON.stringify(report)]);assert.equal(stale.http_status,409);
- fs.mkdirSync(__dirname+'/../../docs/proposal-generator/phase9',{recursive:true});
+ const evidenceDir=path.resolve(process.env.OLIVESOFT_TEST_EVIDENCE_DIR || path.join(__dirname,'../../.test-evidence'),'phase9');
+ fs.mkdirSync(evidenceDir,{recursive:true});
  const revisedBytes=storage.get('https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/'+owner+'/'+pid+'/1/'+current.artifactId);
  assert.ok(revisedBytes);
- fs.writeFileSync(__dirname+'/../../docs/proposal-generator/phase9/revised.pptx',revisedBytes);
- fs.writeFileSync(__dirname+'/../../docs/proposal-generator/phase9/revision-evidence.json',JSON.stringify({environment:'Actual exported 19/22/23 graphs; disposable PostgreSQL 16; real PPTX; mocked Auth/GLM/Storage',before,after,additionalModelCalls:after.modelCalls-before.modelCalls,previousArtifactId:report.artifactId,currentArtifactId:current.artifactId,version:current.version,assertions:'matrix/draft, selective slide preservation, archive, optimistic concurrency, replay/conflict, owner/role denial, running delivery fence, stale review rejection and real PPTX regeneration passed',limitations:['Hosted execution unverified','No browser test','No rendered visual review']},null,2)+'\n');
- fs.writeFileSync(__dirname+'/../../docs/proposal-generator/phase9/review.sample.json',JSON.stringify(current,null,2)+'\n');
+ fs.writeFileSync(evidenceDir+'/revised.pptx',revisedBytes);
+ fs.writeFileSync(evidenceDir+'/revision-evidence.json',JSON.stringify({environment:'Actual exported 19/22/23 graphs; disposable PostgreSQL 16; real PPTX; mocked Auth/GLM/Storage',before,after,additionalModelCalls:after.modelCalls-before.modelCalls,previousArtifactId:report.artifactId,currentArtifactId:current.artifactId,version:current.version,assertions:'matrix/draft, selective slide preservation, archive, optimistic concurrency, replay/conflict, owner/role denial, running delivery fence, stale review rejection and real PPTX regeneration passed',limitations:['Hosted execution unverified','No browser test','No rendered visual review']},null,2)+'\n');
+ fs.writeFileSync(evidenceDir+'/review.sample.json',JSON.stringify(current,null,2)+'\n');
  console.log('Phase 9 actual graph/SQL: draft, complete matrix, selective revision, archived history, replay/conflict, owner/role denials, stale cache/edit fencing and real PPTX regeneration passed. Auth/GLM/Storage mocked.');
 };
