@@ -2,7 +2,7 @@
 
 OliveSoft finds public tenders, researches buyers, matches requirements against internal CVs/projects/capabilities, and prepares evidence-backed PowerPoint and PDF proposals. A Next.js dashboard displays persisted results; business decisions and orchestration live in n8n and PostgreSQL. The renderer creates editable native PPTX content and PDF files.
 
-For the Phase 2 submission, [docs/SUBMISSION.md](docs/SUBMISSION.md) maps every required item to its file. Start with the [architecture and pipeline diagrams](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md), and [test report with local evidence](docs/test-report.md). Existing production observations are dated historical records, not a fresh deployment verification.
+For the Phase 2 submission, [docs/SUBMISSION.md](docs/SUBMISSION.md) maps every required item to its file. Start with the [architecture and pipeline diagrams](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md), [frontend guide](docs/frontend.md), and [test report with local evidence](docs/test-report.md). Existing production observations are dated historical records, not a fresh deployment verification.
 
 ## Try the live application (for evaluators)
 
