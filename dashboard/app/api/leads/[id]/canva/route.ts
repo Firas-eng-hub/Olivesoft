@@ -6,7 +6,7 @@ export const maxDuration = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 
-/** Canva round-trip for a lead's ready proposal (or its draft with ?variant=draft); n8n workflow 27 does the work. */
+/** Canva round-trip for a lead's ready proposal (or its draft with ?variant=draft); n8n workflow 28 does the work. */
 async function handle(request: Request, id: string, operation: CanvaCommand["operation"], variant: string | null) {
   const config = n8nConfig();
   if (!config || process.env.OLIVESOFT_N8N_CANVA !== "1") return Response.json({ code: "NOT_CONFIGURED" }, { status: 503, headers });

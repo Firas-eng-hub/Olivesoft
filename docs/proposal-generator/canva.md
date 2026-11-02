@@ -1,6 +1,6 @@
 # Canva round-trip (Phase 8 / execution plan Step 11)
 
-**Status (2026-11-02):** built and tested locally, **not live**. The OAuth2 credential is connected and was checked with one read-only call. Migration 030 is not applied, workflow `27_canva` is not published, and `OLIVESOFT_N8N_CANVA` is unset, so the dashboard hides the Canva controls. Scenarios D and E below are still open.
+**Status (2026-11-02):** built and tested locally, **not live**. The OAuth2 credential is connected and was checked with one read-only call. Migration 032 is not applied, workflow `28_canva` is not published, and `OLIVESOFT_N8N_CANVA` is unset, so the dashboard hides the Canva controls. Scenarios D and E below are still open.
 
 ## What it does
 
@@ -33,18 +33,18 @@ OAuth: authorization code with PKCE (S256), authorize `https://www.canva.com/api
 ## Implementation
 
 - [n8n/contracts/canva.js](../../n8n/contracts/canva.js): import-free functions inlined into the Code nodes: request builders for import/export, result parsers (split imports and multi-file exports are refused), verified `https://www.canva.com/design/…` edit links, an import-free SHA-256 and file signature checks, and bounded retry decisions. An ambiguous POST (timeout/5xx) is never repeated automatically.
-- [db/migrations/030_canva_designs.sql](../../db/migrations/030_canva_designs.sql): `proposal_private.canva_designs` (RLS, backend-only) and `public.canva_api(actor, proposal, operation, input)`.
+- [db/migrations/032_canva_designs.sql](../../db/migrations/032_canva_designs.sql): `proposal_private.canva_designs` (RLS, backend-only) and `public.canva_api(actor, proposal, operation, input)`.
   - `get/open/sync` claim a 10-minute lease. Only **one live Canva run at a time across all proposals**, because the shared credential's refresh token rotates.
   - `open` returns a fresh current design without a run, re-reads an old link (`refresh`), resumes polling an interrupted import of the same PPTX (`poll`) or imports again (`import`). An import whose POST outcome was unknown is never resumed as a poll.
   - `sync` requires a design made from the current files. A regeneration during the sync makes it fail with `CANVA_SYNC_STALE` instead of overwriting newer files.
   - Artifacts accept revisions above 1 under `/<revision>/` with `source in ('generated','canva')`.
-- [n8n/scripts/export_canva.js](../../n8n/scripts/export_canva.js) generates [27_canva.json](../../n8n/workflows/27_canva.json): webhook `POST /webhook/olivesoft/v1/proposals/canva`, workspace identity from 16, answers 202 before any Canva call, then polls with 3-second waits. Deploy bindings by node: Canva HTTP nodes → `canva`, Storage nodes → `OliveSoft Supabase Storage`, Postgres → `Postgres account`, webhook → the existing webhook header auth.
+- [n8n/scripts/export_canva.js](../../n8n/scripts/export_canva.js) generates [28_canva.json](../../n8n/workflows/28_canva.json): webhook `POST /webhook/olivesoft/v1/proposals/canva`, workspace identity from 16, answers 202 before any Canva call, then polls with 3-second waits. Deploy bindings by node: Canva HTTP nodes → `canva`, Storage nodes → `OliveSoft Supabase Storage`, Postgres → `Postgres account`, webhook → the existing webhook header auth.
 - Dashboard: [canva route](../../dashboard/app/api/leads/[id]/canva/route.ts), [lib/canva-proxy.ts](../../dashboard/lib/canva-proxy.ts) (transport only; only https Canva design links reach the browser) and [CanvaActions.tsx](../../dashboard/components/workspace/CanvaActions.tsx). The download proxy now accepts any positive revision folder.
 
 ## Tests (local, 2026-11-02)
 
 - `node --test n8n/tests/canva.test.js`: 8/8 (export parsing, SHA-256 against `node:crypto`, signatures, retry rules).
-- `db/tests/030_assertions.sql`: leases, busy refusal, resume, refresh, revision repointing, history, stale sync, browser-role denial. Passed alone and after the full 006–029 chain.
+- `db/tests/032_canva_assertions.sql`: leases, busy refusal, resume, refresh, revision repointing, history, stale sync, browser-role denial. Passed alone and after the full 006–029 chain.
 - `n8n/tests/canva.integration.js`: runs the exported graph against disposable PostgreSQL with Canva and Storage doubles: open, no-op reopen, sync to revision 2 with matching digests, replay, revoked token (401), split import, unknown POST then explicit retry. Docker runner: `bash db/tests/run_canva.sh`. Without Docker, use a local throwaway cluster: `OLIVESOFT_CANVA_PG_PORT=<port> node n8n/tests/canva.integration.js`.
 - `dashboard/tests/canva-proxy.test.cjs` plus the revision-folder download test; dashboard typecheck and production build.
 
@@ -52,8 +52,8 @@ These use doubles. They prove neither that Canva accepts our PPTX nor that Canva
 
 ## Rollout and acceptance (each step needs the user's go-ahead)
 
-1. Apply 030 to Supabase and read back the table, function grants and the relaxed artifact checks.
-2. Import `27_canva`, bind the credentials above, publish, and check that the production webhook returns 403 without the API key.
+1. Apply 032 to Supabase (after main's 030/031) and read back the table, function grants and the relaxed artifact checks.
+2. Import `28_canva`, bind the credentials above, publish, and check that the production webhook returns 403 without the API key.
 3. Set `OLIVESOFT_N8N_CANVA=1` in the dashboard's Vercel project and deploy.
 4. **Scenario D:** accepted proposal → Modifier dans Canva → edit one slide title → Synchroniser → the preview and both downloads show the edit, and the DB shows revision 2 with `source='canva'`. Record the IDs in `docs/proposal-generator/phase8/canva-live.json`.
 5. **Scenario E:** disconnect `canva` in n8n → Modifier dans Canva shows the authorization error inline, and the PPTX/PDF still download.

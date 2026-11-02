@@ -1,4 +1,4 @@
-// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.
+// Import-free adapter for the credential-bound HTTP Request nodes of workflow 28_canva.
 // No network, tokens, browser authorization, persistence or implicit import.
 function canvaAvailability(config = {}) {
   if (config.enabled !== true) return { state: 'unconfigured', canImport: false };

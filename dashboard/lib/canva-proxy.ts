@@ -1,4 +1,4 @@
-/** Transport only for workflow 27_canva. Canva calls, leases, ownership and storage belong to n8n. */
+/** Transport only for workflow 28_canva. Canva calls, leases, ownership and storage belong to n8n. */
 interface Connection { origin: string; apiKey: string }
 export interface CanvaCommand { operation: "get" | "open" | "sync"; proposalId: string; idempotencyKey?: string }
 export interface CanvaStatus {

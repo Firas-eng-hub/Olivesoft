@@ -1,11 +1,11 @@
-// Actual exported 27_canva graph + disposable PostgreSQL. Canva REST and private Storage are
+// Actual exported 28_canva graph + disposable PostgreSQL. Canva REST and private Storage are
 // in-memory boundary doubles; no OAuth, provider availability or visual fidelity is claimed.
 // Docker runner: node n8n/tests/canva.integration.js olivesoft-canva-test-<pid>
 // Local disposable cluster: OLIVESOFT_CANVA_PG_PORT=<port> [OLIVESOFT_CANVA_PSQL=<psql path>] node n8n/tests/canva.integration.js
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process'),{createHash}=require('node:crypto');
 const container=process.argv[2],port=process.env.OLIVESOFT_CANVA_PG_PORT;
 if(!port&&!/^olivesoft-canva-test-\d+$/.test(container??''))throw Error('Disposable Canva test container or local test port required');
-const wf=JSON.parse(fs.readFileSync(path.join(__dirname,'../workflows/27_canva.json'))),nodes=new Map(wf.nodes.map(n=>[n.name,n]));
+const wf=JSON.parse(fs.readFileSync(path.join(__dirname,'../workflows/28_canva.json'))),nodes=new Map(wf.nodes.map(n=>[n.name,n]));
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 const ws='00000000-0000-4000-8000-000000000001',STORAGE='https://okhntgauzbumgidpuyvx.supabase.co/storage/v1';
 const literal=v=>v===null||v===undefined?'NULL':"'"+String(v).replaceAll("'","''")+"'";
@@ -140,5 +140,5 @@ const delivery=id=>sql("SELECT to_jsonb(d) FROM proposal_private.delivery_runs d
  assert.ok(calls.includes('Canva import'),'Explicit retry imports again instead of polling an unknown job');
  assert.equal(state(u.id).state,'ready');
  for(const id of [p.id,q.id,u.id])assert.equal(delivery(id).state,'ready','Canva never changes delivery readiness');
- console.log('27_canva integration passed: open, refresh skip, sync to revision 2, replay, revoked token, split import, unknown POST');
+ console.log('28_canva integration passed: open, refresh skip, sync to revision 2, replay, revoked token, split import, unknown POST');
 })().catch(e=>{console.error(e);process.exit(1);});

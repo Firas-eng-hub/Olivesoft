@@ -1,4 +1,4 @@
--- 030 Canva designs: claims, single live run, resume, sync repointing, history, staleness and browser denial.
+-- 032 Canva designs: claims, single live run, resume, sync repointing, history, staleness and browser denial.
 DO $$
 DECLARE r jsonb; ws uuid:='00000000-0000-4000-8000-000000000001'; prop uuid; prop2 uuid; pptx uuid:=gen_random_uuid(); pdf uuid:=gen_random_uuid();
   claim jsonb; lease text; new_pptx uuid; new_pdf uuid;
@@ -105,5 +105,9 @@ BEGIN
   ASSERT NOT has_table_privilege('authenticated','proposal_private.canva_designs','SELECT'), 'browser role cannot read designs';
   ASSERT NOT has_function_privilege('anon','public.canva_api(uuid,uuid,text,jsonb)','EXECUTE'), 'anon cannot call canva_api';
   ASSERT NOT has_function_privilege('authenticated','public.canva_api(uuid,uuid,text,jsonb)','EXECUTE'), 'authenticated cannot call canva_api';
-  RAISE NOTICE '030 Canva assertions passed';
+  IF EXISTS (SELECT FROM pg_roles WHERE rolname='olivesoft_n8n') THEN
+    ASSERT has_function_privilege('olivesoft_n8n','public.canva_api(uuid,uuid,text,jsonb)','EXECUTE'), 'backend role can call canva_api';
+    ASSERT has_table_privilege('olivesoft_n8n','proposal_private.canva_designs','SELECT'), 'backend role can read designs';
+  END IF;
+  RAISE NOTICE '032 Canva assertions passed';
 END $$;

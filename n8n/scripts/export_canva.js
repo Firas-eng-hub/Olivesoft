@@ -1,4 +1,4 @@
-// Development exporter for 27_canva; production n8n nodes have no npm imports.
+// Development exporter for 28_canva; production n8n nodes have no npm imports.
 // Run `node n8n/scripts/export_canva.js` and commit the regenerated, credential-free export.
 // Live bindings by node type: Canva HTTP nodes -> OAuth2 credential `canva`; Storage -> OliveSoft Supabase Storage; Postgres -> Postgres account.
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
@@ -168,6 +168,6 @@ for(const name of ['Import prepared?','Import accepted?','Job recorded?','Import
 for(const name of ['Canva PPTX stored?','Canva PDF stored?'])link(name,'Storage failure',1);
 code('Storage failure',"return [{json:{code:'CANVA_STORAGE_FAILED'}}];");link('Storage failure','Record failure');
 
-const file=path.join(root,'workflows/27_canva.json');
-fs.writeFileSync(file,JSON.stringify({name:'27_canva',nodes,connections,active:false,pinData:{},settings:{executionOrder:'v1',executionTimeout:600,timezone:'UTC',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false,errorWorkflow:'3qyIiBfrSWIGE0PD'}},null,2)+'\n');
+const file=path.join(root,'workflows/28_canva.json');
+fs.writeFileSync(file,JSON.stringify({name:'28_canva',nodes,connections,active:false,pinData:{},settings:{executionOrder:'v1',executionTimeout:600,timezone:'UTC',saveDataErrorExecution:'none',saveDataSuccessExecution:'none',saveManualExecutions:false,saveExecutionProgress:false,errorWorkflow:'3qyIiBfrSWIGE0PD'}},null,2)+'\n');
 require('./group_proposal_workflows').groupFile(file);

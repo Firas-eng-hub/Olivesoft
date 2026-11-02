@@ -95,7 +95,7 @@ All exports are under [`n8n/workflows`](../n8n/workflows/). Names below omit `.j
 | 23_proposal_review | POST webhook | Review/email draft, selective revisions, `content_revisions`; no sending | `Z9o3eoHvDVpvFq1t` |
 | 24_accept_and_generate | Sub-workflow | Accepted lead → seed → RFP → delivery; `lead_generations` | `XSTtG2HuhwsrXG1V` |
 | 25_opportunity_pipeline | GET/POST webhooks | Membership view and `opportunity_pipeline_additions` | `KcJx8sBYnu7gO0rS` |
-| 27_canva | Webhook | Canva round-trip for a ready proposal: imports the private PPTX (OAuth2 credential `canva`), verifies the edit link, exports PPTX+PDF back as a new artifact revision; migration 030 `canva_designs`. Not published yet | — |
+| 28_canva | Webhook | Canva round-trip for a ready proposal: imports the private PPTX (OAuth2 credential `canva`), verifies the edit link, exports PPTX+PDF back as a new artifact revision; migration 032 `canva_designs`. Not published yet | — |
 | 26_simulated_feed | Manual | Replays the three fixture tenders through intake as `is_test` leads (hidden, never drafted), for demos and benchmarks; created inactive on 2026-10-20 | `uXGX8cBcvj6hFAYy` |
 
 Legacy caveats: 01's export differs from its recorded live graph and still calls duplicate research ID `yCkgzoyxGkFdWFto`. The canonical 02/05 IDs above differ from older IDs in historical overview notes. Workflow 07 still routes `proposal` jobs to 06 even though dashboard `/api/actions/generate` returns 410. Workflow 03 retains manual/legacy ingestion branches with differing embedding settings. Do not infer that every export is the active deployment.

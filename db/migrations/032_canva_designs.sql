@@ -1,4 +1,4 @@
--- 030: Canva round-trip (workflow 27_canva). Additive, private, invoker-rights backend API.
+-- 032: Canva round-trip (workflow 28_canva). Additive, private, invoker-rights backend API.
 -- * Artifacts gain revisions above 1 (stored under /<revision>/) and a source: generated or canva.
 -- * canva_designs holds one design per proposal: imported from the current PPTX, verified edit URL,
 --   and a lease while n8n imports or syncs. One live Canva run at a time across all proposals,
@@ -6,7 +6,7 @@
 -- * A sync registers the exported PPTX and PDF as a new revision and repoints delivery_runs, so the
 --   existing download claim, inline preview and lead status serve the Canva version unchanged.
 --   Previous artifacts stay as history. A regeneration later replaces the pair again.
--- Apply after 012, 014 and 016.
+-- Apply after 012, 014 and 016. Grants the backend role from 030 when that role exists.
 BEGIN;
 
 DO $$
@@ -191,5 +191,15 @@ EXCEPTION WHEN invalid_parameter_value OR invalid_text_representation OR numeric
 END $$;
 REVOKE ALL ON FUNCTION public.canva_api(uuid, uuid, text, jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION proposal_private.canva_snapshot(proposal_private.canva_designs, proposal_private.delivery_runs) FROM PUBLIC, anon, authenticated;
+
+-- Same backend access as 030 gives every other table and function, when 030's role exists.
+DO $$ BEGIN
+  IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'olivesoft_n8n') THEN
+    GRANT ALL ON TABLE proposal_private.canva_designs TO olivesoft_n8n;
+    CREATE POLICY n8n_backend_access ON proposal_private.canva_designs TO olivesoft_n8n USING (true) WITH CHECK (true);
+    GRANT EXECUTE ON FUNCTION public.canva_api(uuid, uuid, text, jsonb) TO olivesoft_n8n;
+    GRANT EXECUTE ON FUNCTION proposal_private.canva_snapshot(proposal_private.canva_designs, proposal_private.delivery_runs) TO olivesoft_n8n;
+  END IF;
+END $$;
 
 COMMIT;

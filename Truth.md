@@ -93,7 +93,7 @@ Scheduled opportunity discovery and RAG fit are now active scope by the user's 2
 
 - [ ] Review the [Phase 8 adapter and runbook](docs/proposal-generator/canva.md), six contract tests and ready-PPTX manual upload/parity guidance. The user explicitly chose to keep Canva unconfigured; no live integration or acceptance claim.
 - [ ] Configure the user's MCP connection and separately authorize production OAuth; wire owner-bound durable n8n imports and credential refresh, record actual import/design/link and visual parity evidence before enabling Open in Canva. Existing PPTX delivery remains independent. Phase 9 has not begun.
-- [ ] Canva round-trip (2026-11-02, built locally, not live): OAuth2 credential `canva` connected and checked with `GET /v1/users/me` (200). Migration 030, workflow `27_canva`, the `/api/leads/[id]/canva` route and the Modifier/Synchroniser controls pass contract, SQL, exported-graph and proxy tests. Pending: apply 030, publish 27, set `OLIVESOFT_N8N_CANVA=1`, then live Scenario D (edit → sync → preview and downloads) and Scenario E (revoked credential). See [canva.md](docs/proposal-generator/canva.md).
+- [ ] Canva round-trip (2026-11-02, built locally, not live): OAuth2 credential `canva` connected and checked with `GET /v1/users/me` (200). Migration 032, workflow `28_canva`, the `/api/leads/[id]/canva` route and the Modifier/Synchroniser controls pass contract, SQL, exported-graph and proxy tests. Pending: apply 032, publish 28, set `OLIVESOFT_N8N_CANVA=1`, then live Scenario D (edit → sync → preview and downloads) and Scenario E (revoked credential). See [canva.md](docs/proposal-generator/canva.md).
 
 ### Email, compliance and revision (Phase 9 authorized 2026-10-15; awaiting review)
 
