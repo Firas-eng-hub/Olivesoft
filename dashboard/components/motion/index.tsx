@@ -47,12 +47,22 @@ export function CountUp({ value, pad = 0, suffix = "", duration = 1.1 }: { value
   return <span ref={ref} className="count-up">{`${String(value).padStart(pad, "0")}${suffix}`}</span>;
 }
 
-/** Pointer-follow glow: sets --mx/--my on the element; CSS draws the light. */
+/** Pointer-follow glow: sets --mx/--my on the element (at most once per frame); CSS draws the light. */
+const pending = new WeakMap<HTMLElement, { x: number; y: number }>();
 export function spotlight(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== "mouse") return;
   const target = event.currentTarget;
-  const rect = target.getBoundingClientRect();
-  target.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-  target.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  const queued = pending.has(target);
+  pending.set(target, { x: event.clientX, y: event.clientY });
+  if (queued) return;
+  requestAnimationFrame(() => {
+    const point = pending.get(target);
+    pending.delete(target);
+    if (!point) return;
+    const rect = target.getBoundingClientRect();
+    target.style.setProperty("--mx", `${point.x - rect.left}px`);
+    target.style.setProperty("--my", `${point.y - rect.top}px`);
+  });
 }
 
 export function Aurora({ intense = false }: { intense?: boolean }) {

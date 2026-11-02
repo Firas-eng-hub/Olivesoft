@@ -13,7 +13,7 @@
 .orbit-ring { position: absolute; left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%; border: 1px dashed rgba(143, 243, 230, 0.32); animation: spin 40s linear infinite; }
 .orbit-ring.ring-2 { width: 110px; height: 110px; margin: -55px 0 0 -55px; border-style: solid; border-color: rgba(143, 243, 230, 0.12); animation-duration: 24s; animation-direction: reverse; }
 .orbit-core { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 20px; color: #042130; background: var(--brand-gradient); box-shadow: 0 0 40px rgba(18, 217, 200, 0.6); animation: olive-breathe 3.2s ease-in-out infinite; }
-.orbit-node { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d9fffa; background: rgba(4, 22, 34, 0.8); border: 1px solid rgba(143, 243, 230, 0.3); backdrop-filter: blur(8px); animation: float 5s ease-in-out infinite; }
+.orbit-node { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d9fffa; background: rgba(4, 22, 34, 0.8); border: 1px solid rgba(143, 243, 230, 0.3); animation: float 5s ease-in-out infinite; }
 .node-a { left: 0; top: 12px; }
 .node-b { right: 0; top: 70px; animation-delay: -1.6s; }
 .node-c { left: 14px; bottom: 6px; animation-delay: -3.2s; }
