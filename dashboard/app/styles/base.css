@@ -1,0 +1,89 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+h1, h2, h3, h4 { font-family: var(--font-head); letter-spacing: -0.03em; line-height: 1.12; margin: 0; font-weight: 600; }
+p { margin: 0; }
+a { color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+svg { flex: none; }
+::selection { background: rgba(18, 217, 200, 0.32); color: #fff; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
+* { scrollbar-width: thin; scrollbar-color: rgba(126, 214, 228, 0.18) transparent; }
+
+/* ---------- Aurora background (GPU transforms only) ---------- */
+.aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.aurora > span:not(.grain) { position: absolute; border-radius: 50%; will-change: transform; opacity: 0.55; }
+.aurora-a { width: 62vw; height: 62vw; left: -18vw; top: -30vw; background: radial-gradient(closest-side, rgba(18, 217, 200, 0.2), transparent 70%); animation: drift-a 26s ease-in-out infinite alternate; }
+.aurora-b { width: 54vw; height: 54vw; right: -16vw; top: -12vw; background: radial-gradient(closest-side, rgba(19, 166, 218, 0.18), transparent 70%); animation: drift-b 32s ease-in-out infinite alternate; }
+.aurora-c { width: 48vw; height: 48vw; left: 30vw; bottom: -34vw; background: radial-gradient(closest-side, rgba(81, 233, 184, 0.12), transparent 70%); animation: drift-c 38s ease-in-out infinite alternate; }
+.aurora-intense > span:not(.grain) { opacity: 0.9; }
+.grain {
+  position: absolute; inset: 0; opacity: 0.05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes drift-a { to { transform: translate3d(14vw, 10vw, 0) scale(1.15); } }
+@keyframes drift-b { to { transform: translate3d(-12vw, 14vw, 0) scale(0.9); } }
+@keyframes drift-c { to { transform: translate3d(-16vw, -8vw, 0) scale(1.2); } }
+
+/* ---------- Logo ---------- */
+.olive-mark { display: block; filter: drop-shadow(0 0 14px rgba(18, 217, 200, 0.28)); }
+.olive-animate circle { transform-box: fill-box; transform-origin: center; animation: olive-dot 0.6s var(--ease-spring) both; }
+.olive-animate .olive-leaf { animation: olive-leaf 0.9s var(--ease) 0.45s both; transform-box: fill-box; transform-origin: left center; }
+.olive-breathe { animation: olive-breathe 2.4s ease-in-out 1.2s infinite; }
+@keyframes olive-dot { from { opacity: 0; transform: scale(0); } }
+@keyframes olive-leaf { from { opacity: 0; transform: translateX(-6px) scaleX(0.6); } }
+@keyframes olive-breathe { 50% { filter: drop-shadow(0 0 26px rgba(18, 217, 200, 0.6)); transform: scale(1.04); } }
+
+.wordmark { display: inline-flex; align-items: center; gap: 10px; }
+.wordmark-text { display: block; font-family: var(--font-head); font-size: 20px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; color: #fff; }
+.wordmark-text strong { font-weight: 800; }
+.wordmark-text small { display: block; margin-top: 5px; font-family: var(--font-ui); font-size: 10px; font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; color: #6fb5bf; }
+
+/* ---------- Typography helpers ---------- */
+.kicker, .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #5fe0d3; }
+.kicker-sep { color: var(--faint); margin: 0 4px; }
+.gradient-text { background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.accent-dot { background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.muted-inline { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+.small-pad { padding: 8px 12px; font-size: 13px; }
+
+.pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 0 rgba(18, 217, 200, 0.6); animation: pulse-ring 2.4s infinite; }
+.pulse-dot.amber { background: var(--amber); }
+.live-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); animation: pulse-ring 2.4s infinite; display: inline-block; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(81, 233, 184, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(81, 233, 184, 0); } 100% { box-shadow: 0 0 0 0 rgba(81, 233, 184, 0); } }
+
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; background: var(--faint); }
+.dot-green { background: var(--green); box-shadow: 0 0 8px rgba(92, 227, 176, 0.6); }
+.dot-amber { background: var(--amber); box-shadow: 0 0 8px rgba(245, 189, 127, 0.5); }
+.dot-red { background: var(--red); box-shadow: 0 0 8px rgba(246, 139, 148, 0.5); }
+.dot-muted { background: var(--faint); }
+.tone-text-green { color: var(--green); }
+.tone-text-amber { color: var(--amber); }
+.tone-text-red { color: var(--red); }
+.tone-text-muted { color: var(--muted); }
+
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fade { from { opacity: 0; } }
+
+.shimmer { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgba(126, 214, 228, 0.06) 0%, rgba(126, 214, 228, 0.16) 50%, rgba(126, 214, 228, 0.06) 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

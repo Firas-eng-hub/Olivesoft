@@ -8,13 +8,16 @@ For the Phase 2 submission, [docs/SUBMISSION.md](docs/SUBMISSION.md) maps every 
 
 | | |
 | --- | --- |
-| **Dashboard** | https://olivesoft-lime.vercel.app/ |
+| **Home (feature tour)** | https://olivesoft-lime.vercel.app/ |
+| **Dashboard** | https://olivesoft-lime.vercel.app/workspace |
 | **Proposal workspace** | https://olivesoft-lime.vercel.app/proposals |
 | **Password** | `azerty123` (team access; type it when the page asks for it) |
 
 This is the deployed application, connected to the live n8n workflows, database and vector store. The knowledge base is synthetic (55 documents); the tenders are real public notices detected by the daily scan.
 
 **A quick tour (about 5 minutes)**
+
+The home page presents every feature; **Open workspace** leads to the dashboard and its password prompt.
 
 1. **Opportunities**: the notices detected from TED, BOAMP, Find a Tender and HAICOP, with their fit score. A notice that is incomplete is held for review with its reason.
 2. **Pipeline**: only leads with a fit above 70%. Open the Austrian motorway operator (ASFINAG, 80%): the **research** tab shows the sector, revenue range, projects and partners, each with its source; the requirement matrix shows, for every requirement, supported, partial, unsupported or unknown with the evidence quote.

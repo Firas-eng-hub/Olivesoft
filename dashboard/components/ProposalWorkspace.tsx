@@ -4,7 +4,8 @@ import Link from "next/link";
 import ProposalReviewPanel from "./ProposalReviewPanel";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Proposal, ProposalRequest } from "../../n8n/contracts/proposals";
-import "./proposal-workspace.css";
+import OliveMark from "./brand/OliveMark";
+import { Aurora } from "./motion";
 
 type Generation = {
   artifactId?: string; pdfArtifactId?: string; jobId: string; state: "running" | "failed" | "ready"; stage: string; attempts: number;
@@ -69,9 +70,10 @@ export default function ProposalWorkspace({ configured }: { configured: boolean 
     catch { setError("Could not sign out. Please try again."); } finally { setBusy(false); }
   }
   return <main className="proposal-workspace">
-    <header><Link href="/">← Intelligence workspace</Link><span>OliveSoft / Proposals</span></header>
-    <h1>From RFP to editable proposal</h1>
-    <p>Create a private proposal, follow its saved progress and download the PowerPoint for review.</p>
+    <Aurora />
+    <header className="studio-header"><Link href="/workspace">← Intelligence workspace</Link><Link href="/" className="studio-brand" aria-label="OliveSoft home"><OliveMark size={22} /><span>OliveSoft <em>/ Proposal studio</em></span></Link></header>
+    <div className="studio-hero"><span className="kicker"><span className="pulse-dot" />Proposal studio</span><h1>From RFP to editable proposal<span className="accent-dot">.</span></h1>
+    <p>Create a private proposal, follow its saved progress and download the PowerPoint for review.</p></div>
     {error && <p className="proposal-error" role="alert">{error}</p>}
     {!configured ? <section className="proposal-panel" role="status"><h2>Generation is not configured</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Accept opportunity and generate</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel"><h2>Team access</h2><p>Enter the OliveSoft team password to create and follow proposals.</p><form onSubmit={signIn}><label>Team password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <><button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button><ConnectedWorkspace /></>}
   </main>;
