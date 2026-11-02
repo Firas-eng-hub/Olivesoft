@@ -27,7 +27,7 @@ export default function ProposalReviewPanel({ proposalId, generationStamp, gener
       ...(body ? { body: JSON.stringify(body) } : {}), cache: "no-store", signal: controller.current?.signal,
     });
     const result = await r.json();
-    if (!r.ok) throw Error(result.code === "NOT_CONFIGURED" ? "Review service is not configured." : result.code === "CONTENT_NOT_READY" ? "Review will be available when content is ready." : result.code === "REVISION_LAYOUT_CAPACITY" ? `A ${result.family} slide takes ${result.min === result.max ? result.min : `${result.min} to ${result.max}`} item${result.max === 1 ? "" : "s"}, one per line. Adjust the text and save again.` : `Review unavailable (${result.code ?? r.status}). Refresh before retrying.`);
+    if (!r.ok) throw Error(result.code === "NOT_CONFIGURED" ? "Review is temporarily unavailable." : result.code === "CONTENT_NOT_READY" ? "Review will be available when content is ready." : result.code === "REVISION_LAYOUT_CAPACITY" ? `A ${result.family} slide takes ${result.min === result.max ? result.min : `${result.min} to ${result.max}`} item${result.max === 1 ? "" : "s"}, one per line. Adjust the text and save again.` : `Review unavailable (${result.code ?? r.status}). Refresh before retrying.`);
     return result;
   }, [proposalId]);
   const refresh = useCallback(async () => { const sequence = ++loadSequence.current; setReport(null); const next: Review = await request(); if (sequence === loadSequence.current) setReport(next); }, [request]);
@@ -54,7 +54,7 @@ export default function ProposalReviewPanel({ proposalId, generationStamp, gener
         {report.matrix.map(row => <tr key={row.requirementId}><th scope="row">{row.requirementId}: {row.text}<small>{row.mandatory === true ? "Mandatory" : row.mandatory === null ? "Mandatory status unknown" : "Optional"}</small></th><td>{row.status}<p>{row.note}</p></td><td>{row.slideIds.map(id => <div key={id}><a href={`#review-${id}`}>{id}</a></div>)}{row.sourceIds.map(id => { const source = report.sources.find(s => s.id === id); return <details key={id}><summary>{id}{source?.lineStart ? ` · lines ${source.lineStart}–${source.lineEnd}` : ""}</summary><p>{source?.excerpt ?? "Source unavailable"}</p></details>; })}</td></tr>)}
       </tbody></table></div>
       <details open><summary>Content gaps and consistency issues ({report.issues.length})</summary><ul>{report.issues.map((issue, i) => <li key={i}>{issue.note} {issue.slideIds.join(", ")}</li>)}</ul></details>
-      <details><summary>Submission email — draft only</summary>
+      <details><summary>Submission email draft</summary>
         <label>Subject<input readOnly value={report.email.subject} /></label><label>Email text<textarea readOnly rows={12} value={report.email.text} /></label>
         <ul>{report.email.warnings.map(w => <li key={w}>{w}</li>)}</ul><p>{report.artifactId ? `Current PPTX reference: ${report.artifactId}` : "Regenerate the PPTX before using this email."} Sending or tender submission requires separate explicit authorization.</p>
       </details>

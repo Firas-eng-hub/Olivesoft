@@ -32,9 +32,6 @@
 .sidebar-link svg:last-child { margin-left: auto; transition: transform var(--fast) var(--ease); }
 .sidebar-link:hover { color: #fff; border-color: var(--border-strong); }
 .sidebar-link:hover svg:last-child { transform: translateX(3px); }
-.sidebar-status { display: flex; align-items: center; gap: 11px; padding: 12px 13px; border-radius: 12px; background: rgba(81, 233, 184, 0.06); border: 1px solid rgba(81, 233, 184, 0.14); }
-.sidebar-status strong { display: block; font-size: 12.5px; }
-.sidebar-status small { color: var(--muted); font-size: 11.5px; }
 
 /* ---------- Main area & topbar ---------- */
 .main-area { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -45,7 +42,6 @@
 .topbar-left, .topbar-right { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .breadcrumb { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--faint); font-size: 12.5px; }
 .breadcrumb strong { color: var(--text-soft); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: rise 0.35s var(--ease); }
-.live-chip { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #7ef0bf; background: rgba(81, 233, 184, 0.08); border: 1px solid rgba(81, 233, 184, 0.2); }
 .search-pill { display: flex; align-items: center; gap: 9px; height: 36px; width: 270px; padding: 0 8px 0 12px; border-radius: 11px; color: var(--muted); font-size: 12.5px; background: rgba(126, 214, 228, 0.05); border: 1px solid var(--border); transition: border-color var(--fast), background var(--fast); }
 .search-pill:hover { border-color: var(--border-strong); background: rgba(126, 214, 228, 0.09); }
 .search-pill kbd { margin-left: auto; padding: 2px 7px; border-radius: 6px; font-family: inherit; font-size: 11px; color: var(--text-soft); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); }
@@ -55,7 +51,6 @@
 .content { flex: 1; width: 100%; max-width: var(--content-max); margin: 0 auto; padding: 36px 36px 48px; }
 .view { min-width: 0; }
 .main-footer { display: flex; justify-content: space-between; gap: 12px; padding: 16px 36px 22px; color: var(--faint); font-size: 12px; border-top: 1px solid var(--border); }
-.main-footer > span:last-child { display: inline-flex; align-items: center; gap: 8px; }
 .mobile-scrim { display: none; }
 
 /* ---------- Access screens ---------- */
@@ -93,8 +88,7 @@
 @media (max-width: 760px) {
   .topbar { height: 60px; padding: 0 16px; }
   .search-pill { width: 36px; padding: 0; justify-content: center; }
-  .search-pill span, .search-pill kbd, .live-chip { display: none; }
-  .content { padding: 24px 16px 34px; }
+  .search-pill span, .search-pill kbd,   .content { padding: 24px 16px 34px; }
   .main-footer { padding: 14px 16px 20px; }
   .page-head { flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
   .access-card { padding: 34px 22px 28px; }

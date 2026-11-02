@@ -9,14 +9,15 @@ import { PageHeading, SectionTitle, shortDate } from "./shared";
 export default function ActivityView({ jobs, leads, live, onRefresh, onOpen }: { jobs: Job[]; leads: Lead[]; live: boolean; onRefresh: () => void; onOpen: (leadId: string) => void }) {
   const running = jobs.filter((job) => job.state === "running" || job.state === "queued").length;
   const failed = jobs.filter((job) => job.state === "failed").length;
+  const completed = jobs.filter((job) => job.state === "completed").length;
   return <ViewEnter>
-    <PageHeading kicker="Workflow monitor" title="Activity" subtitle="Follow every intake, retry and proposal through its latest stage."
+    <PageHeading kicker="Activity monitor" title="Activity" subtitle="Follow every intake, retry and proposal through its latest stage."
       actions={<button className="btn btn-ghost" onClick={onRefresh}><RefreshCcw size={16} /> Refresh activity</button>} />
     <div className="activity-layout">
       <section className="panel activity-panel">
         <SectionTitle eyebrow="Recent events" title="Job activity" action={<span className="count-badge">{jobs.length} jobs</span>} />
         <div className="timeline">
-          {jobs.length === 0 && <div className="inline-empty"><Clock3 size={18} /> No durable jobs have been recorded yet.</div>}
+          {jobs.length === 0 && <div className="inline-empty"><Clock3 size={18} /> No activity yet. Jobs appear here as opportunities are processed.</div>}
           {jobs.map((job, index) => {
             const lead = leads.find((item) => item.id === job.leadId);
             return <button key={job.id} className={`timeline-row job-${job.state}`} onClick={() => onOpen(job.leadId)} disabled={!lead && !live} title={lead || live ? undefined : "Original opportunity no longer exists"} style={{ animationDelay: `${Math.min(index, 14) * 40}ms` }}>
@@ -34,14 +35,14 @@ export default function ActivityView({ jobs, leads, live, onRefresh, onOpen }: {
       </section>
       <aside className="panel health-card">
         <span className="health-orb"><Activity size={22} /></span>
-        <span className="eyebrow">System snapshot</span>
-        <h3>Connected to n8n.</h3>
-        <p>Leads, jobs, proposals and files are read live from n8n.</p>
+        <span className="eyebrow">Summary</span>
+        <h3>Job overview</h3>
         <dl className="health-stats">
           <div><dt>In progress</dt><dd>{running}</dd></div>
+          <div><dt>Completed</dt><dd>{completed}</dd></div>
           <div><dt>Needs attention</dt><dd className={failed ? "warn" : ""}>{failed}</dd></div>
+          <div><dt>Total</dt><dd>{jobs.length}</dd></div>
         </dl>
-        <div className="health-status"><span className="live-dot" /> Live reads active</div>
       </aside>
     </div>
   </ViewEnter>;

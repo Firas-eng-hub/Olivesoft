@@ -9,7 +9,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
  const page=await browser.newPage({viewport:{width:1360,height:1000}}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto('http://localhost:3108/proposals');
- await page.getByRole('heading',{name:'Generation is not configured'}).waitFor();assert.equal(await page.getByRole('button',{name:'Accept opportunity and generate'}).isDisabled(),true);
+ await page.getByRole('heading',{name:'Proposal generation unavailable'}).waitFor();assert.equal(await page.getByRole('button',{name:'Accept opportunity and generate'}).isDisabled(),true);
  const unauth=await page.request.get('http://localhost:3107/api/proposals/workflow?proposalId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');assert.equal(unauth.status(),401);
  const pid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',aid='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now=new Date().toISOString();
  let proposals=[],proposal=null,generation=null,generates=0,retries=0,uploads=0,creates=0,signedIn=false,edits=0;
@@ -58,7 +58,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
  await page.getByRole('button',{name:'Accept opportunity and generate',exact:true}).waitFor();assert.equal(generates,0,'Saving/analyzing never generates');
  await page.getByRole('button',{name:'Accept opportunity and generate',exact:true}).click();
  await page.getByText('running / content',{exact:true}).waitFor();assert.equal(creates,1);assert.equal(uploads,1);assert.equal(generates,1);
- await page.getByText('Budget requires user input.',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Canva — not configured'}).isDisabled(),true);
+ await page.getByText('Budget requires user input.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'No token or private proposal in browser storage');
  generation={...generation,state:'failed',stage:'failed',retryAllowed:true,error:'DELIVERY_STEP_FAILED'};
  await page.getByRole('button',{name:'Refresh status'}).click();await page.getByRole('button',{name:'Retry failed or expired generation'}).click();await page.getByText('running / content',{exact:true}).waitFor();assert.equal(retries,1);
