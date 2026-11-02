@@ -16,6 +16,11 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 SET ROLE olivesoft_n8n;
+DO $$ BEGIN
+ IF encode(extensions.digest('test'::bytea,'sha256'),'hex')<>'9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08' THEN RAISE EXCEPTION 'Backend checksum unavailable'; END IF;
+ IF NOT proposal_private.actor_allowed('00000000-0000-4000-8000-000000000001') THEN RAISE EXCEPTION 'Backend workspace actor denied'; END IF;
+ IF NOT proposal_private.actor_allowed('11111111-1111-4111-8111-111111111111') THEN RAISE EXCEPTION 'Backend real actor denied'; END IF;
+END $$;
 INSERT INTO public.leads(title,source,raw_payload,extracted,relevance_score,status)
  VALUES('Backend access sentinel','manual','{}','{}',0,'detected');
 SELECT count(*) FROM public.leads;

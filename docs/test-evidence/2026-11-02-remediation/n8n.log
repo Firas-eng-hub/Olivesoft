@@ -1,0 +1,904 @@
+TAP version 13
+# Subtest: unconfigured and incomplete OAuth states fail closed, independent of development MCP
+ok 1 - unconfigured and incomplete OAuth states fail closed, independent of development MCP
+  ---
+  duration_ms: 30.596924
+  type: 'test'
+  ...
+# Subtest: private binary request uses documented metadata, no public URL or secret
+ok 2 - private binary request uses documented metadata, no public URL or secret
+  ---
+  duration_ms: 0.803268
+  type: 'test'
+  ...
+# Subtest: async import, provider failure, split outputs and mismatched job handling
+ok 3 - async import, provider failure, split outputs and mismatched job handling
+  ---
+  duration_ms: 2.363072
+  type: 'test'
+  ...
+# Subtest: editable URL requires matching authenticated design read, rejects unsafe URLs
+ok 4 - editable URL requires matching authenticated design read, rejects unsafe URLs
+  ---
+  duration_ms: 1.744496
+  type: 'test'
+  ...
+# Subtest: bounded GET retries and uncertain POST never create duplicate imports
+ok 5 - bounded GET retries and uncertain POST never create duplicate imports
+  ---
+  duration_ms: 0.319325
+  type: 'test'
+  ...
+# Subtest: adapter can run as import-free n8n Code source with only standard globals
+ok 6 - adapter can run as import-free n8n Code source with only standard globals
+  ---
+  duration_ms: 1.401349
+  type: 'test'
+  ...
+# Subtest: separate source and asset namespaces bind reviewed facts to each company
+ok 7 - separate source and asset namespaces bind reviewed facts to each company
+  ---
+  duration_ms: 1.560258
+  type: 'test'
+  ...
+# Subtest: brand fields require exact reviewed evidence, no inferred palette or fonts
+ok 8 - brand fields require exact reviewed evidence, no inferred palette or fonts
+  ---
+  duration_ms: 0.481366
+  type: 'test'
+  ...
+# Subtest: unsupported, cross-company and malicious facts are omitted
+ok 9 - unsupported, cross-company and malicious facts are omitted
+  ---
+  duration_ms: 0.725583
+  type: 'test'
+  ...
+# Subtest: missing, ambiguous, failed, redirected and oversized sources stay unavailable
+ok 10 - missing, ambiguous, failed, redirected and oversized sources stay unavailable
+  ---
+  duration_ms: 0.959433
+  type: 'test'
+  ...
+# Subtest: explicit domain confirmation, strict fields and public HTTPS URL forms fail closed
+ok 11 - explicit domain confirmation, strict fields and public HTTPS URL forms fail closed
+  ---
+  duration_ms: 0.388211
+  type: 'test'
+  ...
+# Subtest: manual PNGs are bounded and never misrepresented as downloaded verified logos
+ok 12 - manual PNGs are bounded and never misrepresented as downloaded verified logos
+  ---
+  duration_ms: 3.788847
+  type: 'test'
+  ...
+# Subtest: export is deterministic, inactive, credential-free, import-free with fixed provider egress
+ok 13 - export is deterministic, inactive, credential-free, import-free with fixed provider egress
+  ---
+  duration_ms: 1.60859
+  type: 'test'
+  ...
+# Subtest: England includes English and national deliveries, excludes Scotland-only and awards
+ok 14 - England includes English and national deliveries, excludes Scotland-only and awards
+  ---
+  duration_ms: 1.114409
+  type: 'test'
+  ...
+# Subtest: England uses buyer region only when delivery region is absent, never enquiry date
+ok 15 - England uses buyer region only when delivery region is absent, never enquiry date
+  ---
+  duration_ms: 0.541608
+  type: 'test'
+  ...
+# Subtest: BOAMP keeps full description text, French language, and official deadline
+ok 16 - BOAMP keeps full description text, French language, and official deadline
+  ---
+  duration_ms: 0.329804
+  type: 'test'
+  ...
+# Subtest: HAICOP finds Arabic and French IT titles with stable source identities
+ok 17 - HAICOP finds Arabic and French IT titles with stable source identities
+  ---
+  duration_ms: 0.582199
+  type: 'test'
+  ...
+# Subtest: empty or failed feeds still allow the other merge inputs to complete
+ok 18 - empty or failed feeds still allow the other merge inputs to complete
+  ---
+  duration_ms: 0.772756
+  type: 'test'
+  ...
+# Subtest: structured deadlines survive extraction; model-invented dates do not
+ok 19 - structured deadlines survive extraction; model-invented dates do not
+  ---
+  duration_ms: 0.95075
+  type: 'test'
+  ...
+# Subtest: export regeneration is stable and the graph uses only free official collection endpoints
+ok 20 - export regeneration is stable and the graph uses only free official collection endpoints
+  ---
+  duration_ms: 3.524548
+  type: 'test'
+  ...
+# Subtest: valid T-001-derived PDF becomes one queued intake with verbatim requirements
+ok 21 - valid T-001-derived PDF becomes one queued intake with verbatim requirements
+  ---
+  duration_ms: 6.438636
+  type: 'test'
+  ...
+# Subtest: valid DOCX is read from word/document.xml and queued
+ok 22 - valid DOCX is read from word/document.xml and queued
+  ---
+  duration_ms: 8.57717
+  type: 'test'
+  ...
+# Subtest: a .txt tender keeps working through the same branch
+ok 23 - a .txt tender keeps working through the same branch
+  ---
+  duration_ms: 1.704426
+  type: 'test'
+  ...
+# Subtest: blank or image-only PDF is refused with OCR_REQUIRED and never reaches the model
+ok 24 - blank or image-only PDF is refused with OCR_REQUIRED and never reaches the model
+  ---
+  duration_ms: 3.328369
+  type: 'test'
+  ...
+# Subtest: malformed files, unsupported types, oversize files and bad metadata fail closed
+ok 25 - malformed files, unsupported types, oversize files and bad metadata fail closed
+  ---
+  duration_ms: 72.195791
+  type: 'test'
+  ...
+# Subtest: missing requirements: paraphrased or invented quotes give MISSING_REQUIREMENTS, nothing is queued
+ok 26 - missing requirements: paraphrased or invented quotes give MISSING_REQUIREMENTS, nothing is queued
+  ---
+  duration_ms: 8.058622
+  type: 'test'
+  ...
+# Subtest: the proposal RFP .txt upload contract is unchanged
+ok 27 - the proposal RFP .txt upload contract is unchanged
+  ---
+  duration_ms: 1.603585
+  type: 'test'
+  ...
+# Subtest: 26 simulated feed: fixture identity, test flag, deterministic keys, manual trigger only
+ok 28 - 26 simulated feed: fixture identity, test flag, deterministic keys, manual trigger only
+  ---
+  duration_ms: 1.56749
+  type: 'test'
+  ...
+# Subtest: detection sources: TED French buyers only, BOAMP without JOUE, HAICOP and Find a Tender active (14, read-only)
+ok 29 - detection sources: TED French buyers only, BOAMP without JOUE, HAICOP and Find a Tender active (14, read-only)
+  ---
+  duration_ms: 0.318751
+  type: 'test'
+  ...
+# Subtest: intake generator is idempotent
+ok 30 - intake generator is idempotent
+  ---
+  duration_ms: 3.757686
+  type: 'test'
+  ...
+# Subtest: backend accepts five canonical types plus expertise alias, sanitizes upload filenames and rejects unsafe paths
+ok 31 - backend accepts five canonical types plus expertise alias, sanitizes upload filenames and rejects unsafe paths
+  ---
+  duration_ms: 4.635659
+  type: 'test'
+  ...
+# Subtest: all 55 actual PDFs pass mocked 12 → 03 extraction/indexing contracts with document counts by family
+ok 32 - all 55 actual PDFs pass mocked 12 → 03 extraction/indexing contracts with document counts by family
+  ---
+  duration_ms: 1127.058869
+  type: 'test'
+  ...
+# Subtest: C02/P04/STK-01 reindex replaces old chunks, removes legacy paths and returns v2 text; repeat is stable
+ok 33 - C02/P04/STK-01 reindex replaces old chunks, removes legacy paths and returns v2 text; repeat is stable
+  ---
+  duration_ms: 267.287492
+  type: 'test'
+  ...
+# Subtest: revision guard rejects missing registration, workflow graph is credential-free and generators are idempotent
+ok 34 - revision guard rejects missing registration, workflow graph is credential-free and generators are idempotent
+  ---
+  duration_ms: 8.764524
+  type: 'test'
+  ...
+# Subtest: source fixtures retain all 24 labels and mandatory false benchmark requirements
+ok 35 - source fixtures retain all 24 labels and mandatory false benchmark requirements
+  ---
+  duration_ms: 1.417553
+  type: 'test'
+  ...
+# Subtest: finally cleans only this run on matching or ambiguous creation failures
+ok 36 - finally cleans only this run on matching or ambiguous creation failures
+  ---
+  duration_ms: 0.417186
+  type: 'test'
+  ...
+# Subtest: confusion, macro-F1, unknowns and mapped evidence handle missing labels and duplicates
+ok 37 - confusion, macro-F1, unknowns and mapped evidence handle missing labels and duplicates
+  ---
+  duration_ms: 0.382481
+  type: 'test'
+  ...
+# Subtest: safe defaults and loopback-only bridge never target shared services
+ok 38 - safe defaults and loopback-only bridge never target shared services
+  ---
+  duration_ms: 0.453788
+  type: 'test'
+  ...
+# Subtest: k10 matching considers ten supported-family candidates, persists at most five, and retains quoted evidence
+ok 39 - k10 matching considers ten supported-family candidates, persists at most five, and retains quoted evidence
+  ---
+  duration_ms: 1.773249
+  type: 'test'
+  ...
+# Subtest: client/tool retrieval does not violate the existing three-family persistence contract
+ok 40 - client/tool retrieval does not violate the existing three-family persistence contract
+  ---
+  duration_ms: 0.255499
+  type: 'test'
+  ...
+# Subtest: the scan reads enough TED notices, newest first, on the main IT CPV codes
+ok 41 - the scan reads enough TED notices, newest first, on the main IT CPV codes
+  ---
+  duration_ms: 0.146876
+  type: 'test'
+  ...
+# Subtest: one failed model call or one bad row never stops the whole scan
+ok 42 - one failed model call or one bad row never stops the whole scan
+  ---
+  duration_ms: 0.302534
+  type: 'test'
+  ...
+# Subtest: TED notices map with their official language and stable pairing
+ok 43 - TED notices map with their official language and stable pairing
+  ---
+  duration_ms: 0.875429
+  type: 'test'
+  ...
+# Subtest: known notices are not sent to the model again
+ok 44 - known notices are not sent to the model again
+  ---
+  duration_ms: 0.305803
+  type: 'test'
+  ...
+# Subtest: model answers keep only verbatim, capability requirements paired by notice
+ok 45 - model answers keep only verbatim, capability requirements paired by notice
+  ---
+  duration_ms: 0.447207
+  type: 'test'
+  ...
+# Subtest: 24 accepted: claim, seed, 17 and 22 through Execute Workflow, one envelope
+ok 46 - 24 accepted: claim, seed, 17 and 22 through Execute Workflow, one envelope
+  ---
+  duration_ms: 1.413713
+  type: 'test'
+  ...
+# Subtest: 24 draft mode uses draft keys and default guidance seed
+ok 47 - 24 draft mode uses draft keys and default guidance seed
+  ---
+  duration_ms: 1.204785
+  type: 'test'
+  ...
+# Subtest: 24 second Accept while running or ready returns the existing proposal and starts nothing (D3)
+ok 48 - 24 second Accept while running or ready returns the existing proposal and starts nothing (D3)
+  ---
+  duration_ms: 0.559021
+  type: 'test'
+  ...
+# Subtest: 24 propagates sub-workflow failures as readable codes
+ok 49 - 24 propagates sub-workflow failures as readable codes
+  ---
+  duration_ms: 1.204796
+  type: 'test'
+  ...
+# Subtest: 17 and 22 internal entries feed their webhook validators (contract round-trip)
+ok 50 - 17 and 22 internal entries feed their webhook validators (contract round-trip)
+  ---
+  duration_ms: 4.905939
+  type: 'test'
+  ...
+# Subtest: 17 and 22 return {statusCode, body} to an internal caller and keep Respond to Webhook for HTTP
+ok 51 - 17 and 22 return {statusCode, body} to an internal caller and keep Respond to Webhook for HTTP
+  ---
+  duration_ms: 6.658194
+  type: 'test'
+  ...
+# Subtest: 07 draft job: no click, one 24 run in draft mode, checkpoint with execution id; never 06 (D1, D2, D6)
+ok 52 - 07 draft job: no click, one 24 run in draft mode, checkpoint with execution id; never 06 (D1, D2, D6)
+  ---
+  duration_ms: 1.328383
+  type: 'test'
+  ...
+# Subtest: 07 proposal job routes to 24 accepted; a failed generation is recorded for retry
+ok 53 - 07 proposal job routes to 24 accepted; a failed generation is recorded for retry
+  ---
+  duration_ms: 0.626353
+  type: 'test'
+  ...
+# Subtest: 07 matching success queues the automatic draft; the threshold itself is the database rule
+ok 54 - 07 matching success queues the automatic draft; the threshold itself is the database rule
+  ---
+  duration_ms: 1.040489
+  type: 'test'
+  ...
+# Subtest: 07 research job: Refresh research runs 02 once and needs a new prospect row (A7)
+ok 55 - 07 research job: Refresh research runs 02 once and needs a new prospect row (A7)
+  ---
+  duration_ms: 0.91583
+  type: 'test'
+  ...
+# Subtest: 07 exports: no node calls legacy 06 and every IF has both branches wired
+ok 56 - 07 exports: no node calls legacy 06 and every IF has both branches wired
+  ---
+  duration_ms: 0.251692
+  type: 'test'
+  ...
+# Subtest: 09 Refresh research: one queue call, 202 when queued, actionable 409 and 400
+ok 57 - 09 Refresh research: one queue call, 202 when queued, actionable 409 and 400
+  ---
+  duration_ms: 1.057707
+  type: 'test'
+  ...
+# Subtest: 09 draft retry: 202 when the failed draft is requeued, 409 with the reason otherwise
+ok 58 - 09 draft retry: 202 when the failed draft is requeued, 409 with the reason otherwise
+  ---
+  duration_ms: 0.597565
+  type: 'test'
+  ...
+# Subtest: 15 accept answers with the existing proposal status
+ok 59 - 15 accept answers with the existing proposal status
+  ---
+  duration_ms: 0.545158
+  type: 'test'
+  ...
+# Subtest: no hardcoded n8n host in Claude-owned workflows, generators or the dashboard
+ok 60 - no hardcoded n8n host in Claude-owned workflows, generators or the dashboard
+  ---
+  duration_ms: 5.940944
+  type: 'test'
+  ...
+# Subtest: every Claude-owned export that runs on its own has the error workflow; 06 stays the untouched legacy export
+ok 61 - every Claude-owned export that runs on its own has the error workflow; 06 stays the untouched legacy export
+  ---
+  duration_ms: 2.715133
+  type: 'test'
+  ...
+# Subtest: sanitized exports: no credentials, keys or tokens
+ok 62 - sanitized exports: no credentials, keys or tokens
+  ---
+  duration_ms: 6.168738
+  type: 'test'
+  ...
+# Subtest: n8n expressions in Claude-owned exports never contain a nested }} (n8n ends an expression there)
+ok 63 - n8n expressions in Claude-owned exports never contain a nested }} (n8n ends an expression there)
+  ---
+  duration_ms: 29.371701
+  type: 'test'
+  ...
+# Subtest: orchestration generator is idempotent and the committed exports are its output
+ok 64 - orchestration generator is idempotent and the committed exports are its output
+  ---
+  duration_ms: 10.265364
+  type: 'test'
+  ...
+# Subtest: 22 builds the content workflow address without the URL constructor, from the instance that runs it
+ok 65 - 22 builds the content workflow address without the URL constructor, from the instance that runs it
+  ---
+  duration_ms: 1.157193
+  type: 'test'
+  ...
+# Subtest: no node expression in any export uses the URL constructor (Code nodes are checked separately)
+ok 66 - no node expression in any export uses the URL constructor (Code nodes are checked separately)
+  ---
+  duration_ms: 23.357533
+  type: 'test'
+  ...
+# Subtest: versioned registry matches digest; unknown versions and traversal are rejected
+ok 67 - versioned registry matches digest; unknown versions and traversal are rejected
+  ---
+  duration_ms: 3.552299
+  type: 'test'
+  ...
+# Subtest: all fifteen semantic families resolve to the committed deterministic specification
+ok 68 - all fifteen semantic families resolve to the committed deterministic specification
+  ---
+  duration_ms: 5.641583
+  type: 'test'
+  ...
+# Subtest: two proposals reuse one base version with isolated content, profiles and brand override
+ok 69 - two proposals reuse one base version with isolated content, profiles and brand override
+  ---
+  duration_ms: 4.296681
+  type: 'test'
+  ...
+# Subtest: palette contrasts, font minima, margins and frame geometry fail closed
+ok 70 - palette contrasts, font minima, margins and frame geometry fail closed
+  ---
+  duration_ms: 3.022576
+  type: 'test'
+  ...
+# Subtest: approved synthetic logos select correct variants, preserve aspect ratio and clear space
+ok 71 - approved synthetic logos select correct variants, preserve aspect ratio and clear space
+  ---
+  duration_ms: 5.555277
+  type: 'test'
+  ...
+# Subtest: no truncation, lost sources, malformed tables, unsupported structures or invented semantic layouts
+ok 72 - no truncation, lost sources, malformed tables, unsupported structures or invented semantic layouts
+  ---
+  duration_ms: 43.693373
+  type: 'test'
+  ...
+# Subtest: native chart contract binds only supplied, finite, source-referenced values
+ok 73 - native chart contract binds only supplied, finite, source-referenced values
+  ---
+  duration_ms: 2.432651
+  type: 'test'
+  ...
+# Subtest: Phase 4 sourced outline resolves unchanged without pretending prose is structured data
+ok 74 - Phase 4 sourced outline resolves unchanged without pretending prose is structured data
+  ---
+  duration_ms: 1.473597
+  type: 'test'
+  ...
+# Subtest: real exported Code node returns one shared envelope and no rendering/network dependencies
+ok 75 - real exported Code node returns one shared envelope and no rendering/network dependencies
+  ---
+  duration_ms: 12.309905
+  type: 'test'
+  ...
+# Subtest: catalog keeps offer and OliveSoft evidence, drops quarantined text and maps judgments
+ok 76 - catalog keeps offer and OliveSoft evidence, drops quarantined text and maps judgments
+  ---
+  duration_ms: 1.21353
+  type: 'test'
+  ...
+# Subtest: strategy drops uncited or unsupported claims and fills missing responses
+ok 77 - strategy drops uncited or unsupported claims and fills missing responses
+  ---
+  duration_ms: 20.133901
+  type: 'test'
+  ...
+# Subtest: writing produces the fixed outline and passes the template 2.0.0 design contract
+ok 78 - writing produces the fixed outline and passes the template 2.0.0 design contract
+  ---
+  duration_ms: 6.458885
+  type: 'test'
+  ...
+# Subtest: writing sends feedback for hype, overlength and invented numbers, then falls back to the draft
+ok 79 - writing sends feedback for hype, overlength and invented numbers, then falls back to the draft
+  ---
+  duration_ms: 2.710102
+  type: 'test'
+  ...
+# Subtest: writing rejects contact details, wrong item counts and prompts stay schema-bound
+ok 80 - writing rejects contact details, wrong item counts and prompts stay schema-bound
+  ---
+  duration_ms: 3.078735
+  type: 'test'
+  ...
+# Subtest: final pass degrades instead of failing when the writer copies long drafts (live run 00c71054)
+ok 81 - final pass degrades instead of failing when the writer copies long drafts (live run 00c71054)
+  ---
+  duration_ms: 3.023948
+  type: 'test'
+  ...
+# Subtest: the parser keeps the first JSON object when the model adds text or a second object
+ok 82 - the parser keeps the first JSON object when the model adds text or a second object
+  ---
+  duration_ms: 0.710261
+  type: 'test'
+  ...
+# Subtest: prospect research is citable for the context and executive claims only
+ok 83 - prospect research is citable for the context and executive claims only
+  ---
+  duration_ms: 2.26083
+  type: 'test'
+  ...
+# Subtest: without prospect research the catalog and strategy input are unchanged
+ok 84 - without prospect research the catalog and strategy input are unchanged
+  ---
+  duration_ms: 0.336121
+  type: 'test'
+  ...
+# Subtest: structured sourced output represents every mandatory requirement without asserting capability or prices
+ok 85 - structured sourced output represents every mandatory requirement without asserting capability or prices
+  ---
+  duration_ms: 2.682642
+  type: 'test'
+  ...
+# Subtest: rejects missing mandatory, invented references, prose injection and arbitrary slide wording
+ok 86 - rejects missing mandatory, invented references, prose injection and arbitrary slide wording
+  ---
+  duration_ms: 0.561087
+  type: 'test'
+  ...
+# Subtest: company identity cannot mix and unsupported or quarantined evidence fails closed
+ok 87 - company identity cannot mix and unsupported or quarantined evidence fails closed
+  ---
+  duration_ms: 0.799231
+  type: 'test'
+  ...
+# Subtest: untrusted source instructions cannot become agent instructions or published claims
+ok 88 - untrusted source instructions cannot become agent instructions or published claims
+  ---
+  duration_ms: 0.29805
+  type: 'test'
+  ...
+# Subtest: unknown identities yield no claimed facts; French headings and pending response are explicit
+ok 89 - unknown identities yield no claimed facts; French headings and pending response are explicit
+  ---
+  duration_ms: 0.757913
+  type: 'test'
+  ...
+# Subtest: bounded slide density and source/context limits reject oversized content
+ok 90 - bounded slide density and source/context limits reject oversized content
+  ---
+  duration_ms: 0.675765
+  type: 'test'
+  ...
+# Subtest: export is inactive, credential/import-free, bounded, and has no later-phase integration
+ok 91 - export is inactive, credential/import-free, bounded, and has no later-phase integration
+  ---
+  duration_ms: 43.4259
+  type: 'test'
+  ...
+# Subtest: a renderer error keeps its status, code and a short message
+ok 92 - a renderer error keeps its status, code and a short message
+  ---
+  duration_ms: 0.458792
+  type: 'test'
+  ...
+# Subtest: a crashed renderer without a JSON body is reported as NO_RESPONSE and the message is capped
+ok 93 - a crashed renderer without a JSON body is reported as NO_RESPONSE and the message is capped
+  ---
+  duration_ms: 0.314978
+  type: 'test'
+  ...
+# Subtest: an explicit QA failure from the renderer is still stored as the QA report
+ok 94 - an explicit QA failure from the renderer is still stored as the QA report
+  ---
+  duration_ms: 0.107682
+  type: 'test'
+  ...
+# Subtest: validates phase 1 request and rejects owner/state injection and unsupported ingestion
+ok 95 - validates phase 1 request and rejects owner/state injection and unsupported ingestion
+  ---
+  duration_ms: 1.238
+  type: 'test'
+  ...
+# Subtest: missing bearer fails and identity comes only from successful Auth response
+ok 96 - missing bearer fails and identity comes only from successful Auth response
+  ---
+  duration_ms: 0.381631
+  type: 'test'
+  ...
+# Subtest: export is credential-free, inactive, import-free, fail closed and response paths connected
+ok 97 - export is credential-free, inactive, import-free, fail closed and response paths connected
+  ---
+  duration_ms: 0.325928
+  type: 'test'
+  ...
+# Subtest: lead-derived offer text passes the RFP upload contract and parses into requirements
+ok 98 - lead-derived offer text passes the RFP upload contract and parses into requirements
+  ---
+  duration_ms: 5.17411
+  type: 'test'
+  ...
+# Subtest: every extracted mandatory requirement accounted for without treating quoted RFP as compliance; email refers to current identity
+ok 99 - every extracted mandatory requirement accounted for without treating quoted RFP as compliance; email refers to current identity
+  ---
+  duration_ms: 1.702082
+  type: 'test'
+  ...
+# Subtest: missing, partial, unresolved and broken references are visible; no unsupported covered claim
+ok 100 - missing, partial, unresolved and broken references are visible; no unsupported covered claim
+  ---
+  duration_ms: 1.236302
+  type: 'test'
+  ...
+# Subtest: selective slide revision preserves all other slides/strategy/sources, marks manual prose unverified and removes false citations
+ok 101 - selective slide revision preserves all other slides/strategy/sources, marks manual prose unverified and removes false citations
+  ---
+  duration_ms: 1.557099
+  type: 'test'
+  ...
+# Subtest: revision schema, lengths, density, unknown slide and unsupported structured slide fail closed
+ok 102 - revision schema, lengths, density, unknown slide and unsupported structured slide fail closed
+  ---
+  duration_ms: 0.688506
+  type: 'test'
+  ...
+# Subtest: French email, injected document text and refresh are deterministic inert draft data
+ok 103 - French email, injected document text and refresh are deterministic inert draft data
+  ---
+  duration_ms: 0.413631
+  type: 'test'
+  ...
+# Subtest: review export is inactive, credential-free and only verifies identity or persists data
+ok 104 - review export is inactive, credential-free and only verifies identity or persists data
+  ---
+  duration_ms: 0.820266
+  type: 'test'
+  ...
+# Subtest: the review capacity table is the template layout table, for both template versions
+ok 105 - the review capacity table is the template layout table, for both template versions
+  ---
+  duration_ms: 0.711177
+  type: 'test'
+  ...
+# Subtest: an executive slide edit with one item is refused with a clear error, nothing is changed; four items are saved
+ok 106 - an executive slide edit with one item is refused with a clear error, nothing is changed; four items are saved
+  ---
+  duration_ms: 0.590009
+  type: 'test'
+  ...
+# Subtest: for every editable slide family and every legal item count, a revision is accepted exactly when the real design resolver can draw it
+ok 107 - for every editable slide family and every legal item count, a revision is accepted exactly when the real design resolver can draw it
+  ---
+  duration_ms: 48.388759
+  type: 'test'
+  ...
+# Subtest: generic purposes are placed by item count like the resolver does (summary: four is executive, up to two is context)
+ok 108 - generic purposes are placed by item count like the resolver does (summary: four is executive, up to two is context)
+  ---
+  duration_ms: 14.245919
+  type: 'test'
+  ...
+# Subtest: fully sourced card keeps sector, revenue range, project and partner with citations
+ok 109 - fully sourced card keeps sector, revenue range, project and partner with citations
+  ---
+  duration_ms: 4.433583
+  type: 'test'
+  ...
+# Subtest: a citation whose URL no tool returned in this run is discarded
+ok 110 - a citation whose URL no tool returned in this run is discarded
+  ---
+  duration_ms: 0.771629
+  type: 'test'
+  ...
+# Subtest: a non-verbatim excerpt is discarded
+ok 111 - a non-verbatim excerpt is discarded
+  ---
+  duration_ms: 0.727554
+  type: 'test'
+  ...
+# Subtest: an unsourced or mismatched revenue becomes null, never an invented figure
+ok 112 - an unsourced or mismatched revenue becomes null, never an invented figure
+  ---
+  duration_ms: 1.425872
+  type: 'test'
+  ...
+# Subtest: organisation matching: CNFCPP long name and acronym, ASFINAG full name and acronym
+ok 113 - organisation matching: CNFCPP long name and acronym, ASFINAG full name and acronym
+  ---
+  duration_ms: 1.166257
+  type: 'test'
+  ...
+# Subtest: a homonym with a similar name is rejected, as are its citations
+ok 114 - a homonym with a similar name is rejected, as are its citations
+  ---
+  duration_ms: 1.019668
+  type: 'test'
+  ...
+# Subtest: a buyer with no public result keeps an empty partial card with warnings, not a failure
+ok 115 - a buyer with no public result keeps an empty partial card with warnings, not a failure
+  ---
+  duration_ms: 0.467701
+  type: 'test'
+  ...
+# Subtest: prompt injection in the tender is ignored: injected facts have no tool evidence and are dropped
+ok 116 - prompt injection in the tender is ignored: injected facts have no tool evidence and are dropped
+  ---
+  duration_ms: 0.516217
+  type: 'test'
+  ...
+# Subtest: only tool output from this run counts, and extract output is bounded to 8 kB
+ok 117 - only tool output from this run counts, and extract output is bounded to 8 kB
+  ---
+  duration_ms: 0.570946
+  type: 'test'
+  ...
+# Subtest: generated 02 graph: agent with two Tavily tools, 6 iterations, embedded contract, no credentials
+ok 118 - generated 02 graph: agent with two Tavily tools, 6 iterations, embedded contract, no credentials
+  ---
+  duration_ms: 2.947442
+  type: 'test'
+  ...
+# Subtest: repeated generator runs give an identical export
+ok 119 - repeated generator runs give an identical export
+  ---
+  duration_ms: 1.961898
+  type: 'test'
+  ...
+# Subtest: validation works in a sandbox without the URL global
+ok 120 - validation works in a sandbox without the URL global
+  ---
+  duration_ms: 4.153895
+  type: 'test'
+  ...
+# Subtest: public URL check accepts public https hosts and rejects private, credentialed or non-https ones
+ok 121 - public URL check accepts public https hosts and rejects private, credentialed or non-https ones
+  ---
+  duration_ms: 0.132448
+  type: 'test'
+  ...
+# Subtest: generated benchmark consumes labels, covers all CVs and new families, and keeps negatives
+ok 122 - generated benchmark consumes labels, covers all CVs and new families, and keeps negatives
+  ---
+  duration_ms: 40.107325
+  type: 'test'
+  ...
+# Subtest: document ranking deduplicates chunks and measures secondary relevance, precision, recall, nDCG and MRR
+ok 123 - document ranking deduplicates chunks and measures secondary relevance, precision, recall, nDCG and MRR
+  ---
+  duration_ms: 0.803235
+  type: 'test'
+  ...
+# Subtest: empty predictions and negative-only sets have finite zero metrics
+ok 124 - empty predictions and negative-only sets have finite zero metrics
+  ---
+  duration_ms: 3.123115
+  type: 'test'
+  ...
+# Subtest: threshold remains disabled on overlap, missing hits or insufficient data
+ok 125 - threshold remains disabled on overlap, missing hits or insufficient data
+  ---
+  duration_ms: 0.410465
+  type: 'test'
+  ...
+# Subtest: default dense input and result envelope preserve existing field shape
+ok 126 - default dense input and result envelope preserve existing field shape
+  ---
+  duration_ms: 0.798257
+  type: 'test'
+  ...
+# Subtest: client/tool filters, k10 and invalid input fail explicitly
+ok 127 - client/tool filters, k10 and invalid input fail explicitly
+  ---
+  duration_ms: 0.445509
+  type: 'test'
+  ...
+# Subtest: balanced batch uses comparable cosine scores and quotas, backfills absent families
+ok 128 - balanced batch uses comparable cosine scores and quotas, backfills absent families
+  ---
+  duration_ms: 0.69073
+  type: 'test'
+  ...
+# Subtest: hybrid RRF combines dense and keyword-filtered dense prefetch without requiring sparse vectors
+ok 129 - hybrid RRF combines dense and keyword-filtered dense prefetch without requiring sparse vectors
+  ---
+  duration_ms: 0.613971
+  type: 'test'
+  ...
+# Subtest: generated workflow code builds the tested request and result for each strategy
+ok 130 - generated workflow code builds the tested request and result for each strategy
+  ---
+  duration_ms: 3.199712
+  type: 'test'
+  ...
+# Subtest: IT offer: stated obligations stay mandatory, plain strings do not, quotes match despite spacing and case
+ok 131 - IT offer: stated obligations stay mandatory, plain strings do not, quotes match despite spacing and case
+  ---
+  duration_ms: 1.797169
+  type: 'test'
+  ...
+# Subtest: a failed search or a missing answer makes that requirement unknown without dropping the job
+ok 132 - a failed search or a missing answer makes that requirement unknown without dropping the job
+  ---
+  duration_ms: 1.134939
+  type: 'test'
+  ...
+# Subtest: an unknown judgment keeps the judge's own reason instead of a generic note
+ok 133 - an unknown judgment keeps the judge's own reason instead of a generic note
+  ---
+  duration_ms: 0.235919
+  type: 'test'
+  ...
+# Subtest: exhibition offer: an unsupported judgment needs a verbatim quote and keeps the documents
+ok 134 - exhibition offer: an unsupported judgment needs a verbatim quote and keeps the documents
+  ---
+  duration_ms: 0.239097
+  type: 'test'
+  ...
+# Subtest: the judge is a direct DeepSeek call that cannot stop the workflow, and no node can downgrade a matched lead
+ok 135 - the judge is a direct DeepSeek call that cannot stop the workflow, and no node can downgrade a matched lead
+  ---
+  duration_ms: 1.194467
+  type: 'test'
+  ...
+# Subtest: read APIs return judgments and real lead status, and hide test leads
+ok 136 - read APIs return judgments and real lead status, and hide test leads
+  ---
+  duration_ms: 0.592267
+  type: 'test'
+  ...
+# Subtest: backfill builder: one-off schedule, no webhook, credential-free, inactive and deterministic
+ok 137 - backfill builder: one-off schedule, no webhook, credential-free, inactive and deterministic
+  ---
+  duration_ms: 0.828716
+  type: 'test'
+  ...
+# Subtest: backfill queues Refresh research jobs for pipeline leads plus the top 20 by fit, with per-run keys
+ok 138 - backfill queues Refresh research jobs for pipeline leads plus the top 20 by fit, with per-run keys
+  ---
+  duration_ms: 0.331004
+  type: 'test'
+  ...
+# Subtest: the fill-rate gate measures the same cohort and the agreed thresholds
+ok 139 - the fill-rate gate measures the same cohort and the agreed thresholds
+  ---
+  duration_ms: 0.312845
+  type: 'test'
+  ...
+# Subtest: representative upload produces traceable facts, requirements and an unassessed mapping
+ok 140 - representative upload produces traceable facts, requirements and an unassessed mapping
+  ---
+  duration_ms: 1.649314
+  type: 'test'
+  ...
+# Subtest: missing facts, unspecified obligation levels and French sections stay honest
+ok 141 - missing facts, unspecified obligation levels and French sections stay honest
+  ---
+  duration_ms: 0.343713
+  type: 'test'
+  ...
+# Subtest: document instructions are retained as quarantined evidence and cannot alter outputs
+ok 142 - document instructions are retained as quarantined evidence and cannot alter outputs
+  ---
+  duration_ms: 0.17681
+  type: 'test'
+  ...
+# Subtest: explicit form-feed pages are preserved and ambiguous or impossible dates are not normalized
+ok 143 - explicit form-feed pages are preserved and ambiguous or impossible dates are not normalized
+  ---
+  duration_ms: 0.124768
+  type: 'test'
+  ...
+# Subtest: allowlist, measured byte limits, traversal, binary disguises and invalid UTF-8 fail closed
+ok 144 - allowlist, measured byte limits, traversal, binary disguises and invalid UTF-8 fail closed
+  ---
+  duration_ms: 0.772507
+  type: 'test'
+  ...
+# Subtest: export remains inactive, credential-free, import-free and all graph edges resolve
+ok 145 - export remains inactive, credential-free, import-free and all graph edges resolve
+  ---
+  duration_ms: 5.32629
+  type: 'test'
+  ...
+# Subtest: upload graph validates metadata and exact limit without accepting object paths
+ok 146 - upload graph validates metadata and exact limit without accepting object paths
+  ---
+  duration_ms: 0.882987
+  type: 'test'
+  ...
+# Subtest: completion verifies downloaded size, MIME and signature using persisted intent
+ok 147 - completion verifies downloaded size, MIME and signature using persisted intent
+  ---
+  duration_ms: 1.722074
+  type: 'test'
+  ...
+# Subtest: signed upload URL stays pinned to the persisted private object
+ok 148 - signed upload URL stays pinned to the persisted private object
+  ---
+  duration_ms: 0.299226
+  type: 'test'
+  ...
+# Subtest: upload export is reproducible, private, bounded and credential-free
+ok 149 - upload export is reproducible, private, bounded and credential-free
+  ---
+  duration_ms: 1.419993
+  type: 'test'
+  ...
+1..149
+# tests 149
+# suites 0
+# pass 149
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2165.98951

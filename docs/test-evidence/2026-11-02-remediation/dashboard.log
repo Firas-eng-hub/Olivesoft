@@ -1,0 +1,250 @@
+TAP version 13
+# Subtest: acceptance keeps known conflict codes and never invents an assessment warning for other conflicts
+ok 1 - acceptance keeps known conflict codes and never invents an assessment warning for other conflicts
+  ---
+  duration_ms: 122.349041
+  type: 'test'
+  ...
+# Subtest: tender file checks: extension, MIME and signature must agree; 10 MB limit
+ok 2 - tender file checks: extension, MIME and signature must agree; 10 MB limit
+  ---
+  duration_ms: 6.002223
+  type: 'test'
+  ...
+# Subtest: a valid PDF is forwarded once as raw bytes with header-safe metadata; 202 maps lead and job
+ok 3 - a valid PDF is forwarded once as raw bytes with header-safe metadata; 202 maps lead and job
+  ---
+  duration_ms: 86.292129
+  type: 'test'
+  ...
+# Subtest: upload negatives never reach n8n
+ok 4 - upload negatives never reach n8n
+  ---
+  duration_ms: 351.94346
+  type: 'test'
+  ...
+# Subtest: n8n outcomes map to actionable messages; unknown or failed upstream is a sanitized 502
+ok 5 - n8n outcomes map to actionable messages; unknown or failed upstream is a sanitized 502
+  ---
+  duration_ms: 173.630116
+  type: 'test'
+  ...
+# Subtest: the JSON intake path is unchanged
+ok 6 - the JSON intake path is unchanged
+  ---
+  duration_ms: 15.558103
+  type: 'test'
+  ...
+# Subtest: knowledge: five categories upload, legacy three still work, unknown types stay visible
+ok 7 - knowledge: five categories upload, legacy three still work, unknown types stay visible
+  ---
+  duration_ms: 26.565102
+  type: 'test'
+  ...
+# Subtest: prospect mapping keeps only cited facts and coherent sourced revenue
+ok 8 - prospect mapping keeps only cited facts and coherent sourced revenue
+  ---
+  duration_ms: 44.325403
+  type: 'test'
+  ...
+# Subtest: lead mapping is backward compatible and adds prospect and draft
+ok 9 - lead mapping is backward compatible and adds prospect and draft
+  ---
+  duration_ms: 1.622717
+  type: 'test'
+  ...
+# Subtest: research panel renders complete, partial, zero-result and missing research explicitly
+ok 10 - research panel renders complete, partial, zero-result and missing research explicitly
+  ---
+  duration_ms: 33.608213
+  type: 'test'
+  ...
+# Subtest: Refresh research queues exactly one n8n action and returns 202
+ok 11 - Refresh research queues exactly one n8n action and returns 202
+  ---
+  duration_ms: 7.167075
+  type: 'test'
+  ...
+# Subtest: Refresh research fails closed and gives actionable errors
+ok 12 - Refresh research fails closed and gives actionable errors
+  ---
+  duration_ms: 71.89913
+  type: 'test'
+  ...
+# Subtest: draft retry and draft download use the draft, never the accepted proposal
+ok 13 - draft retry and draft download use the draft, never the accepted proposal
+  ---
+  duration_ms: 24.062818
+  type: 'test'
+  ...
+# Subtest: pipeline proxy requires configuration/authentication and rejects forged policy inputs
+ok 14 - pipeline proxy requires configuration/authentication and rejects forged policy inputs
+  ---
+  duration_ms: 22.796655
+  type: 'test'
+  ...
+# Subtest: pipeline action sends only candidate identity and returns persisted membership without acceptance
+ok 15 - pipeline action sends only candidate identity and returns persisted membership without acceptance
+  ---
+  duration_ms: 4.907987
+  type: 'test'
+  ...
+# Subtest: upstream conflicts, missing notices and failures produce useful safe errors
+ok 16 - upstream conflicts, missing notices and failures produce useful safe errors
+  ---
+  duration_ms: 40.906888
+  type: 'test'
+  ...
+# Subtest: disabled/missing auth fail closed before any upstream call
+ok 17 - disabled/missing auth fail closed before any upstream call
+  ---
+  duration_ms: 0.629462
+  type: 'test'
+  ...
+# Subtest: transports to production webhook with server key and user token, preserving persisted response
+ok 18 - transports to production webhook with server key and user token, preserving persisted response
+  ---
+  duration_ms: 0.887188
+  type: 'test'
+  ...
+# Subtest: list and read proxy only explicit request parameters; team password cannot replace bearer
+ok 19 - list and read proxy only explicit request parameters; team password cannot replace bearer
+  ---
+  duration_ms: 0.581038
+  type: 'test'
+  ...
+# Subtest: rejects oversized body, sanitizes network/upstream failures and preserves auth denial
+ok 20 - rejects oversized body, sanitizes network/upstream failures and preserves auth denial
+  ---
+  duration_ms: 7.072345
+  type: 'test'
+  ...
+# Subtest: team password sign-in stores only a signed HttpOnly host-only secure cookie
+ok 21 - team password sign-in stores only a signed HttpOnly host-only secure cookie
+  ---
+  duration_ms: 1.414396
+  type: 'test'
+  ...
+# Subtest: wrong password, malformed bodies, cross-origin actions and missing config fail closed
+ok 22 - wrong password, malformed bodies, cross-origin actions and missing config fail closed
+  ---
+  duration_ms: 2.152513
+  type: 'test'
+  ...
+# Subtest: forged, expired or foreign-key cookies are rejected and cleared
+ok 23 - forged, expired or foreign-key cookies are rejected and cleared
+  ---
+  duration_ms: 2.533996
+  type: 'test'
+  ...
+# Subtest: guard forwards a valid cookie as a server-only bearer and never trusts client bearer headers
+ok 24 - guard forwards a valid cookie as a server-only bearer and never trusts client bearer headers
+  ---
+  duration_ms: 3.955886
+  type: 'test'
+  ...
+# Subtest: sign-out clears the cookie
+ok 25 - sign-out clears the cookie
+  ---
+  duration_ms: 0.750921
+  type: 'test'
+  ...
+# Subtest: proposal frontend asks only for the team password and holds no tokens
+ok 26 - proposal frontend asks only for the team password and holds no tokens
+  ---
+  duration_ms: 0.316812
+  type: 'test'
+  ...
+# Subtest: delivery transport fails closed for config, identity, malformed commands and team passwords
+ok 27 - delivery transport fails closed for config, identity, malformed commands and team passwords
+  ---
+  duration_ms: 1.065391
+  type: 'test'
+  ...
+# Subtest: generate/retry retain caller idempotency and genuine status; read drops actor injection
+ok 28 - generate/retry retain caller idempotency and genuine status; read drops actor injection
+  ---
+  duration_ms: 1.974292
+  type: 'test'
+  ...
+# Subtest: private downloads require owner-checked metadata then exact fixed Storage URL and matching digest
+ok 29 - private downloads require owner-checked metadata then exact fixed Storage URL and matching digest
+  ---
+  duration_ms: 9.982055
+  type: 'test'
+  ...
+# Subtest: foreign/nonexistent files stop before Storage and unsafe signing responses never fetch arbitrary URLs
+ok 30 - foreign/nonexistent files stop before Storage and unsafe signing responses never fetch arbitrary URLs
+  ---
+  duration_ms: 3.581642
+  type: 'test'
+  ...
+# Subtest: upstream errors are sanitized; timeouts instruct status refresh without automatic retry
+ok 31 - upstream errors are sanitized; timeouts instruct status refresh without automatic retry
+  ---
+  duration_ms: 1.37905
+  type: 'test'
+  ...
+# Subtest: review GET and selected slide revisions use the authenticated review endpoint only; sending is rejected
+ok 32 - review GET and selected slide revisions use the authenticated review endpoint only; sending is rejected
+  ---
+  duration_ms: 0.67138
+  type: 'test'
+  ...
+# Subtest: PDF downloads validate PDF signature, digest and attachment extension
+ok 33 - PDF downloads validate PDF signature, digest and attachment extension
+  ---
+  duration_ms: 3.633734
+  type: 'test'
+  ...
+# Subtest: disabled and missing individual auth fail before network; actual bytes cap chunked upload
+ok 34 - disabled and missing individual auth fail before network; actual bytes cap chunked upload
+  ---
+  duration_ms: 1.313234
+  type: 'test'
+  ...
+# Subtest: binary transport preserves UTF-8 bytes and forwards only fixed authentication and metadata
+ok 35 - binary transport preserves UTF-8 bytes and forwards only fixed authentication and metadata
+  ---
+  duration_ms: 0.414411
+  type: 'test'
+  ...
+# Subtest: service denials preserved; raw errors, invalid JSON and oversized upstream payloads sanitized
+ok 36 - service denials preserved; raw errors, invalid JSON and oversized upstream payloads sanitized
+  ---
+  duration_ms: 8.350637
+  type: 'test'
+  ...
+# Subtest: initiation transports metadata only at both sides of 4.5 MB and exactly 10 MiB
+ok 37 - initiation transports metadata only at both sides of 4.5 MB and exactly 10 MiB
+  ---
+  duration_ms: 46.180097
+  type: 'test'
+  ...
+# Subtest: invalid sizes, arbitrary completion paths and unauthenticated initiation never call n8n
+ok 38 - invalid sizes, arbitrary completion paths and unauthenticated initiation never call n8n
+  ---
+  duration_ms: 63.395645
+  type: 'test'
+  ...
+# Subtest: browser uploads bytes only to capability URL and completes with the original upload ID
+ok 39 - browser uploads bytes only to capability URL and completes with the original upload ID
+  ---
+  duration_ms: 76.34306
+  type: 'test'
+  ...
+# Subtest: upload retry recovers an existing immutable object through completion verification
+ok 40 - upload retry recovers an existing immutable object through completion verification
+  ---
+  duration_ms: 7.32114
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1896.720372

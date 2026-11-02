@@ -1,0 +1,129 @@
+
+> olivesoft-proposal-renderer@0.1.0 test
+> node --test --test-isolation=none --test-reporter=tap *.test.js
+
+TAP version 13
+# Subtest: unapproved registry logo stays omitted regardless of template approval, with preserved tokens
+ok 1 - unapproved registry logo stays omitted regardless of template approval, with preserved tokens
+  ---
+  duration_ms: 336.879584
+  type: 'test'
+  ...
+# Subtest: prospect citations survive executive/context notes and QA, and cannot enter team or references
+ok 2 - prospect citations survive executive/context notes and QA, and cannot enter team or references
+  ---
+  duration_ms: 24.794173
+  type: 'test'
+  ...
+# Subtest: unknown claims and Requires User Input remain visible and QA failures preserve failedStage
+ok 3 - unknown claims and Requires User Input remain visible and QA failures preserve failedStage
+  ---
+  duration_ms: 20.755085
+  type: 'test'
+  ...
+# Subtest: renderer API returns load/render failure codes and stage without losing caller-readable details
+ok 4 - renderer API returns load/render failure codes and stage without losing caller-readable details
+  ---
+  duration_ms: 1.195666
+  type: 'test'
+  ...
+# Subtest: independent XML/font/editability validation and PDF rasterization pass for synthetic v2 slides
+ok 5 - independent XML/font/editability validation and PDF rasterization pass for synthetic v2 slides
+  ---
+  duration_ms: 1284.306529
+  type: 'test'
+  ...
+# Subtest: worst-case agent text at every limit renders without overflow in PPTX and PDF
+ok 6 - worst-case agent text at every limit renders without overflow in PPTX and PDF
+  ---
+  duration_ms: 449.77345
+  type: 'test'
+  ...
+# Subtest: all 15 families preserve native content, diagrams, source notes and bounded repairs
+ok 7 - all 15 families preserve native content, diagrams, source notes and bounded repairs
+  ---
+  duration_ms: 273.507452
+  type: 'test'
+  ...
+# Subtest: unrepairable overflow and unavailable glyph fail with no downloadable file
+ok 8 - unrepairable overflow and unavailable glyph fail with no downloadable file
+  ---
+  duration_ms: 203.562521
+  type: 'test'
+  ...
+# Subtest: rejects low contrast, invalid template version and unsupported structure upstream
+ok 9 - rejects low contrast, invalid template version and unsupported structure upstream
+  ---
+  duration_ms: 2.56737
+  type: 'test'
+  ...
+# Subtest: sourced numeric data becomes an editable native chart
+ok 10 - sourced numeric data becomes an editable native chart
+  ---
+  duration_ms: 17.010097
+  type: 'test'
+  ...
+# Subtest: approved logo selection fails explicitly when asset bytes are unavailable
+ok 11 - approved logo selection fails explicitly when asset bytes are unavailable
+  ---
+  duration_ms: 113.951364
+  type: 'test'
+  ...
+# Subtest: internal exported graph validates envelope and preserves explicit QA failure
+ok 12 - internal exported graph validates envelope and preserves explicit QA failure
+  ---
+  duration_ms: 0.749101
+  type: 'test'
+  ...
+# Subtest: design bundle contains an intact PDF for all fifteen slide families
+ok 13 - design bundle contains an intact PDF for all fifteen slide families
+  ---
+  duration_ms: 332.277678
+  type: 'test'
+  ...
+# Subtest: brand template 2.0.0 omits the unapproved logo and renders Raleway with no overflow, in PPTX and PDF
+ok 14 - brand template 2.0.0 omits the unapproved logo and renders Raleway with no overflow, in PPTX and PDF
+  ---
+  duration_ms: 362.517413
+  type: 'test'
+  ...
+# Subtest: a template asset whose bytes no longer match the pinned checksum is rejected
+ok 15 - a template asset whose bytes no longer match the pinned checksum is rejected
+  ---
+  duration_ms: 1.138832
+  type: 'test'
+  ...
+# Subtest: the Vercel function bundles every folder the renderer reads at runtime
+ok 16 - the Vercel function bundles every folder the renderer reads at runtime
+  ---
+  duration_ms: 1.066406
+  type: 'test'
+  ...
+# Subtest: a function holding only the files named by literal paths renders a v2 deck (Vercel packaging)
+ok 17 - a function holding only the files named by literal paths renders a v2 deck (Vercel packaging)
+  ---
+  duration_ms: 1002.414741
+  type: 'test'
+  ...
+# Subtest: renders an editable PPTX archive and readable PDF with expected pages
+ok 18 - renders an editable PPTX archive and readable PDF with expected pages
+  ---
+  duration_ms: 441.441847
+  type: 'test'
+  ...
+# Subtest: rejects unresolved tags and unsupported cited claims
+ok 19 - rejects unresolved tags and unsupported cited claims
+  ---
+  duration_ms: 0.385773
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5118.986017
+Proposal rendering failed Synthetic render failure
