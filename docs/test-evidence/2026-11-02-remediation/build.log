@@ -1,0 +1,57 @@
+
+> olivesoft-dashboard@0.1.0 build
+> npm run typecheck && next build
+
+
+> olivesoft-dashboard@0.1.0 typecheck
+> tsc --noEmit
+
+▲ Next.js 16.3.6 (Turbopack)
+✓ Running next.config.ts took 36ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 790ms
+  Skipping validation of types
+  Finished TypeScript config validation in 7ms ...
+  Collecting page data using 5 workers ...
+  Generating static pages using 5 workers (0/24) ...
+  Generating static pages using 5 workers (6/24) 
+  Generating static pages using 5 workers (12/24) 
+  Generating static pages using 5 workers (18/24) 
+✓ Generating static pages using 5 workers (24/24) in 3.6s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/actions/generate
+├ ƒ /api/actions/retry
+├ ƒ /api/artifacts/[id]
+├ ƒ /api/discovery
+├ ƒ /api/knowledge/documents
+├ ƒ /api/knowledge/status
+├ ƒ /api/knowledge/upload
+├ ƒ /api/leads/[id]/draft
+├ ƒ /api/leads/[id]/proposal
+├ ƒ /api/leads/[id]/research
+├ ƒ /api/opportunities
+├ ƒ /api/opportunities/accept
+├ ƒ /api/opportunities/pipeline
+├ ƒ /api/opportunities/review
+├ ƒ /api/overview
+├ ƒ /api/proposals
+├ ƒ /api/proposals/download
+├ ƒ /api/proposals/review
+├ ƒ /api/proposals/rfp
+├ ƒ /api/proposals/session
+├ ƒ /api/proposals/workflow
+├ ƒ /api/tenders
+├ ƒ /api/tenders/uploads
+├ ƒ /api/tenders/uploads/complete
+├ ƒ /proposals
+└ ○ /workspace
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

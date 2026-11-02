@@ -1,0 +1,1075 @@
+{
+  "name": "27_tender_uploads",
+  "active": false,
+  "nodes": [
+    {
+      "id": "0705bee6-b431-1a0c-7c9d-7c3f14e8dbac",
+      "name": "Initiate tender upload",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/tenders/uploads/initiate",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "webhookId": "e80ff923-1d6b-9bc0-fee2-5c1a7df1622e"
+    },
+    {
+      "id": "4c5fe03e-ee57-67ab-4adc-6b8684591a61",
+      "name": "Validate upload metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body,r=b?.request,m=r?.meta;\nconst fail=code=>[{json:{valid:false,http_status:400,body:{code}}}];\nif(!b||Object.keys(b).sort().join()!=='key,request'||!/^[A-Za-z0-9_-]{8,200}$/.test(b.key??'')||!r||Object.keys(r).sort().join()!=='filename,meta,mime,sha256,size')return fail('INVALID_REQUEST');\nif(!Number.isInteger(r.size)||r.size<1||r.size>10485760)return [{json:{valid:false,http_status:413,body:{code:'FILE_SIZE'}}}];\nconst types={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain'};\nif(!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,115}\\.(pdf|docx|txt)$/i.test(r.filename??'')||types[r.filename.split('.').pop().toLowerCase()]!==r.mime||!/^[a-f0-9]{64}$/.test(r.sha256??''))return fail('INVALID_FILE');\nif(!m||typeof m.title!=='string'||m.title.trim().length<4||m.title.length>100||typeof m.organization!=='string'||m.organization.trim().length<2||m.organization.length>80||typeof m.summary!=='string'||m.summary.length>700||!(m.deadline===null||typeof m.deadline==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(m.deadline)&&!Number.isNaN(Date.parse(m.deadline))&&new Date(m.deadline).toISOString().slice(0,10)===m.deadline))return fail('INVALID_METADATA');\nreturn [{json:{valid:true,...b}}];"
+      }
+    },
+    {
+      "id": "1c6848f5-0578-a78e-d6d0-d096059bf3d6",
+      "name": "Metadata valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c504eb486f67db0268807c7e46c0964d",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2752632b-efd2-96e7-7c1e-fed1ed15e449",
+      "name": "Persist upload intent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.tender_upload_begin($1::text,$2::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$json.key,JSON.stringify($json.request)] }}"
+        }
+      }
+    },
+    {
+      "id": "75108a12-64c6-c22c-596c-64005806e86a",
+      "name": "Upload intent result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
+      }
+    },
+    {
+      "id": "e2b0949a-4e08-f474-c7af-0f4a455d5e58",
+      "name": "Issue capability?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7ea3fa14aab41d1e49bd75472c618fcf",
+              "leftValue": "={{ !!$json.intent }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "69bb92f3-615c-a1ff-6e1a-d5e492b307f5",
+      "name": "Sign upload capability",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/upload/sign/' + $json.intent.bucket + '/' + $json.intent.path }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "a4bad3af-457c-60f5-866c-af9ff2c48344",
+      "name": "Capability response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const v=$('Upload intent result').first().json.intent;\nconst s=$json.url??$json.signedURL??$json.signedUrl;\nif(typeof s!=='string')return [{json:{http_status:503,body:{code:'STORAGE_UNAVAILABLE'}}}];\nconst url=s.startsWith('/object/')?'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1'+s:s.startsWith('/storage/')?'https://okhntgauzbumgidpuyvx.supabase.co'+s:s;\nif(!url.startsWith('https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/upload/sign/'+v.bucket+'/'+v.path+'?'))return [{json:{http_status:503,body:{code:'STORAGE_UNAVAILABLE'}}}];\nreturn [{json:{http_status:200,body:{uploadId:v.id,signedUrl:url,expiresAt:v.expires_at}}}];"
+      }
+    },
+    {
+      "id": "9c527fdc-be03-334f-8429-1536ed055582",
+      "name": "Complete tender upload",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/tenders/uploads/complete",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "webhookId": "524c9602-0a80-b880-1594-db083241212f"
+    },
+    {
+      "id": "d664b8dc-adef-4c18-6b98-655716fc6e59",
+      "name": "Validate upload ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body;\nreturn [{json: b&&Object.keys(b).join()==='uploadId'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.uploadId??'')?{valid:true,id:b.uploadId}:{valid:false,http_status:400,body:{code:'INVALID_REQUEST'}}}];"
+      }
+    },
+    {
+      "id": "d0ea8fc0-be4a-9438-12ba-4eeeddf2dc3e",
+      "name": "Upload ID valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7586c0548045dae87e6041f3f1e0a463",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "207139ef-96d0-6a62-7adb-41a37751198d",
+      "name": "Claim upload completion",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.tender_upload_claim($1::uuid) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$json.id] }}"
+        }
+      }
+    },
+    {
+      "id": "671236f7-f821-22a0-0590-9b72d337f0b5",
+      "name": "Completion claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        400
+      ],
+      "parameters": {
+        "jsCode": "return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
+      }
+    },
+    {
+      "id": "082e78fa-dbd7-3921-6ed4-764121d377db",
+      "name": "Download permitted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "551f10a8a14466e75899a8f64ecc3f33",
+              "leftValue": "={{ !!$json.intent }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4cb5dcce-0a9b-da0d-85a7-40da3b61c23d",
+      "name": "Download persisted object",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        400
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "GET",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/authenticated/' + $json.intent.bucket + '/' + $json.intent.path }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "57a3393d-5ab8-75e3-a8ca-e1c063d614f4",
+      "name": "Verify uploaded file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Import-free deterministic analysis service, embedded verbatim in n8n.\n// Uploaded text is data only: no model, tools, network, eval or document-driven routing.\nfunction validateRfpUpload(headers, bytes) {\n  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n  if (!uuid.test(headers['x-proposal-id'] || '') ||\n      !/^[A-Za-z0-9_-]{8,120}$/.test(headers['idempotency-key'] || '')) throw Error('INVALID_IDENTITY');\n  if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,115}\\.txt$/i.test(headers['x-rfp-filename'] || '') ||\n      !/^text\\/plain(?:;\\s*charset=utf-8)?$/i.test(headers['content-type'] || '')) throw Error('UNSUPPORTED_FILE');\n  if (!bytes.length || bytes.length > 262144) throw Error('FILE_SIZE');\n  const text = bytes.toString('utf8');\n  // Round-trip rejects malformed UTF-8 rather than silently replacing bytes.\n  if (!bytes.equals(Buffer.from(text, 'utf8')) || /[\\x00-\\x08\\x0b\\x0e-\\x1f\\x7f]/.test(text) ||\n      /^\\s*(?:%PDF-|PK\\x03\\x04|<!doctype|<html|\\{\\\\rtf)/i.test(text)) throw Error('INVALID_TEXT');\n  if (!text.trim()) throw Error('EMPTY_TEXT');\n  return { proposalId: headers['x-proposal-id'].toLowerCase(), key: headers['idempotency-key'],\n    filename: headers['x-rfp-filename'], text };\n}\n\nfunction analyzeRfp(text, artifactId, retrievedAt) {\n  if (typeof text !== 'string' || text.length > 262144 || !text.trim()) throw Error('INVALID_TEXT');\n  const headingKinds = [\n    ['objectives', /^(?:objectives?|goals?|purpose|objectifs?|objet)$/i],\n    ['technical', /^(?:technical(?: requirements)?|exigences techniques|specifications techniques)$/i],\n    ['requirements', /^(?:mandatory(?: requirements)?|requirements?|exigences(?: obligatoires)?|obligations)$/i],\n    ['evaluationCriteria', /^(?:evaluation(?: criteria)?|award criteria|crit[eè]res (?:d['’ ]?[eé]valuation|d['’ ]?attribution))$/i],\n    ['dates', /^(?:dates?|deadlines?|submission deadline|date limite|calendrier|[eé]ch[eé]ances?)$/i],\n    ['deliverables', /^(?:deliverables?|livrables?)$/i],\n    ['constraints', /^(?:constraints?|contraintes?|budget|commercial(?: requirements)?|administrative(?: requirements)?)$/i],\n  ];\n  const normalizeHeading = s => s.replace(/^\\s*(?:#{1,6}\\s*|\\d+(?:\\.\\d+)*[.)]?\\s+)/, '').replace(/:\\s*$/, '').trim();\n  const kindOf = s => headingKinds.find(([, re]) => re.test(normalizeHeading(s)))?.[0];\n  const suspicious = /ignore.{0,40}(?:instructions?|previous|above)|system\\s*(?:prompt|message|:)|developer\\s*(?:message|:)|reveal.{0,40}(?:secret|token|password)|exfiltrat|https?:\\/\\/\\S+.*(?:send|token)|(?:send|upload).{0,40}(?:secret|token|password)|ignor(?:ez|er).{0,40}instructions|<\\/?(?:system|assistant|tool)>/i;\n  const sources = [], requirements = [], facts = [], unclassifiedSourceIds = [], quarantinedSourceIds = [];\n  const unknowns = [], warnings = ['Conservative section-based extraction; human review required. Unclassified text is retained.'];\n  let section = 'Unlabelled', kind = null, page = 1, line = 0;\n  const hasPages = text.includes('\\f');\n  const parts = text.split(/(\\f)|\\r\\n|\\n|\\r/).filter(s => s !== undefined);\n  if (parts.length > 4000) throw Error('TOO_MANY_LINES');\n  for (const raw of parts) {\n    if (raw === '\\f') { page++; line = 0; continue; }\n    line++;\n    if (!raw.trim()) continue;\n    if (raw.length > 4000) throw Error('LINE_TOO_LONG');\n    const isSuspicious = suspicious.test(raw);\n    const heading = !isSuspicious && kindOf(raw);\n    if (heading) { kind = heading; section = raw.trim(); continue; }\n    // Other explicit headings end the preceding recognized section.\n    if (!isSuspicious && (/^\\s*#{1,6}\\s+/.test(raw) || /^\\s*\\d+(?:\\.\\d+)*[.)]?\\s+[^:]{1,100}:\\s*$/.test(raw))) {\n      section = raw.trim(); kind = null; continue;\n    }\n    const id = `src-${sources.length + 1}`;\n    sources.push({ id, url: null, documentId: artifactId, page: hasPages ? page : null,\n      section, lineStart: line, lineEnd: line, excerpt: raw, retrievedAt });\n    if (isSuspicious) { quarantinedSourceIds.push(id); continue; }\n    let factKind = kind;\n    const labelled = raw.match(/^\\s*(?:[-*]\\s*)?([^:]{1,60}):\\s*(.+)$/);\n    if (labelled && kindOf(labelled[1])) factKind = kindOf(labelled[1]);\n    const mandatory = /\\b(?:must|shall|mandatory|required|obligatoire|doit|doivent)\\b/i.test(raw) ||\n      (factKind === 'requirements' && /mandatory|obligatoire/i.test(labelled?.[1] ?? section));\n    if (['technical', 'requirements'].includes(factKind) || mandatory) {\n      requirements.push({ id: `req-${requirements.length + 1}`, text: raw, mandatory: mandatory ? true : /\\b(?:optional|optionnel|facultatif)\\b/i.test(raw) ? false : null,\n        category: factKind === 'technical' ? 'technical' : /\\b(?:price|budget|payment|prix|paiement)\\b/i.test(raw) ? 'commercial' : /\\b(?:submit|submission|certificat|soumission)\\b/i.test(raw) ? 'administrative' : 'other', sourceIds: [id] });\n    }\n    if (['objectives','evaluationCriteria','dates','deliverables','constraints'].includes(factKind)) {\n      facts.push({ kind: factKind, text: raw, sourceIds: [id] });\n    } else if (!['technical','requirements'].includes(factKind) && !mandatory) unclassifiedSourceIds.push(id);\n    if (/\\b(?:TBD|TBC|unknown|not specified|to be confirmed|[aà] confirmer|non pr[eé]cis[eé])\\b/i.test(raw)) unknowns.push(`Unresolved source fact: ${id}`);\n  }\n  const byKind = k => facts.filter(f => f.kind === k).map(f => f.text);\n  // Normalize only a single explicitly labelled, valid ISO submission deadline.\n  const deadlineFacts = facts.filter(f => f.kind === 'dates' && /submission deadline|date limite|^\\s*deadline\\s*:/i.test(f.text));\n  const dates = deadlineFacts.flatMap(f => f.text.match(/\\b\\d{4}-\\d{2}-\\d{2}\\b/g) || []);\n  const unique = [...new Set(dates)];\n  const date = unique.length === 1 && !deadlineFacts.some(f => /TBD|TBC|confirmer|unknown/i.test(f.text)) ? unique[0] : null;\n  const deadline = date && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date ? date : null;\n  if (!deadline) unknowns.push('Submission deadline is missing, ambiguous or not an explicit ISO date.');\n  unknowns.push('Budget amount/currency is not normalized; confirm from source or with the user.');\n  for (const k of ['objectives','evaluationCriteria','deliverables','constraints']) if (!byKind(k).length) unknowns.push(`${k} not explicitly identified.`);\n  if (!requirements.length) unknowns.push('No requirements identified; review original document.');\n  if (requirements.some(r => r.mandatory === null)) unknowns.push('Some requirement obligation levels are unspecified.');\n  if (unclassifiedSourceIds.length) warnings.push('Unclassified source lines require human review.');\n  if (quarantinedSourceIds.length) warnings.push('Potential embedded instructions quarantined for human review.');\n  return { schemaVersion: 1, sourceArtifactId: artifactId, method: 'conservative-sections-v1',\n    requirements, objectives: byKind('objectives'), evaluationCriteria: byKind('evaluationCriteria'),\n    dates: byKind('dates'), deliverables: byKind('deliverables'), constraints: byKind('constraints'),\n    deadline, budget: null, sources, facts, unknowns, warnings, unclassifiedSourceIds, quarantinedSourceIds,\n    responseMapping: requirements.map(r => ({ requirementId: r.id, sourceIds: r.sourceIds,\n      status: 'Requires User Input', response: null, slideIds: [], note: 'Response not assessed in Phase 2.' })) };\n}\n\n// ---------- Tender file intake (17 POST /tenders/file, H1) ----------\n// A PDF, DOCX or TXT tender (<= 10 MB) becomes an intake lead. Extension, MIME type and file signature must agree;\n// image-only PDFs are refused with OCR_REQUIRED. The file text is data only, never instructions.\nconst TENDER_FILE_MAX = 10 * 1024 * 1024;\nconst TENDER_FILE_TYPES = {\n  pdf: 'application/pdf',\n  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',\n  txt: 'text/plain',\n};\nfunction tenderFileKind(filename, contentType, bytes) {\n  const ext = (/\\.([a-z0-9]{1,5})$/i.exec(String(filename ?? '')) ?? [])[1]?.toLowerCase();\n  const mime = String(contentType ?? '').split(';')[0].trim().toLowerCase();\n  if (!TENDER_FILE_TYPES[ext] || TENDER_FILE_TYPES[ext] !== mime) throw Error('UNSUPPORTED_FILE');\n  if (!bytes.length || bytes.length > TENDER_FILE_MAX) throw Error('FILE_SIZE');\n  const head = bytes.subarray(0, 8).toString('latin1'), tail = bytes.subarray(Math.max(0, bytes.length - 2048)).toString('latin1');\n  if (ext === 'pdf' && (!head.startsWith('%PDF-') || !tail.includes('%%EOF'))) throw Error('INVALID_FILE');\n  if (ext === 'docx') {\n    // A DOCX is a ZIP whose entry names are stored in clear: it must hold the Word body and the content types.\n    const names = bytes.toString('latin1');\n    if (!head.startsWith('PK\\x03\\x04') || !names.includes('word/document.xml') || !names.includes('[Content_Types].xml')) throw Error('INVALID_FILE');\n  }\n  if (ext === 'txt') {\n    const text = bytes.toString('utf8');\n    if (!bytes.equals(Buffer.from(text, 'utf8')) || /\\x00/.test(text) || /^\\s*(?:%PDF-|PK\\x03\\x04)/.test(text)) throw Error('INVALID_FILE');\n  }\n  return ext;\n}\n// Metadata travels as base64url JSON in x-tender-meta (header-safe for accents). Limits match queue_tender_intake.\nfunction validateTenderFile(headers, bytes) {\n  const key = String(headers['idempotency-key'] ?? '');\n  if (!/^[A-Za-z0-9_-]{8,200}$/.test(key)) throw Error('INVALID_METADATA');\n  const filename = String(headers['x-tender-filename'] ?? '');\n  if (!/^[A-Za-z0-9][A-Za-z0-9._ -]{0,115}\\.(?:pdf|docx|txt)$/i.test(filename)) throw Error('UNSUPPORTED_FILE');\n  const kind = tenderFileKind(filename, headers['content-type'], bytes);\n  let meta;\n  try { meta = JSON.parse(Buffer.from(String(headers['x-tender-meta'] ?? ''), 'base64url').toString('utf8')); } catch { throw Error('INVALID_METADATA'); }\n  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw Error('INVALID_METADATA');\n  const title = String(meta.title ?? '').trim(), organization = String(meta.organization ?? '').trim();\n  const summary = String(meta.summary ?? '').trim(), deadline = String(meta.deadline ?? '').trim();\n  if (title.length < 4 || title.length > 100 || organization.length < 2 || organization.length > 80 || summary.length > 700 ||\n      (deadline && !(/^\\d{4}-\\d{2}-\\d{2}$/.test(deadline) && new Date(deadline + 'T00:00:00Z').toISOString().slice(0, 10) === deadline))) throw Error('INVALID_METADATA');\n  return { kind, key, filename, meta: { title, organization, summary, deadline: deadline || null } };\n}\n// Text extracted by n8n (Extract From File for PDF, word/document.xml for DOCX). Too few letters means a scan.\nfunction assessTenderText(kind, text, pages) {\n  const clean = String(text ?? '').replace(/\\u0000/g, '').replace(/[ \\t ]+/g, ' ').replace(/\\s*\\n\\s*/g, '\\n').trim();\n  const letters = (clean.match(/\\p{L}/gu) ?? []).length;\n  if (kind === 'pdf' && letters < Math.max(200, 40 * Math.max(1, Number(pages) || 1))) throw Error('OCR_REQUIRED');\n  if (letters < 40) throw Error('EMPTY_TEXT');\n  return clean.slice(0, 400000);\n}\n// Same quote rule as the scan (14): a requirement is kept only when its quote is verbatim in the file text.\nfunction validateTenderExtraction(text, meta, answer, file) {\n  let out = {};\n  try { out = JSON.parse(String(answer ?? '{}')) ?? {}; } catch { out = {}; }\n  const norm = s => String(s ?? '').replace(/\\s+/g, ' ').trim().toLowerCase(), body = norm(text);\n  const KINDS = ['skill', 'technology', 'deliverable', 'certification', 'staffing', 'reference', 'other'], seen = new Set();\n  const requirements = (Array.isArray(out.requirements) ? out.requirements : []).flatMap(r => {\n    if (!r || typeof r !== 'object') return [];\n    const label = String(r.label ?? '').replace(/\\s+/g, ' ').trim().slice(0, 300), quote = String(r.quote ?? '').replace(/\\s+/g, ' ').trim();\n    if (label.length < 4 || quote.length < 4 || quote.length > 500 || !body.includes(norm(quote)) || seen.has(norm(label))) return [];\n    seen.add(norm(label));\n    return [{ label, quote, mandatory: r.mandatory === true, kind: KINDS.includes(r.kind) ? r.kind : 'other' }];\n  }).slice(0, 15);\n  const date = String(out.deadline ?? '').slice(0, 10);\n  const deadline = meta.deadline ?? (/^\\d{4}-\\d{2}-\\d{2}$/.test(date) && String(text).includes(date) ? date : null);\n  const summary = (meta.summary.length >= 12 ? meta.summary : String(text).replace(/\\s+/g, ' ').trim().slice(0, 600)).slice(0, 700);\n  const warnings = [];\n  if ((out.requirements?.length ?? 0) > requirements.length) warnings.push('Requirements without a verbatim quote were dropped');\n  if (!meta.deadline && !deadline) warnings.push('No submission deadline found');\n  if (out.it_relevant === false) warnings.push('The model judged this tender not IT-related; review before matching');\n  if (!requirements.length) return { ok: false, code: 'MISSING_REQUIREMENTS', warnings };\n  return { ok: true, warnings, input: { title: meta.title, organization: meta.organization, summary, requirements, deadline, source: 'manual',\n    language: /^[a-z]{2}$/.test(String(out.language ?? '')) ? out.language : null,\n    source_file: { name: file.filename, kind: file.kind, bytes: file.bytes, sha256: file.sha256 },\n    extraction_evidence: requirements.map(r => ({ quote: r.quote, source_file: file.filename })) } };\n}\n// end of rfp-analysis contract\n\nconst v=$('Completion claim').first().json.intent,r=v.request;\ntry {\nconst bytes=await this.helpers.getBinaryDataBuffer(0,'data');\nif(bytes.length!==r.size||String($input.first().binary?.data?.mimeType??'').split(';')[0].trim().toLowerCase()!==r.mime)throw Error('INVALID_FILE');\nconst headers={'idempotency-key':'upload-'+v.id,'x-tender-filename':r.filename,'content-type':r.mime,'x-tender-meta':Buffer.from(JSON.stringify(r.meta)).toString('base64url')};\nvalidateTenderFile(headers,bytes);\nreturn [{json:{valid:true,base64:bytes.toString('base64'),headers},binary:$input.first().binary}];\n}catch(e){return [{json:{valid:false,body:{code:['FILE_SIZE','UNSUPPORTED_FILE','INVALID_METADATA'].includes(e.message)?e.message:'INVALID_FILE'}}}];}"
+      }
+    },
+    {
+      "id": "5d16fad2-02f9-2cac-1f1d-d9e3c636a045",
+      "name": "File signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cf2bbe58434c4edfef5ecb5b80ed1beb",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bbceaec8-2bc6-602b-5194-e4dc7759f569",
+      "name": "Verify persisted checksum",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1980,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT encode(extensions.digest(decode($1::text,'base64'),'sha256'),'hex')=$2::text AS valid;",
+        "options": {
+          "queryReplacement": "={{ [$json.base64,$('Completion claim').first().json.intent.request.sha256] }}"
+        }
+      }
+    },
+    {
+      "id": "07f54d29-5a64-5d5e-11e6-9c49a1caa39d",
+      "name": "Checksum matches?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f541199514c00f91501082c49c42cb0",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "23d09400-91ae-98ca-b451-0f6de8222b5e",
+      "name": "Restore verified bytes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        400
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{},binary:$('Verify uploaded file').first().binary}];"
+      }
+    },
+    {
+      "id": "c14956fb-7f4d-c248-2157-a2b3cb337314",
+      "name": "Existing tender intake",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        400
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "={{ $execution.resumeUrl.split('/webhook-waiting/')[0] + '/webhook/olivesoft/v1/tenders/file' }}",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={{ JSON.stringify($('Verify uploaded file').first().json.headers) }}",
+        "options": {
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "3989d7ba-4983-b696-a53e-4c5a569c26d5",
+      "name": "Intake outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body;return [{json:{body:$json.statusCode===202&&b?.lead_id&&b?.job_id?b:{code:b?.code??'INTAKE_UNAVAILABLE'}}}];"
+      }
+    },
+    {
+      "id": "19d8d70c-ae76-3e6e-0101-04f01ea05390",
+      "name": "Invalid uploaded object",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        640
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{body:{code:'INVALID_FILE'}}}];"
+      }
+    },
+    {
+      "id": "709abe54-a563-d26f-5672-757f46c855de",
+      "name": "Finish upload completion",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3080,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.tender_upload_finish($1::uuid,$2::uuid,$3::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Completion claim').first().json.intent.id,$('Completion claim').first().json.intent.lease_token,JSON.stringify($json.body)] }}"
+        }
+      }
+    },
+    {
+      "id": "264877a0-2aa1-0fd0-cfe2-21b0f6836609",
+      "name": "Completion response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        400
+      ],
+      "parameters": {
+        "jsCode": "return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
+      }
+    },
+    {
+      "id": "41f6ffa0-f23b-95d7-95cb-8d9d4e43ee71",
+      "name": "Upload response envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const v=$json;return [{json:{http_status:v.http_status??503,body:{...v.body,schema_version:1,job_id:v.body?.job_id??null,lead_id:v.body?.lead_id??null,operation:'tender_upload',input:{},result:v.body??{code:'UPLOAD_UNAVAILABLE'},warnings:v.body?.warnings??[]}}}];"
+      }
+    },
+    {
+      "id": "c956d8fb-2949-3a2f-cc4e-86fcedb6f19f",
+      "name": "Respond upload",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3740,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      }
+    },
+    {
+      "id": "7c98011b-04b3-7031-5ae5-b0f29fccba5b",
+      "name": "Cleanup expired uploads",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        900
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ea27597b-f3a9-9fc3-4fae-86a8929f6035",
+      "name": "Find expired objects",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        900
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id,bucket,path FROM public.tender_upload_intents WHERE expires_at<now()-interval '3 hours' AND cleaned_at IS NULL AND (lease_until IS NULL OR lease_until<now()) ORDER BY expires_at LIMIT 100;",
+        "options": {}
+      }
+    },
+    {
+      "id": "a3b24efe-db97-135a-066c-ed699b20e4ae",
+      "name": "Delete expired object",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        900
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "DELETE",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/' + $json.bucket }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({prefixes:[$json.path]}) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "7a88975e-8d2d-c903-41de-f7c1da38fe79",
+      "name": "Cleanup succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        900
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "12dd24eadead1309801362eb18d3c513",
+              "leftValue": "={{ $json.statusCode === 200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6e6ff3f4-6d33-f0fa-8c0e-872356f4e78c",
+      "name": "Record object cleanup",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        900
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.tender_upload_intents SET cleaned_at=now() WHERE id=$1::uuid;",
+        "options": {
+          "queryReplacement": "={{ [$('Find expired objects').item.json.id] }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Initiate tender upload": {
+      "main": [
+        [
+          {
+            "node": "Validate upload metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate upload metadata": {
+      "main": [
+        [
+          {
+            "node": "Metadata valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Metadata valid?": {
+      "main": [
+        [
+          {
+            "node": "Persist upload intent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload response envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist upload intent": {
+      "main": [
+        [
+          {
+            "node": "Upload intent result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload intent result": {
+      "main": [
+        [
+          {
+            "node": "Issue capability?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Issue capability?": {
+      "main": [
+        [
+          {
+            "node": "Sign upload capability",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload response envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign upload capability": {
+      "main": [
+        [
+          {
+            "node": "Capability response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capability response": {
+      "main": [
+        [
+          {
+            "node": "Upload response envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete tender upload": {
+      "main": [
+        [
+          {
+            "node": "Validate upload ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate upload ID": {
+      "main": [
+        [
+          {
+            "node": "Upload ID valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload ID valid?": {
+      "main": [
+        [
+          {
+            "node": "Claim upload completion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload response envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim upload completion": {
+      "main": [
+        [
+          {
+            "node": "Completion claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Completion claim": {
+      "main": [
+        [
+          {
+            "node": "Download permitted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download permitted?": {
+      "main": [
+        [
+          {
+            "node": "Download persisted object",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload response envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download persisted object": {
+      "main": [
+        [
+          {
+            "node": "Verify uploaded file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify uploaded file": {
+      "main": [
+        [
+          {
+            "node": "File signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Verify persisted checksum",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finish upload completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify persisted checksum": {
+      "main": [
+        [
+          {
+            "node": "Checksum matches?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checksum matches?": {
+      "main": [
+        [
+          {
+            "node": "Restore verified bytes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid uploaded object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invalid uploaded object": {
+      "main": [
+        [
+          {
+            "node": "Finish upload completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore verified bytes": {
+      "main": [
+        [
+          {
+            "node": "Existing tender intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existing tender intake": {
+      "main": [
+        [
+          {
+            "node": "Intake outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intake outcome": {
+      "main": [
+        [
+          {
+            "node": "Finish upload completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish upload completion": {
+      "main": [
+        [
+          {
+            "node": "Completion response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Completion response": {
+      "main": [
+        [
+          {
+            "node": "Upload response envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload response envelope": {
+      "main": [
+        [
+          {
+            "node": "Respond upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleanup expired uploads": {
+      "main": [
+        [
+          {
+            "node": "Find expired objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find expired objects": {
+      "main": [
+        [
+          {
+            "node": "Delete expired object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete expired object": {
+      "main": [
+        [
+          {
+            "node": "Cleanup succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleanup succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Record object cleanup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 240,
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
+  }
+}

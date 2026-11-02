@@ -25,8 +25,17 @@ export async function POST(request: Request) {
     });
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (cause) {
-    if (cause instanceof N8nRequestError && cause.status === 409)
-      return Response.json({ error: "Wait for a completed profile assessment before accepting." }, { status: 409 });
+    if (cause instanceof N8nRequestError && cause.status === 409) {
+      const messages: Record<string, string> = {
+        NOT_ASSESSED: "Wait for a completed profile assessment before accepting.",
+        CANDIDATE_CONFLICT: "This opportunity has expired or conflicts with an existing decision.",
+        KEY_CONFLICT: "This request was already used for different acceptance details.",
+        GENERATION_IN_PROGRESS: "Proposal generation is already in progress.",
+      };
+      return Response.json({ code: cause.code ?? "ACCEPTANCE_CONFLICT", error: messages[cause.code ?? ""] ?? "Acceptance conflicts with the current opportunity state. Refresh and try again." }, { status: 409 });
+    }
+    if (cause instanceof N8nRequestError && cause.status === 404)
+      return Response.json({ code: "LEAD_NOT_FOUND", error: "This opportunity is no longer available." }, { status: 404 });
     return Response.json({ error: "Could not save acceptance." }, { status: 502 });
   }
 }

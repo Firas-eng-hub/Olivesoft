@@ -775,7 +775,11 @@
     "executionOrder": "v1",
     "availableInMCP": true,
     "binaryMode": "separate",
-    "errorWorkflow": "3qyIiBfrSWIGE0PD"
+    "errorWorkflow": "3qyIiBfrSWIGE0PD",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
   "tags": []
 }

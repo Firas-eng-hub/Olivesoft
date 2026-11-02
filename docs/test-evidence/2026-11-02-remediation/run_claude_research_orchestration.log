@@ -1,0 +1,95 @@
+== db/tests/006_base_fixture.sql
+NOTICE:  extension "pgcrypto" already exists, skipping
+== db/migrations/006_pipeline_jobs.sql
+NOTICE:  extension "pgcrypto" already exists, skipping
+== db/migrations/007_opportunities.sql
+== db/migrations/015_require_opportunity_acceptance.sql
+== db/tests/008_auth_fixture.sql
+== db/migrations/008_proposal_foundation.sql
+NOTICE:  extension "pgcrypto" already exists, skipping
+== db/tests/009_storage_fixture.sql
+== db/migrations/009_rfp_ingestion.sql
+== db/migrations/010_company_research.sql
+== db/migrations/011_proposal_content.sql
+== db/migrations/012_proposal_delivery.sql
+== db/migrations/013_proposal_review.sql
+== db/migrations/014_proposal_pdf.sql
+== db/migrations/016_workspace_actor.sql
+== db/migrations/017_proposal_from_lead.sql
+== db/migrations/018_template_v2.sql
+== db/migrations/019_agent_content.sql
+== db/migrations/020_content_diagnostic.sql
+== db/migrations/021_discovery_quality.sql
+== db/migrations/022_test_leads.sql
+== db/migrations/023_country_discovery_sources.sql
+== db/migrations/023_deadline_kind.sql
+== db/migrations/024_opportunity_pipeline.sql
+== db/migrations/025_prospect_research.sql
+NOTICE:  constraint "prospects_revenue_range_shape" of relation "prospects" does not exist, skipping
+== db/migrations/026_lead_knowledge_prospect.sql
+== db/migrations/027_orchestration_jobs.sql
+NOTICE:  constraint "proposals_kind_check" of relation "proposals" does not exist, skipping
+== db/migrations/028_cross_source_dedup.sql
+== db/tests/017_assertions.sql
+NOTICE:  017 proposal-from-lead assertions passed
+== db/tests/019_assertions.sql
+NOTICE:  019 agent content assertions passed
+== db/tests/024_assertions.sql
+== db/tests/025_prospect_research_assertions.sql
+NOTICE:  025 prospect research assertions passed
+== db/tests/026_lead_knowledge_prospect_assertions.sql
+NOTICE:  026 lead knowledge prospect assertions passed
+== db/tests/027_orchestration_assertions.sql
+NOTICE:  027 orchestration assertions passed
+== db/tests/028_cross_source_dedup_assertions.sql
+NOTICE:  028 cross-source dedup assertions passed
+== concurrent Accept and automatic draft (two sessions)
+one generation started and one draft queued under concurrency
+== research backfill fill-rate gate (fixture cohort, rolled back)
+research backfill: 5 leads, sector 80.0 %, cited fact 80.0 %, revenue range 40.0 %, uncited claims 0
+fill-rate gate passes the fixture cohort and rejects an uncited claim
+== PREPARE workflow queries
+02_prospect_research / Load Lead
+02_prospect_research / Insert Prospect
+02_prospect_research / Update Lead Status (researched)
+02_prospect_research / Mark Lead Failed
+07_job_runner / Claim job
+07_job_runner / Inspect lead before resume
+07_job_runner / Check lead stage
+07_job_runner / Checkpoint matched
+07_job_runner / Record failure and retry
+07_job_runner / Check research stage
+07_job_runner / Checkpoint research
+07_job_runner / Checkpoint generation
+07_job_runner / Record job failure
+07_job_runner / Check refreshed prospect
+07_job_runner / Checkpoint refresh
+07_job_runner / Queue automatic draft
+08_read_api / List Leads
+08_read_api / Lead Detail
+08_read_api / Get Artifact
+08_read_api / List Jobs
+08_read_api / List Knowledge Documents
+08_read_api / Lookup ready artifact
+09_actions / Queue retry transaction
+09_actions / Queue generation transaction
+09_actions / Queue research
+09_actions / Queue draft retry
+15_opportunity_api / List discovered opportunities
+15_opportunity_api / Save acceptance
+15_opportunity_api / Complete candidate intake
+15_opportunity_api / Retry allowed
+17_rfp_ingestion / Reserve source
+17_rfp_ingestion / Finalize ingestion
+17_rfp_ingestion / Queue tender intake
+24_accept_and_generate / Seed proposal
+24_accept_and_generate / Mark rfp
+24_accept_and_generate / Mark generating
+24_accept_and_generate / Mark result
+24_accept_and_generate / Mark failed
+24_accept_and_generate / Claim generation
+25_opportunity_pipeline / Read pipeline
+25_opportunity_pipeline / Add manual pipeline membership
+26_simulated_feed / Queue test intake
+research_backfill / Queue research refresh
+research and orchestration database checks passed

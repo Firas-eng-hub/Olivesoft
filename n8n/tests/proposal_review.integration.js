@@ -13,7 +13,10 @@ module.exports=async({execute,sql,raw,create,command,owner,other,begin,advance,s
  assert.equal((await execute(23,get,{sqlFailure:'Load current content'})).http_status,503);
  const original=sql('SELECT result FROM proposal_private.content_runs WHERE proposal_id=$1::uuid',[pid]);
  const counts=counters();await execute(23,get);assert.deepEqual(counters(),counts,'Email/compliance refresh does not rerun agents or rendering');
- const edit={operation:'revise',proposalId:pid,expectedVersion:report.version,idempotencyKey:'revision-integration-01',slideId:report.slides[1].id,title:'Confirmed scope pending evidence',body:['The bidder must confirm feasibility before commitment.']};
+ const edit={operation:'revise',proposalId:pid,expectedVersion:report.version,idempotencyKey:'revision-integration-01',slideId:report.slides[1].id,title:'Confirmed scope pending evidence',body:['The bidder must confirm feasibility before commitment.','Scope remains subject to buyer review.','Delivery timing requires confirmation.','Evidence must be checked before submission.']};
+ const invalid=await execute(23,{...edit,body:[edit.body[0]],idempotencyKey:'invalid-layout-0001'});
+ assert.equal(invalid.http_status,400);assert.equal(invalid.body.code,'REVISION_LAYOUT_CAPACITY');
+ assert.deepEqual(sql('SELECT result FROM proposal_private.content_runs WHERE proposal_id=$1::uuid',[pid]),original,'Invalid layout edits never persist');
  assert.equal((await execute(23,edit,{actor:other})).http_status,404);
  assert.equal((await execute(23,edit)).body.regenerationRequired,true);
  assert.equal((await execute(23,edit)).body.replayed,true);

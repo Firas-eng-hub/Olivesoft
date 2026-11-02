@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "environment": "production",
+  "n8nOrigin": "https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net",
+  "storageOrigin": "https://okhntgauzbumgidpuyvx.supabase.co",
+  "workflowIds": {
+    "07_job_runner": "zmS9cdIWyLRBg3zb",
+    "22_proposal_delivery": "THlIjhYIJAdwVSZ8",
+    "25_opportunity_pipeline": "KcJx8sBYnu7gO0rS",
+    "19_proposal_content": "Yg1Afj2FQsICaJ01",
+    "17_rfp_ingestion": "ZTWLq7L4KEivVa0B",
+    "05_requirement_matching": "9RXlfrAqDJlMfke0",
+    "02_prospect_research": "qcN9uUV2kKWmfsO7",
+    "24_accept_and_generate": "XSTtG2HuhwsrXG1V",
+    "10_error_handler": "3qyIiBfrSWIGE0PD",
+    "00_intake": "HLRFqAAfEMRXhFbw",
+    "legacy_research": "yCkgzoyxGkFdWFto",
+    "legacy_matching": "s3hsG3EMPMUWzBbK",
+    "legacy_proposal": "WZmKWIoyOeqKEdbn",
+    "rag_search": "xQWRueCw6zpLkfCT",
+    "knowledge_ingestion": "1nspjntygwd5WWej",
+    "presentation_design": "fxxuvstKbaz2TFAY"
+  },
+  "publicationVerified": false,
+  "requires": [
+    "Enable MCP access to workflow 07 and compare active graph",
+    "Compare baseline against deployed schema and bind backend database role",
+    "Review and apply migrations 030/031",
+    "Create workflow 27 and bind Header Auth, Postgres and Storage credentials",
+    "Publish and verify before dashboard rollout"
+  ]
+}

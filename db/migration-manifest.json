@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "status": "candidate; deployed baseline comparison and review pending",
+  "provider_prerequisites": [
+    "auth.users",
+    "auth.uid()",
+    "storage.buckets",
+    "pgcrypto in extensions schema"
+  ],
+  "files": [
+    "baseline/005_application.sql",
+    "migrations/006_pipeline_jobs.sql",
+    "migrations/007_opportunities.sql",
+    "migrations/008_proposal_foundation.sql",
+    "migrations/009_rfp_ingestion.sql",
+    "migrations/010_company_research.sql",
+    "migrations/011_proposal_content.sql",
+    "migrations/012_proposal_delivery.sql",
+    "migrations/013_proposal_review.sql",
+    "migrations/014_proposal_pdf.sql",
+    "migrations/015_require_opportunity_acceptance.sql",
+    "migrations/016_workspace_actor.sql",
+    "migrations/017_proposal_from_lead.sql",
+    "migrations/018_template_v2.sql",
+    "migrations/019_agent_content.sql",
+    "migrations/020_content_diagnostic.sql",
+    "migrations/021_discovery_quality.sql",
+    "migrations/022_test_leads.sql",
+    "migrations/023_country_discovery_sources.sql",
+    "migrations/023_deadline_kind.sql",
+    "migrations/024_opportunity_pipeline.sql",
+    "migrations/025_prospect_research.sql",
+    "migrations/026_lead_knowledge_prospect.sql",
+    "migrations/027_orchestration_jobs.sql",
+    "migrations/028_cross_source_dedup.sql",
+    "migrations/029_knowledge_client_tool_types.sql",
+    "migrations/030_private_application_access.sql",
+    "migrations/031_tender_upload_intents.sql"
+  ]
+}

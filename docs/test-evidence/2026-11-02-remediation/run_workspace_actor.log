@@ -1,0 +1,4 @@
+CREATE SCHEMA
+CREATE EXTENSION
+NOTICE:  extension "pgcrypto" already exists, skipping
+NOTICE:  016 workspace actor assertions passed

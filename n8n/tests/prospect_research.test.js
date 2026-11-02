@@ -133,13 +133,18 @@ test('generated 02 graph: agent with two Tavily tools, 6 iterations, embedded co
   const w = workflow();
   const toolEdges = Object.values(w.connections).flatMap(c => (c.ai_tool ?? []).flat()).filter(c => c.node === 'Prospect Researcher');
   assert.ok(toolEdges.length >= 2);
-  const tools = w.nodes.filter(n => n.type === '@n8n/n8n-nodes-langchain.toolHttpRequest');
+  const tools = w.nodes.filter(n => n.type === 'n8n-nodes-base.httpRequestTool');
   assert.deepEqual(tools.map(t => t.name).sort(), ['Tavily extract', 'Tavily search']);
   const searchNode = tools.find(t => t.name === 'Tavily search'), extract = tools.find(t => t.name === 'Tavily extract');
-  assert.deepEqual(JSON.parse(searchNode.parameters.jsonBody.replace('"{query}"', '"q"')), { query: 'q', search_depth: 'advanced', max_results: 5, include_answer: false, include_raw_content: false });
+  assert.deepEqual(JSON.parse(new Function('$fromAI', 'return '+searchNode.parameters.jsonBody.slice(3,-3))(()=>'q')), { query: 'q', search_depth: 'advanced', max_results: 5, include_answer: false, include_raw_content: false });
   assert.equal(extract.parameters.maxLength, 8000);
   assert.equal(extract.parameters.truncateResponse, true);
-  assert.match(extract.parameters.jsonBody, /"urls":"\{url\}"/);
+  assert.match(extract.parameters.jsonBody, /\$fromAI\('url'/);
+  for (const tool of tools) {
+    assert.equal(tool.parameters.options.timeout, 30000);
+    assert.equal(tool.maxTries, 3);
+    assert.equal(tool.retryOnFail, true);
+  }
   const agent = w.nodes.find(n => n.name === 'Prospect Researcher');
   assert.equal(agent.parameters.options.maxIterations, 6);
   assert.equal(agent.parameters.options.returnIntermediateSteps, true);

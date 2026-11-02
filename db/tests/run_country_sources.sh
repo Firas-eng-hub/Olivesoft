@@ -31,6 +31,8 @@ query <<'SQL'
 -- Stand-in for the unrelated proposal status function, only in this disposable schema.
 CREATE FUNCTION public.lead_proposal_status(uuid[]) RETURNS TABLE(lead_id uuid)
 LANGUAGE sql AS $$ SELECT NULL::uuid WHERE false $$;
+CREATE FUNCTION public.lead_draft_status(uuid[]) RETURNS TABLE(lead_id uuid)
+LANGUAGE sql AS $$ SELECT NULL::uuid WHERE false $$;
 SQL
 node - <<'JS' | query
 const w=require('./n8n/workflows/25_opportunity_pipeline.json');

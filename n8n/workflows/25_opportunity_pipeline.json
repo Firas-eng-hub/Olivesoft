@@ -152,7 +152,9 @@
     "availableInMCP": true,
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
-    "errorWorkflow": "3qyIiBfrSWIGE0PD"
+    "errorWorkflow": "3qyIiBfrSWIGE0PD",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
   "active": false,
   "pinData": {},
