@@ -1,0 +1,82 @@
+{
+  "recorded_at": "2026-11-02T22:55:21.716884+00:00",
+  "failed_github_run": "https://github.com/Firas-eng-hub/Olivesoft/actions/runs/41540258576",
+  "failures": {
+    "unit": "Node 22 rejects --test-isolation=none before any tests execute",
+    "database": "Renderer dependencies were absent: ERR_MODULE_NOT_FOUND pdf-lib in proposal content integration",
+    "browser": "ubuntu-latest selected Ubuntu 26.04, unsupported by Playwright 1.56.1"
+  },
+  "fixes": [
+    "Use --experimental-test-isolation=none, verified on Node 22 and Node 24",
+    "Pin runners to Ubuntu 24.04",
+    "Install renderer dependencies in disposable-database",
+    "Bound job durations and upload grouped database logs"
+  ],
+  "verification": {
+    "node": "v22.23.4",
+    "source_commit": "65ccdd94cdd6bc23e55f17863160fac3c5d5d65f",
+    "source_manifest_sha256": "fb3be7761826e044324476b614430ae7adb0ffaa749e81b73aaa3c72bf58a262",
+    "source_files_unchanged_during_unit_run": true,
+    "suites": [
+      {
+        "name": "n8n",
+        "status": "passed",
+        "counts": {
+          "tests": 149,
+          "pass": 149,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "name": "renderer",
+        "status": "passed",
+        "counts": {
+          "tests": 19,
+          "pass": 19,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "name": "dashboard",
+        "status": "passed",
+        "counts": {
+          "tests": 40,
+          "pass": 40,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "name": "typecheck",
+        "status": "passed"
+      },
+      {
+        "name": "documentation",
+        "status": "passed"
+      }
+    ],
+    "dashboard_build": "passed under Node 22",
+    "proposal_content_database": "passed; actual exported graph/disposable PostgreSQL/renderer with mocked external services",
+    "browser": "live-only, opportunity-pipeline and proposal-workspace passed under Node 22; fixture APIs and local Chromium",
+    "yaml": "parsed successfully; git diff --check passed"
+  },
+  "vercel": {
+    "branch_commit": "65ccdd94cdd6bc23e55f17863160fac3c5d5d65f",
+    "preview_status": "BLOCKED",
+    "git_author_name": "cs-enit",
+    "github_author_login": null,
+    "error_link": "https://vercel.com/docs/deployments/troubleshoot-project-collaboration#account-configuration",
+    "main_commit": "e8ff0d78bf8f9e4fcacd78d34cb7d77005d7a407",
+    "production_deployment": "dpl_AkMcRmA2Lihe8QZXFsGCAJjDPkgu",
+    "production_status": "READY"
+  },
+  "limits": "Local checks do not establish a green hosted run. CI changes are uncommitted/unpushed; no account configuration, commit attribution, deployment or production data changed."
+}

@@ -8,7 +8,8 @@ permissions:
   contents: read
 jobs:
   unit-and-build:
-    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,18 +32,35 @@ jobs:
           path: .test-evidence
           include-hidden-files: true
   disposable-database:
-    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: renderer/package-lock.json
+      - run: npm ci --prefix renderer
       - run: docker pull postgres:16-alpine
       - run: |
           set -euo pipefail
-          for suite in db/tests/run_*.sh; do bash "$suite"; done
+          mkdir -p .test-evidence/database
+          for suite in db/tests/run_*.sh; do
+            name=$(basename "$suite" .sh)
+            echo "::group::$name"
+            bash "$suite" 2>&1 | tee ".test-evidence/database/$name.log"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: database-evidence
+          path: .test-evidence/database
+          include-hidden-files: true
   browser:
-    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -48,7 +48,7 @@ Scheduled discovery queues complete relevant notices and holds incomplete ones f
 
 ## Local setup
 
-Use Node.js 20+ and npm; Bash/Python 3 and Docker are required for the full database test suite. Install dependencies:
+Use Node.js 22.8+ and npm for verification (CI uses Node 22); Bash/Python 3 and Docker are required for the full database test suite. Install dependencies:
 
 ```bash
 npm ci --prefix dashboard

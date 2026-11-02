@@ -75,9 +75,9 @@ function run(name, command, args = [], cwd = root) {
   save(); return result.status === 0;
 }
 const files = (dir, suffix) => readdirSync(dir).filter(f => f.endsWith(suffix)).sort().map(f => path.join(dir, f));
-run('n8n', 'node', ['--test', '--test-isolation=none', '--test-reporter=tap', ...files('n8n/tests', '.test.js')]);
+run('n8n', 'node', ['--test', '--experimental-test-isolation=none', '--test-reporter=tap', ...files('n8n/tests', '.test.js')]);
 run('renderer', 'npm', ['test', '--prefix', 'renderer']);
-run('dashboard', 'node', ['--test', '--test-isolation=none', '--test-reporter=tap', ...files('dashboard/tests', '.test.cjs')]);
+run('dashboard', 'node', ['--test', '--experimental-test-isolation=none', '--test-reporter=tap', ...files('dashboard/tests', '.test.cjs')]);
 run('typecheck', 'npm', ['run', 'typecheck', '--prefix', 'dashboard']);
 run('documentation', 'node', ['scripts/check-docs.mjs']);
 if (db) {
