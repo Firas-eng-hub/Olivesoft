@@ -6,8 +6,9 @@ recovery_container="olivesoft-recovery-test-$$"
 d(){ docker --host=unix:///var/run/docker.sock "$@"; }
 trap 'd rm -fv "$recovery_container" >/dev/null 2>&1 || true' EXIT
 d run --pull=never --detach --rm --network none --name "$recovery_container" --label olivesoft.disposable=true -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine >/dev/null
-for attempt in {1..30}; do d exec "$recovery_container" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
-q(){ d exec -i "$recovery_container" psql -X -U postgres -v ON_ERROR_STOP=1 "$@"; }
+source db/tests/wait_postgres.sh
+wait_for_test_postgres "$recovery_container" d
+q(){ d exec -i "$recovery_container" psql -h 127.0.0.1 -X -U postgres -v ON_ERROR_STOP=1 "$@"; }
 q -c 'CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto WITH SCHEMA extensions; ALTER DATABASE postgres SET search_path=public,extensions;'
 # Provider stand-ins are only for replay, not a claim to restore Supabase Auth or Storage.
 q < db/tests/008_auth_fixture.sql

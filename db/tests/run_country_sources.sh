@@ -4,10 +4,8 @@ cd "$(dirname "$0")/../.."
 container="olivesoft-country-check-$$"
 docker run -d --rm --name "$container" --tmpfs /var/lib/postgresql/data -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine >/dev/null
 trap 'docker rm -f "$container" >/dev/null' EXIT
-for attempt in {1..30}; do
-  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
-  sleep 1
-done
+source db/tests/wait_postgres.sh
+wait_for_test_postgres "$container" docker
 query(){ docker exec -i "$container" psql -h 127.0.0.1 -U postgres -q -v ON_ERROR_STOP=1; }
 query <<'SQL'
 CREATE SCHEMA extensions;

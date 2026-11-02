@@ -19,6 +19,12 @@ jobs:
           cache-dependency-path: |
             dashboard/package-lock.json
             renderer/package-lock.json
+      - name: Install PDF verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends poppler-utils python3
+          pdftotext -v
+          pdftoppm -v
       - run: npm ci --prefix dashboard
       - run: npm ci --prefix renderer
       - run: node scripts/migration-manifest.mjs
@@ -43,6 +49,8 @@ jobs:
           cache-dependency-path: renderer/package-lock.json
       - run: npm ci --prefix renderer
       - run: docker pull postgres:16-alpine
+      - name: Verify PostgreSQL startup readiness
+        run: bash db/tests/postgres_readiness.test.sh
       - run: |
           set -euo pipefail
           mkdir -p .test-evidence/database

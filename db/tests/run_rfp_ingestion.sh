@@ -6,11 +6,9 @@ rfp_test_container="olivesoft-phase2-test-$$"
 trap 'docker rm -f "$rfp_test_container" >/dev/null 2>&1 || true' EXIT
 docker run --pull=never --detach --rm --name "$rfp_test_container" \
  --label olivesoft.task=phase2 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine >/dev/null
-for attempt in {1..30}; do
- if docker exec "$rfp_test_container" pg_isready -U postgres >/dev/null 2>&1; then break; fi
- sleep 1
-done
-run_sql() { docker exec -i "$rfp_test_container" psql -U postgres -v ON_ERROR_STOP=1 < "$1"; }
+source db/tests/wait_postgres.sh
+wait_for_test_postgres "$rfp_test_container" docker
+run_sql() { docker exec -i "$rfp_test_container" psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 < "$1"; }
 run_sql db/tests/008_auth_fixture.sql
 run_sql db/migrations/008_proposal_foundation.sql
 run_sql db/tests/008_assertions.sql
