@@ -190,10 +190,13 @@
       }
     },
     {
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
       "id": "27fad008-4979-ef76-5860-a0a279fb7d61",
       "name": "Tavily search",
-      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
       "position": [
         976,
         336
@@ -206,23 +209,25 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\"query\":\"{query}\",\"search_depth\":\"advanced\",\"max_results\":5,\"include_answer\":false,\"include_raw_content\":false}",
-        "placeholderDefinitions": {
-          "values": [
-            {
-              "name": "query",
-              "description": "Web search query, at most 200 characters",
-              "type": "string"
+        "jsonBody": "={{ JSON.stringify({\"query\":$fromAI('query', 'Web search query, at most 200 characters', 'string'),\"search_depth\":\"advanced\",\"max_results\":5,\"include_answer\":false,\"include_raw_content\":false}) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
             }
-          ]
+          }
         }
       }
     },
     {
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
       "id": "6a71399c-6b85-e946-bbae-8a389692bd0b",
       "name": "Tavily extract",
-      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
       "position": [
         1136,
         336
@@ -235,15 +240,14 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\"urls\":\"{url}\",\"extract_depth\":\"basic\"}",
-        "placeholderDefinitions": {
-          "values": [
-            {
-              "name": "url",
-              "description": "One https URL returned by Tavily search in this run",
-              "type": "string"
+        "jsonBody": "={{ JSON.stringify({\"urls\":$fromAI('url', 'One public https URL returned by search', 'string'),\"extract_depth\":\"basic\"}) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
             }
-          ]
+          }
         },
         "optimizeResponse": true,
         "responseType": "text",

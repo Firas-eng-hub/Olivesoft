@@ -181,3 +181,15 @@ Use one explicit result envelope. Do not infer success from an empty sub-workflo
 | 24 | Direct `{lead_id}` after acceptance → persisted lead-generation status; not a public webhook |
 
 Renderer `/api/render` is outside n8n: GET is a health response, POST requires server-held renderer Bearer auth and consumes `{job_id,lead_id,design_input}` (legacy payloads also exist). It returns deterministic files/QA, or failure codes such as RENDERER_LOAD_FAILED and render validation errors. It stores no accepted-lead state itself. See the [renderer README](../renderer/README.md) and [`service.js`](../renderer/service.js).
+
+
+## Private tender upload transport (prepared, not published)
+
+| Method | Path | Contract |
+| --- | --- | --- |
+| POST | /api/tenders/uploads | Team-password authenticated metadata and idempotency key; returns a private Storage upload capability, ID and expiry. No file bytes. |
+| POST | /api/tenders/uploads/complete | Team-password authenticated upload ID only; returns the original persisted lead/job. |
+| POST | /webhook/olivesoft/v1/tenders/uploads/initiate | Header Auth; workflow 27 persists validated intent and signs its generated private path. |
+| POST | /webhook/olivesoft/v1/tenders/uploads/complete | Header Auth; workflow 27 resolves intent, downloads/verifies actual bytes and invokes workflow 17. |
+
+The browser PUTs directly to the signed Storage URL. Exact maximum: 10,485,760 bytes. Service credentials never reach the browser. See [rollout prerequisites and replay/expiry behavior](remediation/recovery-and-rollout.md).
