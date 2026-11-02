@@ -100,7 +100,7 @@ export default function Discovery({ password, onSelect, onOpen, onAddToPipeline 
     {error && <p className="form-error" role="alert">{error}</p>}
     {busy && !shown.length && <div className="discovery-grid" aria-label="Loading saved opportunities…">{[0, 1, 2].map((key) => <div key={key} className="panel discovery-skeleton"><Shimmer /><Shimmer /><Shimmer /></div>)}</div>}
     {!busy && !error && <p className="discovery-count"><span className="live-dot" /> {shown.length} saved opportunit{shown.length === 1 ? "y" : "ies"} from scheduled discovery</p>}
-    {!busy && !error && shown.length === 0 && <div className="panel"><Empty icon={<Radar size={22} />} title="Nothing discovered yet" text="The scheduled n8n scan will add new notices here." /></div>}
+    {!busy && !error && shown.length === 0 && <div className="panel"><Empty icon={<Radar size={22} />} title="Nothing discovered yet" text="New notices appear here after the next scheduled scan." /></div>}
     {shown.length > 0 && <div className="discovery-grid">{shown.map((item, index) => {
       const fit = item.fitScore === null || item.fitScore === undefined ? null : item.fitScore;
       const deadline = item.deadline ? `${item.deadlineKind === "request" ? "Requests by" : item.deadlineKind === "tender_earliest" ? "First lot due" : "Due"} ${new Date(item.deadline).toLocaleDateString()}` : null;

@@ -36,7 +36,6 @@ export function Sidebar({ view, open, pipelineCount, onNavigate, onClose }: { vi
     <div className="sidebar-spacer" />
     <div className="sidebar-foot">
       <Link className="sidebar-link" href="/proposals"><Presentation size={16} /> Proposal studio <ArrowRight size={14} /></Link>
-      <div className="sidebar-status"><span className="live-dot" /><div><strong>Live workspace</strong><small>Connected to n8n</small></div></div>
     </div>
   </aside>;
 }
@@ -48,7 +47,6 @@ export function Topbar({ view, title, running, onMenu, onSearch, onActivity }: {
       <span className="breadcrumb">Workspace <ChevronRight size={14} /> <strong key={view}>{title}</strong></span>
     </div>
     <div className="topbar-right">
-      <span className="live-chip" title="Connected to the live n8n workspace"><span className="live-dot" /> Live</span>
       <button className="search-pill" onClick={onSearch} aria-label="Search opportunities"><Command size={15} /><span>Search opportunities</span><kbd>⌘K</kbd></button>
       <button className="icon-button bell" onClick={onActivity} aria-label="Activity"><Bell size={18} />{running && <span className="bell-dot" />}</button>
     </div>
@@ -62,9 +60,9 @@ function AccessFrame({ children }: { children: ReactNode }) {
 export function LockScreen({ password, error, busy, onPassword, onSubmit }: { password: string; error: string; busy: boolean; onPassword: (value: string) => void; onSubmit: (event: FormEvent) => void }) {
   return <AccessFrame>
     <OliveMark size={54} animate />
-    <span className="eyebrow">OliveSoft live workspace</span>
+    <span className="eyebrow">OliveSoft workspace</span>
     <h1>Open the command center.</h1>
-    <p>Enter the team password to load live opportunities from n8n.</p>
+    <p>Enter your team password to continue.</p>
     <form onSubmit={onSubmit} className="access-form">
       <label htmlFor="workspace-password">Team password</label>
       <input id="workspace-password" type="password" autoFocus value={password} onChange={(event) => onPassword(event.target.value)} autoComplete="current-password" />

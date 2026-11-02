@@ -68,7 +68,7 @@ export default function LeadView({ lead, jobs, tab, live, researchQueued, onTab,
             <section className="panel detail-panel"><SectionTitle eyebrow="Opportunity brief" title="What this opportunity needs" /><p className="summary-text">{lead.summary}</p>{lead.tags.length > 0 && <div className="tag-list">{lead.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}</section>
             <section className="panel detail-panel"><SectionTitle eyebrow="Intelligence" title="Requirement coverage" action={lead.requirements.length > 0 && <button className="text-link" onClick={() => onTab("requirements")}>View matrix <ArrowUpRight size={15} /></button>} />
               {lead.requirements.length ? <div className="requirement-list">{lead.requirements.slice(0, 4).map((requirement) => <div className="requirement-row" key={requirement.id}><div><span className="req-id">{requirement.id}</span><strong>{requirement.label}</strong></div><MatchPill status={requirement.status} /></div>)}</div>
-                : <div className="inline-empty"><CircleAlert size={18} /> Requirements will appear after n8n detection and matching.</div>}
+                : <div className="inline-empty"><CircleAlert size={18} /> Requirements appear here once the opportunity has been analysed.</div>}
             </section>
           </>}
           {tab === "requirements" && <section className="panel detail-panel"><SectionTitle eyebrow="Evidence-linked matrix" title="Requirement matching" /><p className="panel-note">Assessments come from saved evidence. Review candidate availability and unsupported claims.</p>
@@ -77,7 +77,7 @@ export default function LeadView({ lead, jobs, tab, live, researchQueued, onTab,
               <p>{requirement.note || "Review sources before making a proposal claim."}</p>
               <span className="evidence-count"><FileText size={14} /> {requirement.evidenceIds.length} linked source{requirement.evidenceIds.length === 1 ? "" : "s"}</span>
               {requirement.evidenceIds.map((id) => { const evidence = lead.evidence.find((item) => item.id === id); return evidence && <div className="requirement-evidence" key={id}><strong>{evidence.title}</strong><span>{evidence.excerpt}</span>{evidence.url && <a href={evidence.url} target="_blank" rel="noopener noreferrer">Open citation <ArrowUpRight size={13} /></a>}</div>; })}
-            </article>)}</div> : <Empty icon={<SlidersHorizontal size={22} />} title="No matches yet" text="This newly detected opportunity is awaiting the n8n matching workflow." />}
+            </article>)}</div> : <Empty icon={<SlidersHorizontal size={22} />} title="No matches yet" text="This opportunity is still being analysed." />}
           </section>}
           {tab === "research" && <ProspectResearchPanel prospect={lead.prospect} organization={lead.organization} stage={lead.stage} refreshing={researchQueued} onRefresh={live ? onRefreshResearch : undefined} />}
           {tab === "evidence" && <section className="panel detail-panel"><SectionTitle eyebrow="Source record" title="Evidence library" /><p className="panel-note">Every statement should trace back to a source record or internal asset.</p>

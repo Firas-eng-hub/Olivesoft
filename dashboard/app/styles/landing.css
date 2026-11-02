@@ -59,7 +59,6 @@
 .f1 { left: -28px; top: 34%; animation-delay: 0s, 1.8s; }
 .f2 { right: -24px; top: 18%; animation-delay: -2s, 2s; }
 .f3 { right: 8%; bottom: -18px; animation-delay: -4s, 2.2s; }
-.mock-caption { position: absolute; left: 22px; bottom: -28px; color: var(--faint); font-size: 11px; }
 
 /* ---------- Sections ---------- */
 .landing-section { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 110px 0 20px; scroll-margin-top: 80px; }

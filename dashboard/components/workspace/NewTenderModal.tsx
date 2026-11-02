@@ -62,9 +62,9 @@ export default function NewTenderModal({ onClose, onCreate, discovery }: { onClo
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={dialogRef}>
       <div className="modal-head">
         <div>
-          <span className="eyebrow">Live intake</span>
+          <span className="eyebrow">New opportunity</span>
           <h2 id="modal-title">Add an opportunity</h2>
-          <p>{discovery ? "Check the source and correct these fields before submitting." : "Submit this opportunity to the n8n intake workflow."}</p>
+          <p>{discovery ? "Check the source and correct these fields before submitting." : "Enter the details or attach the tender file."}</p>
           {trimNotes && <p className="field-note">{trimNotes}</p>}
           {discovery && <a className="text-link" href={discovery.url} target="_blank" rel="noopener noreferrer">Open original notice <ArrowUpRight size={15} /></a>}
         </div>
@@ -99,10 +99,10 @@ export default function NewTenderModal({ onClose, onCreate, discovery }: { onClo
         </label>}
         <label>Requirements (one per line{file ? ", optional with a file" : ""})
           <textarea value={requirementsText} onChange={(event) => setRequirementsText(event.target.value)} onBlur={touch("requirements")} placeholder="List explicit opportunity requirements" rows={3} maxLength={3000} required={!file} aria-invalid={touched.requirements && invalidRequirements} aria-describedby={touched.requirements && invalidRequirements ? "tender-requirements-hint" : undefined} />
-          {touched.requirements && invalidRequirements && <span id="tender-requirements-hint" className="field-hint">At least one requirement is needed in live mode</span>}
+          {touched.requirements && invalidRequirements && <span id="tender-requirements-hint" className="field-hint">Add at least one requirement</span>}
         </label>
         <div className="modal-foot">
-          <span><ShieldCheck size={15} /> Sent securely through the dashboard server</span>
+          <span><ShieldCheck size={15} /> Sent securely</span>
           <button type="submit" className="btn btn-primary" disabled={!valid || submitting}><Plus size={16} /> {submitting ? "Submitting..." : "Create opportunity"}</button>
         </div>
       </form>

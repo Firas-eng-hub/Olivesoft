@@ -34,7 +34,6 @@ function HeroMock() {
     <span className="mock-float f1"><CheckCheck size={14} /> Match 86% · evidence linked</span>
     <span className="mock-float f2"><FileText size={14} /> Proposal.pptx ready</span>
     <span className="mock-float f3"><Radar size={14} /> New notice · TED</span>
-    <span className="mock-caption">Illustrative preview</span>
   </div>;
 }
 
@@ -47,7 +46,7 @@ function Hero() {
   return <section className="hero" ref={ref}>
     <motion.div className="hero-copy" style={{ opacity: fade }}>
       <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, ease }}><OliveMark size={58} animate className="hero-mark" /></motion.div>
-      <motion.span className="hero-chip" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }}><Sparkles size={14} /> Opportunity intelligence, automated with n8n</motion.span>
+      <motion.span className="hero-chip" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }}><Sparkles size={14} /> Opportunity intelligence for bid teams</motion.span>
       <h1>
         {headline.map((word, index) => <motion.span key={word} className="word" initial={{ opacity: 0, y: 28, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.3 + index * 0.08, duration: 0.7, ease }}>{word}</motion.span>)}
         <motion.span className="word gradient-text" initial={{ opacity: 0, y: 28, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.66, duration: 0.8, ease }}>winning proposal.</motion.span>
@@ -75,7 +74,7 @@ function HowItWorks() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 55%"] });
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
   return <section className="landing-section" id="how">
-    <Reveal className="section-head"><span className="kicker"><span className="pulse-dot" />How it works</span><h2>One flow, from notice to <span className="gradient-text">proposal.</span></h2><p>Five steps, each automated in n8n and visible in the workspace.</p></Reveal>
+    <Reveal className="section-head"><span className="kicker"><span className="pulse-dot" />How it works</span><h2>One flow, from notice to <span className="gradient-text">proposal.</span></h2><p>Five steps, automated end to end and visible in one workspace.</p></Reveal>
     <div className="steps" ref={ref}>
       <div className="steps-line" aria-hidden="true"><motion.span style={{ scaleX: progress }} /></div>
       {steps.map((step, index) => <motion.div className="step" key={step.title} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ delay: index * 0.1, duration: 0.6, ease }}>
@@ -111,7 +110,7 @@ function Features() {
 const trust: { icon: ReactNode; title: string; text: string }[] = [
   { icon: <FileSearch size={20} />, title: "Every claim traces to evidence", text: "Requirement matches cite the stored source, so reviewers can check each statement." },
   { icon: <UserCheck size={20} />, title: "People decide, automation executes", text: "A proposal is generated only after a team member accepts the opportunity." },
-  { icon: <LockKeyhole size={20} />, title: "Secrets stay server-side", text: "n8n and storage keys never reach the browser. A team password guards live requests." },
+  { icon: <LockKeyhole size={20} />, title: "Secrets stay server-side", text: "Service keys never reach the browser, and every request is authenticated." },
 ];
 
 function Trust() {

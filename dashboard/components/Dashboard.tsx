@@ -47,7 +47,7 @@ export default function Dashboard() {
       if (!response.ok) throw new Error("Could not verify the live connection.");
       const status = await response.json();
       if (status.configured === true) setIntegration("locked");
-      else { setIntegration("unavailable"); setAccessError("The live workspace is not configured yet."); }
+      else { setIntegration("unavailable"); setAccessError("The workspace is temporarily unavailable. Please try again shortly."); }
     }).catch(() => { setIntegration("unavailable"); setAccessError("Could not verify the live connection. Please try again."); });
   }, []);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(timer); }, [toast]);
@@ -98,7 +98,7 @@ export default function Dashboard() {
   async function liveFetch(path = "/api/overview", init: RequestInit = {}) {
     const response = await fetch(path, { ...init, headers: { "x-olivesoft-upload-password": workspacePassword, ...init.headers }, cache: "no-store" });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "n8n request failed.");
+    if (!response.ok) throw new Error(result.error || "Request failed. Please try again.");
     return result;
   }
   async function unlock(event: FormEvent) {
@@ -176,7 +176,7 @@ export default function Dashboard() {
         setShowModal(false); setSelectedDiscovery(null); setAddAfterReview(false);
         const latest = await liveFetch();
         setData(latest as DashboardData);
-        setToast({ message: result.jobId ? `Opportunity queued · job ${String(result.jobId).slice(0, 8)}` : "Opportunity submitted to n8n", tone: "success" });
+        setToast({ message: result.jobId ? "Opportunity queued for analysis" : "Opportunity submitted", tone: "success" });
         if (result.leadId) void openLead(String(result.leadId));
       } catch (cause) { setToast({ message: cause instanceof Error ? cause.message : "Opportunity intake failed.", tone: "error" }); }
       return;
@@ -233,7 +233,7 @@ export default function Dashboard() {
         if (!key) { key = crypto.randomUUID(); intakeKeys.current.set(ref, key); }
         const result = await liveFetch("/api/actions/retry", { method: "POST", headers: { "content-type": "application/json", "idempotency-key": key }, body: JSON.stringify({ leadId: lead.id }) });
         await refreshLive();
-        setToast({ message: `Retry queued · job ${String(result.jobId).slice(0, 8)}`, tone: "success" });
+        setToast({ message: "Retry queued", tone: "success" });
       } catch (cause) { setToast({ message: cause instanceof Error ? cause.message : "Could not queue retry.", tone: "error" }); }
       return;
     }
@@ -253,7 +253,7 @@ export default function Dashboard() {
     setResearchQueued((current) => new Set(current).add(lead.id));
     try {
       const result = await liveFetch(`/api/leads/${encodeURIComponent(lead.id)}/research`, { method: "POST", headers: { "idempotency-key": crypto.randomUUID() } });
-      setToast({ message: result.existing ? `Research already queued · job ${String(result.jobId).slice(0, 8)}` : `Research refresh queued · job ${String(result.jobId).slice(0, 8)}`, tone: "success" });
+      setToast({ message: result.existing ? "Research is already queued" : "Research refresh queued", tone: "success" });
     } catch (cause) {
       setResearchQueued((current) => { const next = new Set(current); next.delete(lead.id); return next; });
       setToast({ message: cause instanceof Error ? cause.message : "Could not queue the research refresh.", tone: "error" });
@@ -320,7 +320,7 @@ export default function Dashboard() {
           onRetryProposal={(lead) => void retryProposal(lead)} onRetryDraft={(lead) => void retryDraft(lead)} />}
         {view === "activity" && <ActivityView jobs={jobs} leads={allLeads} live={live} onRefresh={() => void refreshLive()} onOpen={(id) => void openLead(id)} />}
       </main>
-      <footer className="main-footer"><span>© {currentYear} OliveSoft</span><span><span className="live-dot" /> n8n connected</span></footer>
+      <footer className="main-footer"><span>© {currentYear} OliveSoft</span></footer>
     </div>
     {accepting && <AcceptanceDialog lead={accepting} onClose={() => setAcceptingLeadId(null)} onSave={(guidance) => acceptOpportunity(accepting, guidance)} />}
     {showModal && <NewTenderModal onClose={() => { setShowModal(false); setSelectedDiscovery(null); }} onCreate={createTender} discovery={selectedDiscovery} />}
