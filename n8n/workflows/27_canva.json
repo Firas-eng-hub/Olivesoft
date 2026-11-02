@@ -1,0 +1,2706 @@
+{
+  "name": "27_canva",
+  "nodes": [
+    {
+      "id": "e8b96f5bb500bbd77d004cce16a6f5ac",
+      "name": "POST proposal canva",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "olivesoft/v1/proposals/canva",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "proposal-canva-v1"
+    },
+    {
+      "id": "9fab2c339363f60b6226e443fed53fec",
+      "name": "Validate request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst authorization=String($json.headers?.authorization??''),b=$json.body,uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst fail=(http_status,code)=>[{json:{valid:false,http_status,body:{code}}}];\nif(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return fail(401,'UNAUTHORIZED');\nif(!b||!['get','open','sync'].includes(b.operation)||!uuid.test(b.proposalId??''))return fail(400,'INVALID_REQUEST');\nconst keys=b.operation==='get'?['operation','proposalId']:['idempotencyKey','operation','proposalId'];\nif(Object.keys(b).sort().join()!==keys.join()||(b.operation!=='get'&&!/^[A-Za-z0-9_-]{8,120}$/.test(b.idempotencyKey??'')))return fail(400,'INVALID_REQUEST');\nreturn [{json:{valid:true,authorization,request:b}}];"
+      }
+    },
+    {
+      "id": "30010ec5f368de9bafafefe51f8fd9c5",
+      "name": "Request valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "dd714dcda9a14b43de206afd37138a80",
+      "name": "Workspace identity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        690,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// Temporary workspace mode (migration 016): the dashboard gates proposals with the team password\n// and n8n acts as one fixed workspace actor. Restore the Supabase /auth/v1/user request for per-user auth.\nreturn [{json:{statusCode:200,body:{id:'00000000-0000-4000-8000-000000000001',is_anonymous:false}}}];"
+      }
+    },
+    {
+      "id": "f45ac28f6ec4ebb79c27f5e1ffc80335",
+      "name": "Validate verified identity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst response=$json;\nconst user=response.body;\nconst uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst command={operation:'canva',input:{}};\nif(response.statusCode!==200 || !uuid.test(user?.id??'') || user?.is_anonymous!==false) {\n const denied=[401,403].includes(response.statusCode) || (response.statusCode===200 && user?.is_anonymous===true);\n return [{json:{valid:false,http_status:denied?401:503,body:{code:denied?'UNAUTHORIZED':'AUTH_UNAVAILABLE'}}}];\n}\nreturn [{json:{valid:true,actor:user.id,operation:command.operation,input_json:JSON.stringify(command.input)}}];\n"
+      }
+    },
+    {
+      "id": "ec33d0c9743456225f3e340d8492eea9",
+      "name": "Identity verified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8157e2d2cc60c2a1b4da451c15fa63ac",
+      "name": "Claim canva",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.canva_api($1::uuid,$2::uuid,$3::text,$4::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$json.actor,$('Validate request').first().json.request.proposalId,$('Validate request').first().json.request.operation,JSON.stringify({idempotencyKey:$('Validate request').first().json.request.idempotencyKey??null})] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b5638bb20df32cbddac69e16f0224009",
+      "name": "Claim result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];"
+      }
+    },
+    {
+      "id": "f5595da3ca5d918ec09b170d0aa1c08e",
+      "name": "Run claimed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.proceed === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "94ac1676240e1e436d88d3fb7e4fd974",
+      "name": "Format result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst r=$json.response??$json;\nif(![200,202,400,401,404,409,503].includes(r.http_status)||!r.body)return [{json:{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];\nreturn [{json:{http_status:r.http_status,body:r.body}}];"
+      }
+    },
+    {
+      "id": "68a399e22e61558e0a604a2aab5e1db6",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1840,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "private, no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b78c0ad6f737697178b08ac846fff46b",
+      "name": "Respond accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1840,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "private, no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "7ae2a5e60b4078ad123a7f3b12d2df60",
+      "name": "Export mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Claim result').first().json.mode === 'export' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9cbc68528f5df10c3374b980e79204ff",
+      "name": "Refresh mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2860,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Claim result').first().json.mode === 'refresh' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fd5fc4efe72cbbcca8a910f67b037664",
+      "name": "Poll mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3080,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Claim result').first().json.mode === 'poll' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ab2407f5117d6b7315d2529456b9ef74",
+      "name": "Sign private PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/sign/olivesoft-proposal-private/' + $('Claim result').first().json.artifact.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({expiresIn:60}) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "879eb8617606d35dc86ed5c919ef6a23",
+      "name": "Download private PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3520,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ typeof $json.body?.signedURL === 'string' && $json.body.signedURL.startsWith('/object/sign/') ? 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1' + $json.body.signedURL : 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/sign/invalid' }}",
+        "options": {
+          "timeout": 60000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "04858cba6725a97c424a6dd2f50ddef3",
+      "name": "Prepare import",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\nconst config={enabled:true,authorized:true,scopes:['design:content:write','design:content:read','design:meta:read']};\nconst a=$('Claim result').first().json.artifact;\ntry{\n if($json.statusCode!==200||!$input.first().binary?.data)throw Error('CANVA_SOURCE_UNAVAILABLE');\n const bytes=await this.helpers.getBinaryDataBuffer(0,'data'),file=canvaCheckedFile(bytes,'pptx');\n if(file.sha256!==a.sha256||file.sizeBytes!==Number(a.size_bytes))throw Error('CANVA_SOURCE_MISMATCH');\n const r=canvaRequest('import',{title:$('Claim result').first().json.title,trustedArtifact:{kind:'pptx',verified:true,mimeType:file.mimeType,sizeBytes:file.sizeBytes}},config);\n return [{json:{valid:true,importMetadata:r.headers['Import-Metadata']},binary:{data:await this.helpers.prepareBinaryData(bytes,'proposal.pptx',file.mimeType)}}];\n}catch(e){return [{json:{valid:false,code:/^CANVA_[A-Z_]+$/.test(e.message)?e.message:'CANVA_SOURCE_UNAVAILABLE'}}];}"
+      }
+    },
+    {
+      "id": "c257abe886c119d2d4089eda9db0a109",
+      "name": "Import prepared?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3960,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f9047eb9789e9a9fd9a8192c5626eb60",
+      "name": "Canva import",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4180,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.canva.com/rest/v1/imports",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/octet-stream"
+            },
+            {
+              "name": "Import-Metadata",
+              "value": "={{ $json.importMetadata }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3897f80cf2f3f15544cc5a574e405bb2",
+      "name": "Import started",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\nconst failure=(operation,status,attempt=1)=>{const d=canvaRetryDecision({operation,status:Number.isInteger(status)?status:0,attempt});\n return d.state==='authorization_required'?'CANVA_AUTHORIZATION_REQUIRED':d.state==='outcome_unknown'?'CANVA_OUTCOME_UNKNOWN':d.state==='paused'?'CANVA_TIMEOUT':status===429?'CANVA_RATE_LIMITED':'CANVA_REQUEST_FAILED';};\ntry{if($json.statusCode===200){const r=canvaImportResult($json.body);return [{json:{ok:true,jobId:r.jobId}}];}}catch{}\nreturn [{json:{ok:false,code:failure('import',$json.statusCode)}}];"
+      }
+    },
+    {
+      "id": "a9818489f4c0d1245e6580286c105b39",
+      "name": "Import accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4620,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a5e48bd37b21173f6746ee0f1bbb1413",
+      "name": "Record job",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        4840,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.canva_api($1::uuid,$2::uuid,'job',$3::jsonb) || jsonb_build_object('jobId',$4::text) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.owner_id,$('Claim result').first().json.proposal_id,JSON.stringify({leaseToken:$('Claim result').first().json.lease_token,jobId:$json.jobId}),$json.jobId] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "6d9240e15bcc9e79d997470cb0c97f6a",
+      "name": "Polling job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5060,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst id=$json.response?$json.response.jobId:$('Claim result').first().json.provider_job_id;\nif(($json.response&&$json.response.proceed!==true)||!/^[A-Za-z0-9_-]{1,128}$/.test(id??''))return [{json:{ok:false,code:'CANVA_PERSISTENCE_FAILED'}}];\nreturn [{json:{ok:true,jobId:id}}];"
+      }
+    },
+    {
+      "id": "78faa5a5a3723ff393af3995d66ef0ed",
+      "name": "Job recorded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5280,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ccd224315c43149eb6d4825fb9ead7ea",
+      "name": "Import wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5500,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 3,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "0f512567c1b9fbede7f68975172f4630",
+      "name": "Import status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5720,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.canva.com/rest/v1/imports/' + $('Polling job').first().json.jobId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "003402feccbfe4ed4e05be4090259044",
+      "name": "Import progress",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5940,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\nconst failure=(operation,status,attempt=1)=>{const d=canvaRetryDecision({operation,status:Number.isInteger(status)?status:0,attempt});\n return d.state==='authorization_required'?'CANVA_AUTHORIZATION_REQUIRED':d.state==='outcome_unknown'?'CANVA_OUTCOME_UNKNOWN':d.state==='paused'?'CANVA_TIMEOUT':status===429?'CANVA_RATE_LIMITED':'CANVA_REQUEST_FAILED';};\nconst attempt=$runIndex+1,jobId=$('Polling job').first().json.jobId;\nif($json.statusCode===200){\n try{const r=canvaImportResult($json.body,jobId);\n  if(r.state==='failed')return [{json:{next:'fail',code:'CANVA_IMPORT_FAILED'}}];\n  // One design per proposal: a split import cannot be synced back as one PPTX.\n  if(r.state==='verifying')return [{json:r.designIds.length===1?{next:'design',designId:r.designIds[0]}:{next:'fail',code:'CANVA_IMPORT_SPLIT'}}];\n }catch{return [{json:{next:'fail',code:'CANVA_REQUEST_FAILED'}}];}\n}\nconst d=canvaRetryDecision({operation:'status',status:Number.isInteger($json.statusCode)?$json.statusCode:0,attempt:Math.min(attempt,6)});\nreturn [{json:d.retry&&attempt<20?{next:'poll'}:{next:'fail',code:failure('status',$json.statusCode,attempt>=6?6:attempt)}}];"
+      }
+    },
+    {
+      "id": "0fe9ff375cf0548ea37b7ab88a3ff791",
+      "name": "Import pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6160,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.next === 'poll' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4c8a5b2b44341d080d84305cb04edcd5",
+      "name": "Import done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6380,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.next === 'design' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ba836f4e479b5ebd8960fa1017b8e234",
+      "name": "Design target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6600,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst id=$json.designId??$('Claim result').first().json.design_id;\nreturn [{json:/^[A-Za-z0-9_-]{1,128}$/.test(id??'')?{ok:true,designId:id}:{ok:false,code:'CANVA_DESIGN_MISSING'}}];"
+      }
+    },
+    {
+      "id": "0d5ee92c41e1584bde4eaabe7261bd77",
+      "name": "Design known?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6820,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c3ddd36b1db93ec0a245bbbbb536a81a",
+      "name": "Get design",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        7040,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.canva.com/rest/v1/designs/' + $('Design target').first().json.designId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "273a44ba36dfdb6e5bb24d0033f60802",
+      "name": "Verify design",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7260,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\nconst failure=(operation,status,attempt=1)=>{const d=canvaRetryDecision({operation,status:Number.isInteger(status)?status:0,attempt});\n return d.state==='authorization_required'?'CANVA_AUTHORIZATION_REQUIRED':d.state==='outcome_unknown'?'CANVA_OUTCOME_UNKNOWN':d.state==='paused'?'CANVA_TIMEOUT':status===429?'CANVA_RATE_LIMITED':'CANVA_REQUEST_FAILED';};\ntry{if($json.statusCode===200){const d=canvaVerifiedDesign($json.body,$('Design target').first().json.designId);return [{json:{ok:true,designId:d.designId,editUrl:d.editUrl}}];}}catch{}\nreturn [{json:{ok:false,code:failure('design',$json.statusCode)}}];"
+      }
+    },
+    {
+      "id": "f666219940364cf7942265aad69b56c1",
+      "name": "Design verified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        7480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4e45cd3ec1d998910b3921c313394cb3",
+      "name": "Record open",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        7700,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.canva_api($1::uuid,$2::uuid,'opened',$3::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.owner_id,$('Claim result').first().json.proposal_id,JSON.stringify({leaseToken:$('Claim result').first().json.lease_token,designId:$json.designId,editUrl:$json.editUrl})] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c1f807ba5a67997b2c7dcafe3cdfec42",
+      "name": "Export PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        7920,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.canva.com/rest/v1/exports",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({design_id:$('Claim result').first().json.design_id,format:{type:'pptx'} }) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d2cea0752e438c749ef6af9a9a0c8943",
+      "name": "PPTX export started",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8140,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\nconst failure=(operation,status,attempt=1)=>{const d=canvaRetryDecision({operation,status:Number.isInteger(status)?status:0,attempt});\n return d.state==='authorization_required'?'CANVA_AUTHORIZATION_REQUIRED':d.state==='outcome_unknown'?'CANVA_OUTCOME_UNKNOWN':d.state==='paused'?'CANVA_TIMEOUT':status===429?'CANVA_RATE_LIMITED':'CANVA_REQUEST_FAILED';};\ntry{if($json.statusCode===200){const r=canvaExportResult($json.body);if(r.state!=='failed')return [{json:{ok:true,jobId:r.jobId}}];}}catch{}\nreturn [{json:{ok:false,code:failure('export',$json.statusCode)}}];"
+      }
+    },
+    {
+      "id": "f951a0fe8b89889bc18e6f8d9ce213c5",
+      "name": "PPTX export accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        8360,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "61ef9ceaa11daf1490c10ab7416f2c69",
+      "name": "PPTX export wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        8580,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 3,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "98994f5438d5e1dc5e7a3d74e750a710",
+      "name": "PPTX export status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        8800,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.canva.com/rest/v1/exports/' + $('PPTX export started').first().json.jobId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4bfab99521dd61225e3e809024bca6c4",
+      "name": "PPTX export progress",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9020,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\nconst failure=(operation,status,attempt=1)=>{const d=canvaRetryDecision({operation,status:Number.isInteger(status)?status:0,attempt});\n return d.state==='authorization_required'?'CANVA_AUTHORIZATION_REQUIRED':d.state==='outcome_unknown'?'CANVA_OUTCOME_UNKNOWN':d.state==='paused'?'CANVA_TIMEOUT':status===429?'CANVA_RATE_LIMITED':'CANVA_REQUEST_FAILED';};\nconst attempt=$runIndex+1;\nif($json.statusCode===200){\n try{const r=canvaExportResult($json.body,$('PPTX export started').first().json.jobId);\n  if(r.state==='downloadable')return [{json:{next:'download',downloadUrl:r.downloadUrl}}];\n  if(r.state==='failed')return [{json:{next:'fail',code:r.code}}];\n }catch{return [{json:{next:'fail',code:'CANVA_REQUEST_FAILED'}}];}\n}\nconst d=canvaRetryDecision({operation:'export_status',status:Number.isInteger($json.statusCode)?$json.statusCode:0,attempt:Math.min(attempt,6)});\nreturn [{json:d.retry&&attempt<40?{next:'poll'}:{next:'fail',code:failure('export_status',$json.statusCode,attempt>=6?6:attempt)}}];"
+      }
+    },
+    {
+      "id": "8d7375feafa3afe6218d4d34ecca3c56",
+      "name": "PPTX export pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        9240,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.next === 'poll' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f4ca7277477c188e38f9db705cc194bd",
+      "name": "PPTX export ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        9460,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.next === 'download' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ed64ab2072aab640c56d091ae69eeaff",
+      "name": "Download Canva PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        9680,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.downloadUrl }}",
+        "options": {
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "12f996049cce7d1cdecc4d5856afe113",
+      "name": "Check Canva PPTX",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9900,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\ntry{\n if($json.statusCode!==200||!$input.first().binary?.data)throw Error('CANVA_DOWNLOAD_FAILED');\n const bytes=await this.helpers.getBinaryDataBuffer(0,'data'),file=canvaCheckedFile(bytes,'pptx');\n return [{json:{ok:true,file},binary:{data:await this.helpers.prepareBinaryData(bytes,'proposal.pptx',file.mimeType)}}];\n}catch(e){return [{json:{ok:false,code:/^CANVA_[A-Z_]+$/.test(e.message)?e.message:'CANVA_DOWNLOAD_FAILED'}}];}"
+      }
+    },
+    {
+      "id": "dc0711613df3ec146fb7635b1fc22095",
+      "name": "Canva PPTX valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10120,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "73796ff2079b99aae73f987f2b2d7cf9",
+      "name": "Export PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        10340,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.canva.com/rest/v1/exports",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({design_id:$('Claim result').first().json.design_id,format:{type:'pdf'} }) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "96770478386ea4ea7f702e00bfe4dd4f",
+      "name": "PDF export started",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10560,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\nconst failure=(operation,status,attempt=1)=>{const d=canvaRetryDecision({operation,status:Number.isInteger(status)?status:0,attempt});\n return d.state==='authorization_required'?'CANVA_AUTHORIZATION_REQUIRED':d.state==='outcome_unknown'?'CANVA_OUTCOME_UNKNOWN':d.state==='paused'?'CANVA_TIMEOUT':status===429?'CANVA_RATE_LIMITED':'CANVA_REQUEST_FAILED';};\ntry{if($json.statusCode===200){const r=canvaExportResult($json.body);if(r.state!=='failed')return [{json:{ok:true,jobId:r.jobId}}];}}catch{}\nreturn [{json:{ok:false,code:failure('export',$json.statusCode)}}];"
+      }
+    },
+    {
+      "id": "2f18522e3c184f369d096e0cfcb95bf2",
+      "name": "PDF export accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10780,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ebe2da67a385520744c07f5597f0cbba",
+      "name": "PDF export wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        11000,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 3,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "82b86c386fce3de65bb6e69b2310ef92",
+      "name": "PDF export status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        11220,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.canva.com/rest/v1/exports/' + $('PDF export started').first().json.jobId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "303b1b13fd9b93ae86a401359dcc5e7f",
+      "name": "PDF export progress",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11440,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\nconst failure=(operation,status,attempt=1)=>{const d=canvaRetryDecision({operation,status:Number.isInteger(status)?status:0,attempt});\n return d.state==='authorization_required'?'CANVA_AUTHORIZATION_REQUIRED':d.state==='outcome_unknown'?'CANVA_OUTCOME_UNKNOWN':d.state==='paused'?'CANVA_TIMEOUT':status===429?'CANVA_RATE_LIMITED':'CANVA_REQUEST_FAILED';};\nconst attempt=$runIndex+1;\nif($json.statusCode===200){\n try{const r=canvaExportResult($json.body,$('PDF export started').first().json.jobId);\n  if(r.state==='downloadable')return [{json:{next:'download',downloadUrl:r.downloadUrl}}];\n  if(r.state==='failed')return [{json:{next:'fail',code:r.code}}];\n }catch{return [{json:{next:'fail',code:'CANVA_REQUEST_FAILED'}}];}\n}\nconst d=canvaRetryDecision({operation:'export_status',status:Number.isInteger($json.statusCode)?$json.statusCode:0,attempt:Math.min(attempt,6)});\nreturn [{json:d.retry&&attempt<40?{next:'poll'}:{next:'fail',code:failure('export_status',$json.statusCode,attempt>=6?6:attempt)}}];"
+      }
+    },
+    {
+      "id": "f53c2ced7d3200451c17172460de0054",
+      "name": "PDF export pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        11660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.next === 'poll' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bce7daf923d84469f74de92b46685e33",
+      "name": "PDF export ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        11880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.next === 'download' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5406e6f99ec4ce06f383e978857f88ef",
+      "name": "Download Canva PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        12100,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.downloadUrl }}",
+        "options": {
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "6f9f745202a6a48f144c9a64606d341f",
+      "name": "Check Canva PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        12320,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Import-free adapter for the credential-bound HTTP Request nodes of workflow 27_canva.\n// No network, tokens, browser authorization, persistence or implicit import.\nfunction canvaAvailability(config = {}) {\n  if (config.enabled !== true) return { state: 'unconfigured', canImport: false };\n  if (config.authorized !== true) return { state: 'authorization_required', canImport: false };\n  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {\n    return { state: 'missing_scopes', canImport: false };\n  }\n  return { state: 'available', canImport: true };\n}\n\nfunction canvaRequest(operation, input, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);\n  const base = 'https://api.canva.com/rest/v1/';\n  if (operation === 'import') {\n    // trustedArtifact must come from an owner-authorized, digest-checked private\n    // artifact read, never a browser-provided object or public/signed URL.\n    const { title, trustedArtifact: a } = input;\n    if (typeof title !== 'string' || !title.trim() || Array.from(title).length > 50 ||\n        !a || a.kind !== 'pptx' || a.verified !== true ||\n        a.mimeType !== 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||\n        !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400) throw Error('CANVA_INVALID_IMPORT');\n    // The HTTP node supplies the existing private binary property, not JSON bytes.\n    return { method: 'POST', url: base + 'imports', headers: {\n      'Content-Type': 'application/octet-stream',\n      'Import-Metadata': JSON.stringify({ title_base64: Buffer.from(title, 'utf8').toString('base64'), mime_type: a.mimeType }),\n    }, body: 'private-pptx-binary', retryOnFail: false };\n  }\n  const value = operation === 'status' ? input.jobId : input.designId;\n  if (!['status', 'design'].includes(operation) || !id(value)) throw Error('CANVA_INVALID_REQUEST');\n  return { method: 'GET', url: base + (operation === 'status' ? 'imports/' : 'designs/') + encodeURIComponent(value) };\n}\n\nfunction canvaImportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  const common = { jobId: job.id, designs: [], warnings: [] };\n  if (job.status === 'in_progress') return { ...common, state: 'importing' };\n  if (job.status === 'failed') return { ...common, state: 'failed', code: 'CANVA_IMPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.result?.designs) || job.result.designs.length === 0 || job.result.designs.length > 100) throw Error('CANVA_INVALID_RESULT');\n  // IDs are candidates only. A successful Get design is required before exposing\n  // an editable URL, including when an import splits into multiple designs.\n  const ids = job.result.designs.map(d => d?.id);\n  if (ids.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v)) || new Set(ids).size !== ids.length) throw Error('CANVA_INVALID_RESULT');\n  return { ...common, state: 'verifying', designIds: ids };\n}\n\nfunction canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {\n  const d = body?.design;\n  if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');\n  let url;\n  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }\n  if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||\n      !/^\\/(?:api\\/)?design\\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');\n  if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');\n  return { designId: d.id, editUrl: url.href, verifiedAt: now,\n    warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',\n      'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };\n}\n\nfunction canvaExportRequest(designId, format, config) {\n  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');\n  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');\n  // Whole design at default quality: the export replaces the current PPTX/PDF pair.\n  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },\n    body: { design_id: designId, format: { type: format } }, retryOnFail: false };\n}\n\nfunction canvaExportResult(body, expectedJobId) {\n  const job = body?.job;\n  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||\n      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');\n  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };\n  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };\n  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');\n  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.\n  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };\n  let url;\n  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }\n  if (url.protocol !== 'https:' || url.port || url.username || url.password ||\n      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');\n  // Download URLs expire after 24 hours; fetch immediately, never persist them.\n  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };\n}\n\n// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.\nfunction canvaSha256(bytes) {\n  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];\n  for (let n = 2, found = 0; found < 64; n++) {\n    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }\n    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;\n  }\n  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);\n  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);\n  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);\n  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);\n  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));\n  for (let off = 0; off < words.length; off += 16) {\n    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :\n      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];\n    let [a, b, c, d, e, f, g, hh] = h;\n    for (let i = 0; i < 64; i++) {\n      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;\n      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;\n      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;\n    }\n    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;\n    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;\n  }\n  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\n// Bytes downloaded from Canva become a private artifact only with the right signature and size.\nfunction canvaCheckedFile(bytes, kind) {\n  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');\n  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04\n    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';\n  if (!signature) throw Error('CANVA_INVALID_FILE');\n  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),\n    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };\n}\n\nfunction canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {\n  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');\n  if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };\n  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.\n  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };\n  if (attempt >= 6) return { state: 'paused', retry: false };\n  if (status === 0 || status === 429 || status >= 500 || status === 200) {\n    const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;\n    return { state: 'pending', retry: true, delaySeconds: seconds };\n  }\n  return { state: 'failed', retry: false };\n}\n\n\ntry{\n if($json.statusCode!==200||!$input.first().binary?.data)throw Error('CANVA_DOWNLOAD_FAILED');\n const bytes=await this.helpers.getBinaryDataBuffer(0,'data'),file=canvaCheckedFile(bytes,'pdf');\n return [{json:{ok:true,file},binary:{data:await this.helpers.prepareBinaryData(bytes,'proposal.pdf',file.mimeType)}}];\n}catch(e){return [{json:{ok:false,code:/^CANVA_[A-Z_]+$/.test(e.message)?e.message:'CANVA_DOWNLOAD_FAILED'}}];}"
+      }
+    },
+    {
+      "id": "23c439cc13afc418233888f5fa949d57",
+      "name": "Canva PDF valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        12540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "04eee79c835e49ace093c629301d0164",
+      "name": "Prepare sync upload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        12760,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst c=$('Claim result').first().json,base=c.owner_id+'/'+c.proposal_id+'/'+c.revision+'/';\nconst pptx=$('Check Canva PPTX').first(),pdf=$('Check Canva PDF').first();\nreturn [{json:{pptxPath:base+c.pptx_id,pdfPath:base+c.pdf_id,metadata:{revision:c.revision,pptx:{id:c.pptx_id,sha256:pptx.json.file.sha256,sizeBytes:pptx.json.file.sizeBytes},pdf:{id:c.pdf_id,sha256:pdf.json.file.sha256,sizeBytes:pdf.json.file.sizeBytes}}},binary:{data:pptx.binary.data,pdf:pdf.binary.data}}];"
+      }
+    },
+    {
+      "id": "3aea60c830e2b4bc853005c4d405a52a",
+      "name": "Store Canva PPTX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        12980,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/' + $json.pptxPath }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "24c2fbc996bdf8213f53b61247b74b3c",
+      "name": "Canva PPTX stored?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        13200,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ [200,201].includes($json.statusCode) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6aeb9d190f8a5170bb4bb07e91221663",
+      "name": "Restore PDF bytes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13420,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const a=$('Prepare sync upload').first();return [{json:a.json,binary:a.binary}];"
+      }
+    },
+    {
+      "id": "151a41e9286fe7e56088b6826d21e9d4",
+      "name": "Store Canva PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        13640,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://okhntgauzbumgidpuyvx.supabase.co/storage/v1/object/olivesoft-proposal-private/' + $json.pdfPath }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "pdf",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3b9ce68b9e657929094ac59cf675048e",
+      "name": "Canva PDF stored?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        13860,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ [200,201].includes($json.statusCode) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8f3c649e8d0bbdc3089e63828482da20",
+      "name": "Record sync",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        14080,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.canva_api($1::uuid,$2::uuid,'synced',$3::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.owner_id,$('Claim result').first().json.proposal_id,JSON.stringify({leaseToken:$('Claim result').first().json.lease_token,...$('Prepare sync upload').first().json.metadata})] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "17030c2ee3eccb4bfbaf22ae540f3fad",
+      "name": "Record failure",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        14300,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT public.canva_api($1::uuid,$2::uuid,'fail',$3::jsonb) AS response;",
+        "options": {
+          "queryReplacement": "={{ [$('Claim result').first().json.owner_id,$('Claim result').first().json.proposal_id,JSON.stringify({leaseToken:$('Claim result').first().json.lease_token,code:/^CANVA_[A-Z_]+$/.test($json.code??'')?$json.code:'CANVA_FAILED'})] }}"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0911e9979c0d77de934c836b2eee3a26",
+      "name": "Storage failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14520,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{code:'CANVA_STORAGE_FAILED'}}];"
+      }
+    }
+  ],
+  "connections": {
+    "POST proposal canva": {
+      "main": [
+        [
+          {
+            "node": "Validate request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate request": {
+      "main": [
+        [
+          {
+            "node": "Request valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request valid?": {
+      "main": [
+        [
+          {
+            "node": "Workspace identity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workspace identity": {
+      "main": [
+        [
+          {
+            "node": "Validate verified identity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate verified identity": {
+      "main": [
+        [
+          {
+            "node": "Identity verified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identity verified?": {
+      "main": [
+        [
+          {
+            "node": "Claim canva",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim canva": {
+      "main": [
+        [
+          {
+            "node": "Claim result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim result": {
+      "main": [
+        [
+          {
+            "node": "Run claimed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format result": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run claimed?": {
+      "main": [
+        [
+          {
+            "node": "Respond accepted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond accepted": {
+      "main": [
+        [
+          {
+            "node": "Export mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export mode?": {
+      "main": [
+        [
+          {
+            "node": "Export PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refresh mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh mode?": {
+      "main": [
+        [
+          {
+            "node": "Design target",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Poll mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll mode?": {
+      "main": [
+        [
+          {
+            "node": "Polling job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sign private PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign private PPTX": {
+      "main": [
+        [
+          {
+            "node": "Download private PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download private PPTX": {
+      "main": [
+        [
+          {
+            "node": "Prepare import",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare import": {
+      "main": [
+        [
+          {
+            "node": "Import prepared?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import prepared?": {
+      "main": [
+        [
+          {
+            "node": "Canva import",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva import": {
+      "main": [
+        [
+          {
+            "node": "Import started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import started": {
+      "main": [
+        [
+          {
+            "node": "Import accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import accepted?": {
+      "main": [
+        [
+          {
+            "node": "Record job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record job": {
+      "main": [
+        [
+          {
+            "node": "Polling job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Polling job": {
+      "main": [
+        [
+          {
+            "node": "Job recorded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job recorded?": {
+      "main": [
+        [
+          {
+            "node": "Import wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import wait": {
+      "main": [
+        [
+          {
+            "node": "Import status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import status": {
+      "main": [
+        [
+          {
+            "node": "Import progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import progress": {
+      "main": [
+        [
+          {
+            "node": "Import pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import pending?": {
+      "main": [
+        [
+          {
+            "node": "Import wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Import done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import done?": {
+      "main": [
+        [
+          {
+            "node": "Design target",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Design target": {
+      "main": [
+        [
+          {
+            "node": "Design known?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Design known?": {
+      "main": [
+        [
+          {
+            "node": "Get design",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get design": {
+      "main": [
+        [
+          {
+            "node": "Verify design",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify design": {
+      "main": [
+        [
+          {
+            "node": "Design verified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Design verified?": {
+      "main": [
+        [
+          {
+            "node": "Record open",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export PPTX": {
+      "main": [
+        [
+          {
+            "node": "PPTX export started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PPTX export started": {
+      "main": [
+        [
+          {
+            "node": "PPTX export accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PPTX export accepted?": {
+      "main": [
+        [
+          {
+            "node": "PPTX export wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PPTX export wait": {
+      "main": [
+        [
+          {
+            "node": "PPTX export status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PPTX export status": {
+      "main": [
+        [
+          {
+            "node": "PPTX export progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PPTX export progress": {
+      "main": [
+        [
+          {
+            "node": "PPTX export pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PPTX export pending?": {
+      "main": [
+        [
+          {
+            "node": "PPTX export wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PPTX export ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export PDF": {
+      "main": [
+        [
+          {
+            "node": "PDF export started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF export started": {
+      "main": [
+        [
+          {
+            "node": "PDF export accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF export accepted?": {
+      "main": [
+        [
+          {
+            "node": "PDF export wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF export wait": {
+      "main": [
+        [
+          {
+            "node": "PDF export status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF export status": {
+      "main": [
+        [
+          {
+            "node": "PDF export progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF export progress": {
+      "main": [
+        [
+          {
+            "node": "PDF export pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF export pending?": {
+      "main": [
+        [
+          {
+            "node": "PDF export wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PDF export ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PPTX export ready?": {
+      "main": [
+        [
+          {
+            "node": "Download Canva PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Canva PPTX": {
+      "main": [
+        [
+          {
+            "node": "Check Canva PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Canva PPTX": {
+      "main": [
+        [
+          {
+            "node": "Canva PPTX valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF export ready?": {
+      "main": [
+        [
+          {
+            "node": "Download Canva PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Canva PDF": {
+      "main": [
+        [
+          {
+            "node": "Check Canva PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Canva PDF": {
+      "main": [
+        [
+          {
+            "node": "Canva PDF valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva PPTX valid?": {
+      "main": [
+        [
+          {
+            "node": "Export PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva PDF valid?": {
+      "main": [
+        [
+          {
+            "node": "Prepare sync upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare sync upload": {
+      "main": [
+        [
+          {
+            "node": "Store Canva PPTX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Canva PPTX": {
+      "main": [
+        [
+          {
+            "node": "Canva PPTX stored?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva PPTX stored?": {
+      "main": [
+        [
+          {
+            "node": "Restore PDF bytes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Storage failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore PDF bytes": {
+      "main": [
+        [
+          {
+            "node": "Store Canva PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Canva PDF": {
+      "main": [
+        [
+          {
+            "node": "Canva PDF stored?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canva PDF stored?": {
+      "main": [
+        [
+          {
+            "node": "Record sync",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Storage failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Storage failure": {
+      "main": [
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 600,
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "errorWorkflow": "3qyIiBfrSWIGE0PD"
+  },
+  "nodeGroups": [
+    {
+      "id": "24f2f85b-22d5-a9f4-e836-f779326d95cf",
+      "name": "Validate request",
+      "description": "Validate request through Request valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "9fab2c339363f60b6226e443fed53fec",
+        "30010ec5f368de9bafafefe51f8fd9c5"
+      ]
+    },
+    {
+      "id": "369a0802-8630-4298-cb7f-51455fe61ec3",
+      "name": "Resolve workspace identity",
+      "description": "Workspace identity through Identity verified?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "dd714dcda9a14b43de206afd37138a80",
+        "f45ac28f6ec4ebb79c27f5e1ffc80335",
+        "ec33d0c9743456225f3e340d8492eea9"
+      ]
+    },
+    {
+      "id": "5c60272a-1882-7104-133a-e16cb8ac697c",
+      "name": "Claim canva",
+      "description": "Claim canva through Run claimed?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "8157e2d2cc60c2a1b4da451c15fa63ac",
+        "b5638bb20df32cbddac69e16f0224009",
+        "f5595da3ca5d918ec09b170d0aa1c08e"
+      ]
+    },
+    {
+      "id": "70fe2cf1-3eaa-3341-e95d-ca3554414067",
+      "name": "Return persisted result",
+      "description": "Format result through Respond; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "94ac1676240e1e436d88d3fb7e4fd974",
+        "68a399e22e61558e0a604a2aab5e1db6"
+      ]
+    },
+    {
+      "id": "805175f5-3025-1f85-f931-183edf8fb511",
+      "name": "Respond accepted",
+      "description": "Respond accepted through Export mode?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "b78c0ad6f737697178b08ac846fff46b",
+        "7ae2a5e60b4078ad123a7f3b12d2df60"
+      ]
+    },
+    {
+      "id": "babffbd9-0e31-e727-7fef-5a65f835578b",
+      "name": "Sign private PPTX",
+      "description": "Sign private PPTX through Import prepared?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "ab2407f5117d6b7315d2529456b9ef74",
+        "879eb8617606d35dc86ed5c919ef6a23",
+        "04858cba6725a97c424a6dd2f50ddef3",
+        "c257abe886c119d2d4089eda9db0a109"
+      ]
+    },
+    {
+      "id": "9041177e-d6c5-90a8-cbe2-20cc60e030eb",
+      "name": "Canva import",
+      "description": "Canva import through Import accepted?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "f9047eb9789e9a9fd9a8192c5626eb60",
+        "3897f80cf2f3f15544cc5a574e405bb2",
+        "a9818489f4c0d1245e6580286c105b39"
+      ]
+    },
+    {
+      "id": "fb91642e-6e48-fbf6-5f0b-a52ea07ead0b",
+      "name": "Polling job",
+      "description": "Polling job through Job recorded?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "6d9240e15bcc9e79d997470cb0c97f6a",
+        "78faa5a5a3723ff393af3995d66ef0ed"
+      ]
+    },
+    {
+      "id": "6a3833d5-975d-8da1-f84b-b7ba8f37af7d",
+      "name": "Import wait",
+      "description": "Import wait through Import pending?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "ccd224315c43149eb6d4825fb9ead7ea",
+        "0f512567c1b9fbede7f68975172f4630",
+        "003402feccbfe4ed4e05be4090259044",
+        "0fe9ff375cf0548ea37b7ab88a3ff791"
+      ]
+    },
+    {
+      "id": "f404a8a2-7d8c-1964-05bc-307fe145a199",
+      "name": "Design target",
+      "description": "Design target through Design known?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "ba836f4e479b5ebd8960fa1017b8e234",
+        "0d5ee92c41e1584bde4eaabe7261bd77"
+      ]
+    },
+    {
+      "id": "09689e43-3081-8229-819c-1a604002eda5",
+      "name": "Get design",
+      "description": "Get design through Design verified?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "c3ddd36b1db93ec0a245bbbbb536a81a",
+        "273a44ba36dfdb6e5bb24d0033f60802",
+        "f666219940364cf7942265aad69b56c1"
+      ]
+    },
+    {
+      "id": "b3b14f56-9cb5-51d3-e580-e9ef0f873d01",
+      "name": "Export PPTX",
+      "description": "Export PPTX through PPTX export accepted?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "c1f807ba5a67997b2c7dcafe3cdfec42",
+        "d2cea0752e438c749ef6af9a9a0c8943",
+        "f951a0fe8b89889bc18e6f8d9ce213c5"
+      ]
+    },
+    {
+      "id": "1d30abc1-4eb2-28a9-dd0f-1e999d163712",
+      "name": "PPTX export wait",
+      "description": "PPTX export wait through PPTX export pending?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "61ef9ceaa11daf1490c10ab7416f2c69",
+        "98994f5438d5e1dc5e7a3d74e750a710",
+        "4bfab99521dd61225e3e809024bca6c4",
+        "8d7375feafa3afe6218d4d34ecca3c56"
+      ]
+    },
+    {
+      "id": "d11ada5e-62ec-88e3-cb6b-44c57f55533b",
+      "name": "Download Canva PPTX",
+      "description": "Download Canva PPTX through Canva PPTX valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "ed64ab2072aab640c56d091ae69eeaff",
+        "12f996049cce7d1cdecc4d5856afe113",
+        "dc0711613df3ec146fb7635b1fc22095"
+      ]
+    },
+    {
+      "id": "69e3c01c-eb88-9101-4c71-ea5b430e7a0e",
+      "name": "Export PDF",
+      "description": "Export PDF through PDF export accepted?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "73796ff2079b99aae73f987f2b2d7cf9",
+        "96770478386ea4ea7f702e00bfe4dd4f",
+        "2f18522e3c184f369d096e0cfcb95bf2"
+      ]
+    },
+    {
+      "id": "f446662b-0b70-317f-6b36-4a6e335342a1",
+      "name": "PDF export wait",
+      "description": "PDF export wait through PDF export pending?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "ebe2da67a385520744c07f5597f0cbba",
+        "82b86c386fce3de65bb6e69b2310ef92",
+        "303b1b13fd9b93ae86a401359dcc5e7f",
+        "f53c2ced7d3200451c17172460de0054"
+      ]
+    },
+    {
+      "id": "e704b1a6-ffff-3d62-ddca-50011b5dd09c",
+      "name": "Download Canva PDF",
+      "description": "Download Canva PDF through Canva PDF valid?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "5406e6f99ec4ce06f383e978857f88ef",
+        "6f9f745202a6a48f144c9a64606d341f",
+        "23c439cc13afc418233888f5fa949d57"
+      ]
+    },
+    {
+      "id": "321df60e-7a80-c225-c7b6-116bcb1e8f95",
+      "name": "Prepare sync upload",
+      "description": "Prepare sync upload through Canva PPTX stored?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "04eee79c835e49ace093c629301d0164",
+        "3aea60c830e2b4bc853005c4d405a52a",
+        "24c2fbc996bdf8213f53b61247b74b3c"
+      ]
+    },
+    {
+      "id": "c3813817-35ed-1182-8776-813a82384cdc",
+      "name": "Restore PDF bytes",
+      "description": "Restore PDF bytes through Canva PDF stored?; preserves the existing authenticated workflow behavior.",
+      "nodeIds": [
+        "6aeb9d190f8a5170bb4bb07e91221663",
+        "151a41e9286fe7e56088b6826d21e9d4",
+        "3b9ce68b9e657929094ac59cf675048e"
+      ]
+    }
+  ]
+}

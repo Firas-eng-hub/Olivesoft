@@ -40,6 +40,16 @@ test('private downloads require owner-checked metadata then exact fixed Storage 
  assert.equal(response.status,200);assert.equal(calls,2);assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
  assert.equal(response.headers.get('cache-control'),'private, no-store');assert.match(response.headers.get('content-disposition'),/attachment/);
 });
+test('Canva revisions download from their own revision folder; malformed revisions never reach Storage',async()=>{
+ const revised={...artifact,path:artifact.path.replace(`/1/`,'/2/')};revised.signedUrl=`/object/sign/olivesoft-proposal-private/${revised.path}?token=synthetic`;
+ let calls=0;const ok=await proxy(read(true),c,true,async()=>++calls===1?Response.json(revised):new Response(bytes));
+ assert.equal(ok.status,200);assert.equal(calls,2);
+ for(const folder of ['0','01','x','1234567']){
+  const bad={...artifact,path:artifact.path.replace('/1/',`/${folder}/`)};bad.signedUrl=`/object/sign/olivesoft-proposal-private/${bad.path}?token=synthetic`;
+  let count=0;const response=await proxy(read(true),c,true,async()=>{count++;return Response.json(bad);});
+  assert.equal(response.status,502);assert.equal(count,1);
+ }
+});
 test('foreign/nonexistent files stop before Storage and unsafe signing responses never fetch arbitrary URLs',async()=>{
  let calls=0;
  const denied=await proxy(read(true),c,true,async()=>{calls++;return Response.json({code:'NOT_FOUND'},{status:404});});
