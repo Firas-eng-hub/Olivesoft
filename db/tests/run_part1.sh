@@ -19,11 +19,8 @@ else
   trap 'docker_local rm -fv "$db_test_container" >/dev/null 2>&1 || true' EXIT
   docker_local run --pull=never --detach --rm --network none --name "$db_test_container" \
     --label olivesoft.disposable=true -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine >/dev/null
-  for attempt in {1..30}; do
-    if docker_local exec "$db_test_container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
-    sleep 1
-  done
-  docker_local exec "$db_test_container" pg_isready -h 127.0.0.1 -U postgres >/dev/null
+  source db/tests/wait_postgres.sh
+wait_for_test_postgres "$db_test_container" docker_local
   q(){
     # -f paths belong to this checkout, not to the disposable container.
     if [[ "${1:-}" == '-f' ]]; then

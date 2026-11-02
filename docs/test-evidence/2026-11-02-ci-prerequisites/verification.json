@@ -1,0 +1,114 @@
+{
+  "recorded_at": "2026-11-02T23:14:02.463944+00:00",
+  "failed_github_run": "https://github.com/Firas-eng-hub/Olivesoft/actions/runs/41542517153",
+  "diagnosis": {
+    "n8n": "Two knowledge ingestion tests failed with spawnSync pdftotext ENOENT",
+    "renderer": "The acceptance/rasterization check was skipped because pdftotext was absent",
+    "database": "Unix pg_isready accepted the image temporary initialization server, which stopped before the first psql call"
+  },
+  "changes": [
+    "Install poppler-utils and python3 explicitly in unit-and-build",
+    "Share TCP readiness checks across all 11 disposable PostgreSQL runners; bounded retries and container logs on failure",
+    "Use explicit TCP hosts for runner SQL connections",
+    "Add CI regression that holds the temporary server open, observes Unix readiness without TCP, then verifies the helper waits for the final TCP server"
+  ],
+  "verification": {
+    "node": "v22.23.4",
+    "source_commit": "aca0f8ca9133f110e0d1123efb8a77027f753653",
+    "source_manifest_sha256": "bcf5141edd59ba501e9ffe10fdc3fbceb7df05ac542a28b185cfb7775cae2d24",
+    "source_files_unchanged_during_run": true,
+    "suites": [
+      {
+        "name": "n8n",
+        "status": "passed",
+        "counts": {
+          "tests": 149,
+          "pass": 149,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "name": "renderer",
+        "status": "passed",
+        "counts": {
+          "tests": 19,
+          "pass": 19,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "name": "dashboard",
+        "status": "passed",
+        "counts": {
+          "tests": 40,
+          "pass": 40,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "name": "typecheck",
+        "status": "passed"
+      },
+      {
+        "name": "documentation",
+        "status": "passed"
+      },
+      {
+        "name": "run_claude_research_orchestration",
+        "status": "passed"
+      },
+      {
+        "name": "run_company_research",
+        "status": "passed"
+      },
+      {
+        "name": "run_country_sources",
+        "status": "passed"
+      },
+      {
+        "name": "run_part1",
+        "status": "passed"
+      },
+      {
+        "name": "run_proposal_content",
+        "status": "passed"
+      },
+      {
+        "name": "run_proposal_delivery",
+        "status": "passed"
+      },
+      {
+        "name": "run_proposal_foundation",
+        "status": "passed"
+      },
+      {
+        "name": "run_proposal_review",
+        "status": "passed"
+      },
+      {
+        "name": "run_recovery",
+        "status": "passed"
+      },
+      {
+        "name": "run_rfp_ingestion",
+        "status": "passed"
+      },
+      {
+        "name": "run_workspace_actor",
+        "status": "passed"
+      }
+    ],
+    "postgres_readiness_regression": "passed separately in a fresh disposable container",
+    "shell_syntax": "all runners and readiness helper passed bash -n"
+  },
+  "scope": "Local synthetic fixtures and disposable databases; hosted replacement run must be verified after push. Production data, workflows and scoring unchanged."
+}

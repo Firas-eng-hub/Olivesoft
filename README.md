@@ -48,7 +48,7 @@ Scheduled discovery queues complete relevant notices and holds incomplete ones f
 
 ## Local setup
 
-Use Node.js 22.8+ and npm for verification (CI uses Node 22); Bash/Python 3 and Docker are required for the full database test suite. Install dependencies:
+Use Node.js 22.8+ and npm for verification (CI uses Node 22); Poppler (`pdftotext`/`pdftoppm`) and Python 3 are required for PDF checks; Bash and Docker are required for the full database test suite. On Ubuntu, install the PDF tools with `sudo apt-get install poppler-utils python3`. Install dependencies:
 
 ```bash
 npm ci --prefix dashboard
