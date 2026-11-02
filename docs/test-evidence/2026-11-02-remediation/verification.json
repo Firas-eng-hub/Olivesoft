@@ -1,0 +1,81 @@
+{
+  "recordedAt": "2026-11-02T22:28:03.835241+00:00",
+  "scope": "Local synthetic fixtures and disposable PostgreSQL only; no hosted mutations or provider calls. Read-only n8n inventory recorded separately.",
+  "unitResults": "results.json",
+  "database": {
+    "run_claude_research_orchestration": {
+      "status": "passed",
+      "log": "run_claude_research_orchestration.log",
+      "sha256": "2380f06a6215ba97b08cfe8ee21e8af7cf066178dc296132a7339680ef36e56c"
+    },
+    "run_company_research": {
+      "status": "passed",
+      "log": "run_company_research.log",
+      "sha256": "a9fa0e7958a3443312cab98bb74dbba9e87ccf6579fa40d19311c69ebc7d02e4"
+    },
+    "run_country_sources": {
+      "status": "passed",
+      "log": "run_country_sources.log",
+      "sha256": "3692cb3334f4b3f6900a62042facba9b44d88f8c3a55eac9da34b654b6064ad9"
+    },
+    "run_part1": {
+      "status": "passed",
+      "log": "run_part1.log",
+      "sha256": "79c75c7acea134e9d9c1496e6b4cd22c2836fca9a459d9494166b844c6b5079c"
+    },
+    "run_proposal_content": {
+      "status": "passed",
+      "log": "run_proposal_content.log",
+      "sha256": "c0216018d52293b575219198b06db46f5738e1ee2a08e7b2db2abe6c22443acf"
+    },
+    "run_proposal_delivery": {
+      "status": "passed",
+      "log": "run_proposal_delivery.log",
+      "sha256": "f734bcd1e76587b022b95a02dd47d8c3065cb1821c593691e507e73fa5deadaf"
+    },
+    "run_proposal_foundation": {
+      "status": "passed",
+      "log": "run_proposal_foundation.log",
+      "sha256": "5449eb930e6dfa52bed9cdab62d3e0b07960e2605f62fb3276ae3eec7977b7f3"
+    },
+    "run_proposal_review": {
+      "status": "passed",
+      "log": "run_proposal_review.log",
+      "sha256": "e498939c18480da73fc4b9e851a846f1584723b8ab376a0c02dc602b3e08db7c"
+    },
+    "run_recovery": {
+      "status": "passed",
+      "log": "run_recovery.log",
+      "sha256": "68183fce3e5414b7661f39e5dba45a1b78282d33e0b4abb411e6cee2763085c4"
+    },
+    "run_rfp_ingestion": {
+      "status": "passed",
+      "log": "run_rfp_ingestion.log",
+      "sha256": "bc8f33570037b851f9c11829b640d369e5448114551a014738c171f861888ae1"
+    },
+    "run_workspace_actor": {
+      "status": "passed",
+      "log": "run_workspace_actor.log",
+      "sha256": "a16a9ec29c79426d3e7620454a47125a7e48b656c9f92b0901486702ae3b1783"
+    }
+  },
+  "databaseRestoreSeconds": [
+    3,
+    4,
+    27
+  ],
+  "restoreScope": "Tiny synthetic database only; Storage/n8n credential/key restore and production backup coverage unmeasured.",
+  "build": {
+    "status": "passed",
+    "log": "build.log"
+  },
+  "browser": {
+    "live-only": "passed in earlier-browser-run.log",
+    "proposal-workspace": "passed in earlier-browser-run.log",
+    "opportunity-pipeline": "passed in pipeline-browser.log after mobile CSS fix",
+    "earlierRunFailure": "Earlier aggregate run failed the pipeline mobile overflow check; focused rerun passed after correcting shell.css.",
+    "scope": "Mocked APIs; no production login or artifact verification."
+  },
+  "concurrentWork": "Commit a664691 included landing-page changes and most remediation files. Final CSS/backend-permission changes remained in working tree during final checks. No history rewrite or production release performed.",
+  "openGates": "See docs/remediation/recovery-and-rollout.md; all review/release gates remain unchecked."
+}

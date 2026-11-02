@@ -5,7 +5,9 @@ BEGIN;
 DO $$ BEGIN
  IF NOT EXISTS(SELECT FROM pg_roles WHERE rolname='olivesoft_n8n') THEN CREATE ROLE olivesoft_n8n NOLOGIN; END IF;
 END $$;
-GRANT USAGE ON SCHEMA public, proposal_private TO olivesoft_n8n;
+GRANT USAGE ON SCHEMA public, proposal_private, auth, extensions TO olivesoft_n8n;
+GRANT SELECT(id,is_anonymous) ON auth.users TO olivesoft_n8n;
+GRANT EXECUTE ON FUNCTION extensions.digest(bytea,text) TO olivesoft_n8n;
 DO $$ DECLARE r record; BEGIN
  FOR r IN SELECT c.oid::regclass AS name,c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','proposal_private') AND c.relkind IN ('r','p','v','m','S')

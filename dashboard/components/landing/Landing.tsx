@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, MotionConfig, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import {
-  ArrowRightIcon, BooksIcon, BuildingsIcon, CheckCircleIcon, FileTextIcon, MagnifyingGlassIcon,
-  PlusIcon, PresentationChartIcon, QuotesIcon, ShieldCheckIcon, TargetIcon, XIcon,
-} from "@phosphor-icons/react";
+import { animate, motion, MotionConfig, useInView, useReducedMotion, useScroll } from "motion/react";
+import { ArrowRightIcon, BooksIcon, BuildingsIcon, PlusIcon, PresentationChartIcon, QuotesIcon, ShieldCheckIcon, TargetIcon } from "@phosphor-icons/react";
 import { Wordmark } from "@/components/brand/OliveMark";
+import SignalField from "./SignalField";
+import MagneticMark from "./MagneticMark";
+import Marquee from "./Marquee";
+import TenderStory from "./TenderStory";
+import FitSimulator from "./FitSimulator";
+import DeckCarousel from "./DeckCarousel";
+import { useMagnetic, useTilt } from "./interaction";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -22,7 +26,7 @@ function Reveal({ children, className, delay = 0, as = "div" }: { children: Reac
 /* ------------------------------------------------------------------ */
 /* Navigation                                                         */
 /* ------------------------------------------------------------------ */
-const navLinks = [{ href: "#how", label: "How it works" }, { href: "#benefits", label: "Benefits" }, { href: "#faq", label: "FAQ" }];
+const navLinks = [{ href: "#how", label: "How it works" }, { href: "#scoring", label: "Try the scoring" }, { href: "#faq", label: "FAQ" }];
 
 function Nav() {
   const [open, setOpen] = useState(false);
@@ -53,97 +57,54 @@ function Nav() {
 /* ------------------------------------------------------------------ */
 /* Hero mark: the logo's own dots fly in from scattered signals and   */
 /* drift apart again as the hero scrolls away.                        */
-/* ------------------------------------------------------------------ */
-const dots: [number, number, number][] = [
-  [26, 4, 2.1], [19, 7, 2], [13, 11, 1.8], [9, 16, 1.7], [22, 12, 2.2], [16, 16, 2], [10, 22, 2], [5, 27, 1.5],
-  [25, 20, 2.3], [18, 23, 2.2], [12, 28, 2.1], [6, 33, 1.7], [26, 28, 2.3], [19, 31, 2.2], [13, 36, 2.1], [8, 41, 1.7],
-  [25, 36, 2.2], [19, 40, 2], [13, 45, 1.9], [20, 48, 1.7], [25, 45, 2], [26, 52, 1.8],
-];
-const leaf = "M31 3c8 2 14 8 16 17 4 16-4 29-17 35V42c7-4 11-10 12-17-4 5-8 7-12 8v-8c6-2 10-8 10-15-3 4-6 7-10 8V4l1-1Z";
-const SCALE = 6;
-const stops: [number, [number, number, number]][] = [[0, [81, 233, 184]], [0.55, [18, 217, 200]], [1, [19, 166, 218]]];
-function logoColor(x: number, y: number) {
-  // Project onto the logo's gradient axis (6,8) → (44,52), then interpolate its three stops.
-  const dx = 38, dy = 44;
-  const t = Math.min(1, Math.max(0, ((x - 6) * dx + (y - 8) * dy) / (dx * dx + dy * dy)));
-  const i = t <= stops[1][0] ? 0 : 1;
-  const [t0, c0] = stops[i], [t1, c1] = stops[i + 1];
-  const k = (t - t0) / (t1 - t0);
-  return `rgb(${c0.map((value, j) => Math.round(value + (c1[j] - value) * k)).join(",")})`;
-}
-const scatter = dots.map((_, index) => {
-  const angle = index * 2.39996; // golden angle keeps the cloud even
-  const radius = 170 + ((index * 53) % 130);
-  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius * 0.8 };
-});
 
-function Dot({ index, progress, still }: { index: number; progress: MotionValue<number>; still: boolean }) {
-  const [cx, cy, r] = dots[index];
-  const out = scatter[index];
-  const driftX = useTransform(progress, [0, 1], [0, still ? 0 : out.x * 0.9]);
-  const driftY = useTransform(progress, [0, 1], [0, still ? 0 : out.y * 0.9]);
-  const size = r * 2 * SCALE;
-  return <motion.span className="mark-dot-wrap" style={{ left: cx * SCALE - size / 2, top: cy * SCALE - size / 2, width: size, height: size, x: driftX, y: driftY }}>
-    <motion.span className="mark-dot" style={{ background: logoColor(cx, cy) }}
-      initial={{ opacity: 0, x: out.x, y: out.y, scale: 0.35 }} animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      transition={{ duration: 1.3, delay: 0.25 + index * 0.035, ease }} />
+/* ------------------------------------------------------------------ */
+/* Hero: particle field, magnetic mark, masked headline, magnetic CTA */
+/* ------------------------------------------------------------------ */
+const headline = [["Find", "the", "tenders", "you", "can", "win."], ["Answer", "them", "with", "proof."]];
+const sources = ["TED", "BOAMP", "Find a Tender", "HAICOP"];
+
+function MagneticCta({ href, children, size = "button-lg" }: { href: string; children: ReactNode; size?: string }) {
+  const magnet = useMagnetic(8);
+  return <motion.span className="lp-magnet" style={magnet.style} {...magnet.handlers}>
+    <Link href={href} className={`lp-btn lp-btn-primary ${size}`}>{children}</Link>
   </motion.span>;
 }
 
-const chips = [
-  { label: "New notice", detail: "TED", className: "chip-a", icon: <MagnifyingGlassIcon size={14} weight="bold" /> },
-  { label: "Fit 82%", detail: "Matched", className: "chip-b", icon: <TargetIcon size={14} weight="bold" /> },
-  { label: "Proposal ready", detail: "PPTX · PDF", className: "chip-c", icon: <FileTextIcon size={14} weight="bold" /> },
-];
-
-function HeroMark({ progress }: { progress: MotionValue<number> }) {
-  const reduce = useReducedMotion() ?? false;
-  const leafOpacity = useTransform(progress, [0, 0.6], [1, reduce ? 1 : 0]);
-  const ringRotate = useTransform(progress, [0, 1], [0, reduce ? 0 : 40]);
-  return <div className="mark" aria-hidden="true">
-    <motion.span className="mark-ring ring-1" style={{ rotate: ringRotate }} />
-    <span className="mark-ring ring-2" />
-    <div className="mark-stage" style={{ width: 52 * SCALE, height: 58 * SCALE }}>
-      {dots.map((_, index) => <Dot key={index} index={index} progress={progress} still={reduce} />)}
-      <motion.svg className="mark-leaf" viewBox="0 0 52 58" style={{ opacity: leafOpacity }}>
-        <defs><linearGradient id="lp-leaf" x1="6" y1="8" x2="44" y2="52" gradientUnits="userSpaceOnUse"><stop stopColor="#51E9B8" /><stop offset=".55" stopColor="#12D9C8" /><stop offset="1" stopColor="#13A6DA" /></linearGradient></defs>
-        <motion.path d={leaf} fill="url(#lp-leaf)" initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.9, delay: 1.25, ease }} />
-      </motion.svg>
-    </div>
-    {chips.map((chip, index) => <motion.span key={chip.label} className={`mark-chip-pos ${chip.className}`} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 1.6 + index * 0.15, ease }}>
-      <span className="mark-chip"><span className="mark-chip-icon">{chip.icon}</span><span><span className="title-5">{chip.label}</span><span className="caption-5">{chip.detail}</span></span></span>
-    </motion.span>)}
-  </div>;
-}
-
-const sources = ["TED", "BOAMP", "Find a Tender", "HAICOP"];
-
 function Hero() {
   const ref = useRef<HTMLElement>(null);
+  const mark = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  return <section className="lp-hero" ref={ref} aria-labelledby="hero-title">
-    <div className="lp-hero-copy">
-      <motion.h1 id="hero-title" className="heading-1 lp-hero-title" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }}>
-        Find the tenders you can win.<br />Answer them with proof.
-      </motion.h1>
-      <motion.p className="body-3 lp-hero-sub" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.12, ease }}>
-        OliveSoft reads public tender sources every morning, scores each notice against your own CVs and references, and drafts an editable proposal once your team says yes.
-      </motion.p>
-      <motion.div className="lp-hero-actions" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.24, ease }}>
-        <Link href="/workspace" className="lp-btn lp-btn-primary button-lg">Open the workspace <ArrowRightIcon size={18} weight="bold" /></Link>
-      </motion.div>
-      <motion.div className="lp-proof" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.5, ease }}>
-        <span className="caption-4">Daily scan of</span>
-        <ul>{sources.map((source) => <li key={source} className="caption-3">{source}</li>)}</ul>
-      </motion.div>
+  let word = 0;
+  return <section className="lp-hero-wrap" ref={ref} aria-labelledby="hero-title">
+    <SignalField mode="hero" targetRef={mark} />
+    <div className="lp-hero">
+      <div className="lp-hero-copy">
+        <h1 id="hero-title" className="heading-1 lp-hero-title">
+          {headline.map((line, lineIndex) => <span key={lineIndex} className="lp-hero-line">{line.map((text, position) => {
+            const delay = 0.1 + word++ * 0.06;
+            // Left to right tone from #FFFFFF to #9B9B9B along each line.
+            const shade = Math.round(255 - (255 - 155) * (line.length > 1 ? position / (line.length - 1) : 0));
+            return <span key={text} className="lp-word-mask"><motion.span className="lp-word" style={{ color: `rgb(${shade},${shade},${shade})` }} initial={{ y: "110%" }} animate={{ y: "0%" }} transition={{ duration: 0.9, delay, ease }}>{text}</motion.span></span>;
+          })}{lineIndex === 0 && <br />}</span>)}
+        </h1>
+        <motion.p className="body-3 lp-hero-sub" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.7, ease }}>
+          OliveSoft reads public tender sources every morning, scores each notice against your own CVs and references, and drafts an editable proposal once your team says yes.
+        </motion.p>
+        <motion.div className="lp-hero-actions" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.85, ease }}>
+          <MagneticCta href="/workspace">Open the workspace <ArrowRightIcon size={18} weight="bold" /></MagneticCta>
+        </motion.div>
+        <motion.div className="lp-proof" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 1.1, ease }}>
+          <span className="caption-4">Daily scan of</span>
+          <ul>{sources.map((source) => <li key={source} className="caption-3">{source}</li>)}</ul>
+        </motion.div>
+        <motion.span className="caption-5 lp-muted lp-hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 2.2, ease }}>Move your cursor through the signals, or click to send a pulse.</motion.span>
+      </div>
+      <MagneticMark ref={mark} progress={scrollYProgress} />
     </div>
-    <HeroMark progress={scrollYProgress} />
   </section>;
 }
 
-/* ------------------------------------------------------------------ */
-/* Tagline reveal: words light up one at a time past a trigger line.  */
-/* ------------------------------------------------------------------ */
 const taglineLines = ["Every requirement gets an answer.", "Every answer points to a document", "your team already owns."];
 
 function TaglineReveal() {
@@ -176,38 +137,27 @@ function TaglineReveal() {
 
 /* ------------------------------------------------------------------ */
 /* Problem to solution                                                */
-/* ------------------------------------------------------------------ */
-const before = ["Hours spent skimming portals for anything relevant", "Fit judged on instinct and discovered too late", "Proposals rebuilt from old decks, with claims nobody can trace"];
-const after = ["Relevant notices arrive scored, every morning", "Each requirement marked supported, partial or unknown, with the quote", "A first deck drafted from your own evidence, ready to edit"];
-
-function Problem() {
-  return <section className="lp-section" aria-labelledby="problem-title">
-    <Reveal className="lp-section-head">
-      <span className="caption-3 lp-eyebrow">The problem</span>
-      <h2 id="problem-title" className="heading-3">Stop reading notices that were never a fit.</h2>
-    </Reveal>
-    <div className="lp-compare">
-      <Reveal className="lp-card lp-compare-card">
-        <span className="title-4 lp-compare-label">Without OliveSoft</span>
-        <ul>{before.map((item) => <li key={item} className="body-6"><span className="lp-mark-x"><XIcon size={12} weight="bold" /></span>{item}</li>)}</ul>
-      </Reveal>
-      <Reveal className="lp-card lp-compare-card is-after" delay={0.1}>
-        <span className="title-4 lp-compare-label">With OliveSoft</span>
-        <ul>{after.map((item) => <li key={item} className="body-6"><span className="lp-mark-check"><CheckCircleIcon size={14} weight="fill" /></span>{item}</li>)}</ul>
-      </Reveal>
-    </div>
-  </section>;
-}
 
 /* ------------------------------------------------------------------ */
-/* Benefits                                                           */
+/* Benefits: perspective tilt cards with a parallax icon layer        */
 /* ------------------------------------------------------------------ */
 const benefits = [
-  { icon: <TargetIcon size={20} />, title: "Only tenders worth your time", text: "Each notice is scored against your requirement matrix. A fit above 70% joins the pipeline on its own." },
-  { icon: <QuotesIcon size={20} />, title: "Evidence beside every requirement", text: "Supported, partial or unknown, with the exact quote from a CV, project or reference you uploaded." },
-  { icon: <BuildingsIcon size={20} />, title: "Buyer context with sources", text: "Sector, revenue or budget, past projects and partners. Every fact carries the page it came from." },
-  { icon: <PresentationChartIcon size={20} />, title: "An editable deck, not a PDF dump", text: "Native PowerPoint text you can change, plus a PDF, in English or French." },
+  { icon: <TargetIcon size={22} />, title: "Only tenders worth your time", text: "Each notice is scored against your requirement matrix. A fit above 70% joins the pipeline on its own." },
+  { icon: <QuotesIcon size={22} />, title: "Evidence beside every requirement", text: "Supported, partial or unknown, with the exact quote from a CV, project or reference you uploaded." },
+  { icon: <BuildingsIcon size={22} />, title: "Buyer context with sources", text: "Sector, revenue or budget, past projects and partners. Every fact carries the page it came from." },
+  { icon: <PresentationChartIcon size={22} />, title: "An editable deck, not a PDF dump", text: "Native PowerPoint text you can change, plus a PDF, in English or French." },
 ];
+
+function TiltCard({ item, index }: { item: typeof benefits[number]; index: number }) {
+  const tilt = useTilt(7);
+  return <Reveal as="li" className="lp-tilt-wrap" delay={index * 0.08}>
+    <motion.div className="lp-card lp-benefit" style={tilt.style} {...tilt.handlers}>
+      <motion.span className="lp-icon" style={tilt.layer}>{item.icon}</motion.span>
+      <h3 className="title-2">{item.title}</h3>
+      <p className="body-6 lp-muted">{item.text}</p>
+    </motion.div>
+  </Reveal>;
+}
 
 function Benefits() {
   return <section className="lp-section" id="benefits" aria-labelledby="benefits-title">
@@ -215,88 +165,44 @@ function Benefits() {
       <span className="caption-3 lp-eyebrow">Benefits</span>
       <h2 id="benefits-title" className="heading-3">What your bid team gets</h2>
     </Reveal>
-    <ul className="lp-benefits">{benefits.map((item, index) => <Reveal as="li" key={item.title} className="lp-card lp-benefit" delay={index * 0.08}>
-      <span className="lp-icon">{item.icon}</span>
-      <h3 className="title-2">{item.title}</h3>
-      <p className="body-6 lp-muted">{item.text}</p>
-    </Reveal>)}</ul>
+    <ul className="lp-benefits">{benefits.map((item, index) => <TiltCard key={item.title} item={item} index={index} />)}</ul>
   </section>;
 }
 
 /* ------------------------------------------------------------------ */
-/* A closer look: the evidence matrix                                 */
-/* ------------------------------------------------------------------ */
-const matrix = [
-  { id: "R1", text: "ISO 27001 certified delivery team", status: "Supported", tone: "ok", quote: "Certified under ISO/IEC 27001 since March 2021." },
-  { id: "R2", text: "Two references in toll collection", status: "Partial", tone: "part", quote: "One motorway tolling project delivered in 2023." },
-  { id: "R3", text: "German speaking project manager", status: "Unknown", tone: "unknown", quote: "No CV in the knowledge base confirms this." },
-];
-
-function Evidence() {
-  return <section className="lp-section lp-split" aria-labelledby="evidence-title">
-    <Reveal className="lp-split-copy">
-      <span className="caption-3 lp-eyebrow">A closer look</span>
-      <h2 id="evidence-title" className="heading-3">Proof beside every claim</h2>
-      <p className="body-3 lp-muted">Each requirement in the tender is checked against the documents in your knowledge base. When the evidence is not there, OliveSoft says unknown and tells you why, instead of guessing.</p>
-      <ul className="lp-ticks">
-        <li className="body-5"><CheckCircleIcon size={18} weight="fill" /> Mandatory requirements count double in the fit score</li>
-        <li className="body-5"><CheckCircleIcon size={18} weight="fill" /> Quotes are taken word for word from your files</li>
-      </ul>
-    </Reveal>
-    <Reveal className="lp-card lp-matrix" delay={0.1}>
-      <div className="lp-matrix-head"><span className="title-4">Requirement matrix</span><span className="caption-4 lp-muted">Fit 82%</span></div>
-      <ol>{matrix.map((row, index) => <motion.li key={row.id} className="lp-matrix-row" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.6, delay: 0.2 + index * 0.15, ease }}>
-        <div className="lp-matrix-top"><span className="caption-3 lp-muted">{row.id}</span><span className="title-4">{row.text}</span><span className={`caption-3 lp-status ${row.tone}`}>{row.status}</span></div>
-        <p className="caption-2 lp-quote"><QuotesIcon size={14} weight="fill" /> {row.quote}</p>
-      </motion.li>)}</ol>
-      <span className="caption-5 lp-muted lp-matrix-note">Example</span>
-    </Reveal>
-  </section>;
-}
-
-/* ------------------------------------------------------------------ */
-/* How it works                                                       */
-/* ------------------------------------------------------------------ */
-const steps = [
-  { icon: <MagnifyingGlassIcon size={22} />, title: "Detect", text: "Every morning at 06:00, new notices from four public sources are read, checked and saved. Incomplete notices are held with the reason." },
-  { icon: <TargetIcon size={22} />, title: "Qualify", text: "Requirements are matched against your knowledge base and the buyer is researched. A fit above 70% joins the pipeline on its own." },
-  { icon: <PresentationChartIcon size={22} />, title: "Respond", text: "Accept the opportunity, add your priorities and exclusions, then download an editable PPTX and a PDF." },
-];
-
-function Steps() {
-  return <section className="lp-section" id="how" aria-labelledby="how-title">
-    <Reveal className="lp-section-head">
-      <span className="caption-3 lp-eyebrow">How it works</span>
-      <h2 id="how-title" className="heading-3">From notice to proposal in three steps</h2>
-    </Reveal>
-    <ol className="lp-steps">{steps.map((step, index) => <Reveal as="li" key={step.title} className="lp-step" delay={index * 0.12}>
-      <span className="lp-step-head"><span className="lp-step-icon">{step.icon}</span><span className="caption-3 lp-muted">Step {index + 1}</span></span>
-      <h3 className="heading-5">{step.title}</h3>
-      <p className="body-6 lp-muted">{step.text}</p>
-    </Reveal>)}</ol>
-  </section>;
-}
-
-/* ------------------------------------------------------------------ */
-/* Facts strip (product facts only, no invented metrics)              */
+/* Facts strip: numbers count up the first time they are seen          */
 /* ------------------------------------------------------------------ */
 const facts = [
-  { value: "4", label: "public tender sources" },
-  { value: "70%", label: "fit to join the pipeline" },
-  { value: "5", label: "knowledge families" },
-  { value: "2", label: "formats, PPTX and PDF" },
-  { value: "EN · FR", label: "proposal languages" },
+  { value: 4, label: "public tender sources" },
+  { value: 70, suffix: "%", label: "fit to join the pipeline" },
+  { value: 5, label: "knowledge families" },
+  { value: 2, label: "formats, PPTX and PDF" },
+  { text: "EN · FR", label: "proposal languages" },
 ];
+
+function Count({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const seen = useInView(ref, { once: true, margin: "-60px" });
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(reduce ? value : 0);
+  useEffect(() => {
+    if (!seen) return;
+    if (reduce) { setShown(value); return; }
+    const controls = animate(0, value, { duration: 1.4, ease, onUpdate: (v) => setShown(Math.round(v)) });
+    return () => controls.stop();
+  }, [seen, value, reduce]);
+  return <span ref={ref} className="heading-4">{shown}{suffix}</span>;
+}
 
 function Facts() {
   return <section className="lp-section lp-facts-wrap" aria-label="Product facts">
-    <Reveal className="lp-card lp-facts">{facts.map((fact) => <div key={fact.label} className="lp-fact"><span className="heading-4">{fact.value}</span><span className="caption-2 lp-muted">{fact.label}</span></div>)}</Reveal>
+    <Reveal className="lp-card lp-facts">{facts.map((fact) => <div key={fact.label} className="lp-fact">
+      {fact.text ? <span className="heading-4">{fact.text}</span> : <Count value={fact.value ?? 0} suffix={fact.suffix} />}
+      <span className="caption-2 lp-muted">{fact.label}</span>
+    </div>)}</Reveal>
   </section>;
 }
 
-/* ------------------------------------------------------------------ */
-/* FAQ                                                                */
-/* ------------------------------------------------------------------ */
 const faqs = [
   { q: "Which tender sources does OliveSoft read?", a: "TED, BOAMP, Find a Tender and HAICOP. The scan runs every morning, and notices without a deadline or usable requirements are held for review with the reason." },
   { q: "How is the fit score calculated?", a: "From the requirement matrix. Each requirement is judged against your documents, and mandatory requirements count double." },
@@ -338,11 +244,14 @@ function Assurance() {
 }
 
 function FinalCta() {
-  return <section className="lp-section lp-final" aria-labelledby="final-title">
+  const mark = useRef<HTMLDivElement>(null);
+  return <section className="lp-final-wrap" aria-labelledby="final-title">
+    <SignalField mode="converge" targetRef={mark} />
     <Reveal className="lp-final-inner">
+      <div className="lp-final-mark" ref={mark} aria-hidden="true" />
       <h2 id="final-title" className="heading-2">Your next tender is<br />already published.</h2>
       <p className="body-3 lp-muted">Open the workspace with your team password and see this morning&apos;s notices.</p>
-      <Link href="/workspace" className="lp-btn lp-btn-primary button-lg">Open the workspace <ArrowRightIcon size={18} weight="bold" /></Link>
+      <MagneticCta href="/workspace">Open the workspace <ArrowRightIcon size={18} weight="bold" /></MagneticCta>
       <Link href="/proposals" className="lp-link body-5"><BooksIcon size={16} /> Or go to the proposal studio</Link>
     </Reveal>
   </section>;
@@ -355,11 +264,12 @@ export default function Landing() {
       <Nav />
       <main id="main">
         <Hero />
-        <Problem />
+        <Marquee />
+        <TenderStory />
         <TaglineReveal />
+        <FitSimulator />
         <Benefits />
-        <Evidence />
-        <Steps />
+        <DeckCarousel />
         <Facts />
         <Faq />
         <Assurance />
@@ -373,4 +283,3 @@ export default function Landing() {
     </div>
   </MotionConfig>;
 }
-

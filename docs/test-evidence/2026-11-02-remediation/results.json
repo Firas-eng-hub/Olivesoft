@@ -1,0 +1,100 @@
+{
+  "startedAt": "2026-11-02T22:26:47.321Z",
+  "sourceCommit": "a6646910f3eabba66b345b12b20c2c5041e4a83b",
+  "workingTreeStatus": "M dashboard/app/styles/shell.css\n M db/migrations/030_private_application_access.sql\n M db/tests/030_access_assertions.sql",
+  "trackedDiffSha256": "8df84744d1a5c5d4d24ac40a9cc4739feef39f84d8f59257afd67f9eaad7a099",
+  "sourceManifestSha256": "fd54891b668b323463420b385a4f5330d161c5123f43e3a35f01279bedc89b60",
+  "versions": {
+    "node": "v24.15.0",
+    "npm": "11.12.1",
+    "platform": "linux/x64"
+  },
+  "scope": "Local only; exported n8n graphs, disposable PostgreSQL, synthetic browser fixtures; no real AI/Auth/Storage calls.",
+  "requested": {
+    "db": false,
+    "browser": false
+  },
+  "suites": [
+    {
+      "name": "n8n",
+      "command": "node --test --test-isolation=none --test-reporter=tap n8n/tests/canva.test.js n8n/tests/company_research.test.js n8n/tests/country_sources.test.js n8n/tests/intake_workflows.test.js n8n/tests/knowledge_ingestion.test.js n8n/tests/match_benchmark.test.js n8n/tests/match_compatibility.test.js n8n/tests/opportunity_scan.test.js n8n/tests/orchestration_workflows.test.js n8n/tests/presentation_design.test.js n8n/tests/proposal_agents.test.js n8n/tests/proposal_content.test.js n8n/tests/proposal_delivery_failure.test.js n8n/tests/proposal_foundation.test.js n8n/tests/proposal_from_lead.test.js n8n/tests/proposal_review.test.js n8n/tests/prospect_research.test.js n8n/tests/rag_benchmark.test.js n8n/tests/rag_search.test.js n8n/tests/requirement_matching.test.js n8n/tests/research_backfill.test.js n8n/tests/rfp_ingestion.test.js n8n/tests/tender_uploads.test.js",
+      "cwd": ".",
+      "startedAt": "2026-11-02T22:26:47.478Z",
+      "finishedAt": "2026-11-02T22:26:49.707Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "counts": {
+        "tests": 149,
+        "pass": 149,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "n8n.log"
+    },
+    {
+      "name": "renderer",
+      "command": "npm test --prefix renderer",
+      "cwd": ".",
+      "startedAt": "2026-11-02T22:26:49.709Z",
+      "finishedAt": "2026-11-02T22:26:55.080Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "counts": {
+        "tests": 19,
+        "pass": 19,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "renderer.log"
+    },
+    {
+      "name": "dashboard",
+      "command": "node --test --test-isolation=none --test-reporter=tap dashboard/tests/acceptance-conflicts.test.cjs dashboard/tests/dashboard_intake.test.cjs dashboard/tests/dashboard_research.test.cjs dashboard/tests/opportunity-pipeline.test.cjs dashboard/tests/proposal-proxy.test.cjs dashboard/tests/proposal-session.test.cjs dashboard/tests/proposal-workflow-proxy.test.cjs dashboard/tests/rfp-proxy.test.cjs dashboard/tests/tender-upload.test.cjs",
+      "cwd": ".",
+      "startedAt": "2026-11-02T22:26:55.080Z",
+      "finishedAt": "2026-11-02T22:26:57.059Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "counts": {
+        "tests": 40,
+        "pass": 40,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "dashboard.log"
+    },
+    {
+      "name": "typecheck",
+      "command": "npm run typecheck --prefix dashboard",
+      "cwd": ".",
+      "startedAt": "2026-11-02T22:26:57.060Z",
+      "finishedAt": "2026-11-02T22:27:00.491Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "typecheck.log"
+    },
+    {
+      "name": "documentation",
+      "command": "node scripts/check-docs.mjs",
+      "cwd": ".",
+      "startedAt": "2026-11-02T22:27:00.492Z",
+      "finishedAt": "2026-11-02T22:27:00.555Z",
+      "exitCode": 0,
+      "signal": null,
+      "status": "passed",
+      "log": "documentation.log"
+    }
+  ],
+  "finishedAt": "2026-11-02T22:27:00.556Z",
+  "sourceFilesUnchangedDuringRun": true
+}
