@@ -1,9 +1,9 @@
-// Import-free adapter for future credential-bound n8n HTTP Request nodes.
+// Import-free adapter for the credential-bound HTTP Request nodes of workflow 28_canva.
 // No network, tokens, browser authorization, persistence or implicit import.
 function canvaAvailability(config = {}) {
   if (config.enabled !== true) return { state: 'unconfigured', canImport: false };
   if (config.authorized !== true) return { state: 'authorization_required', canImport: false };
-  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:meta:read'].every(s => config.scopes.includes(s))) {
+  if (!Array.isArray(config.scopes) || !['design:content:write', 'design:content:read', 'design:meta:read'].every(s => config.scopes.includes(s))) {
     return { state: 'missing_scopes', canImport: false };
   }
   return { state: 'available', canImport: true };
@@ -60,11 +60,73 @@ function canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOStrin
       'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };
 }
 
+function canvaExportRequest(designId, format, config) {
+  if (!canvaAvailability(config).canImport) throw Error('CANVA_NOT_AUTHORIZED');
+  if (typeof designId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(designId) || !['pptx', 'pdf'].includes(format)) throw Error('CANVA_INVALID_REQUEST');
+  // Whole design at default quality: the export replaces the current PPTX/PDF pair.
+  return { method: 'POST', url: 'https://api.canva.com/rest/v1/exports', headers: { 'Content-Type': 'application/json' },
+    body: { design_id: designId, format: { type: format } }, retryOnFail: false };
+}
+
+function canvaExportResult(body, expectedJobId) {
+  const job = body?.job;
+  if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id) ||
+      (expectedJobId !== undefined && job.id !== expectedJobId)) throw Error('CANVA_INVALID_JOB');
+  if (job.status === 'in_progress') return { jobId: job.id, state: 'exporting' };
+  if (job.status === 'failed') return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_FAILED' };
+  if (job.status !== 'success' || !Array.isArray(job.urls)) throw Error('CANVA_INVALID_RESULT');
+  // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.
+  if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };
+  let url;
+  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password ||
+      !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');
+  // Download URLs expire after 24 hours; fetch immediately, never persist them.
+  return { jobId: job.id, state: 'downloadable', downloadUrl: url.href };
+}
+
+// Code nodes have no crypto import: plain SHA-256 over a Buffer/Uint8Array, hex output.
+function canvaSha256(bytes) {
+  const k = [], h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];
+  for (let n = 2, found = 0; found < 64; n++) {
+    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+    if (prime) k[found++] = (Math.cbrt(n) % 1) * 4294967296 | 0;
+  }
+  const length = bytes.length, words = new Uint32Array(((length + 9 + 63) >> 6) << 4);
+  for (let i = 0; i < length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
+  words[length >> 2] |= 0x80 << (24 - (length % 4) * 8);
+  words[words.length - 1] = length * 8; words[words.length - 2] = Math.floor(length / 536870912);
+  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < words.length; off += 16) {
+    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[off + i] :
+      (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)) + w[i - 7] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 16];
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++) {
+      const t1 = hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i] | 0;
+      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;
+      hh = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;
+    }
+    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;
+    h[4] = h[4] + e | 0; h[5] = h[5] + f | 0; h[6] = h[6] + g | 0; h[7] = h[7] + hh | 0;
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+// Bytes downloaded from Canva become a private artifact only with the right signature and size.
+function canvaCheckedFile(bytes, kind) {
+  if (!bytes || typeof bytes.length !== 'number' || bytes.length < 5 || bytes.length > 26214400) throw Error('CANVA_INVALID_FILE');
+  const signature = kind === 'pptx' ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
+    : kind === 'pdf' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === '%PDF-';
+  if (!signature) throw Error('CANVA_INVALID_FILE');
+  return { kind, sizeBytes: bytes.length, sha256: canvaSha256(bytes),
+    mimeType: kind === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/pdf' };
+}
+
 function canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 }) {
-  if (!['import', 'status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');
+  if (!['import', 'export', 'status', 'export_status', 'design'].includes(operation) || !Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(status) || status < 0 || status > 599) throw Error('CANVA_INVALID_RETRY');
   if (status === 401 || status === 403) return { state: 'authorization_required', retry: false };
-  // POST timeout/5xx may already have created a design. Never blindly repeat it.
-  if (operation === 'import') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };
+  // POST timeout/5xx may already have created a design or export job. Never blindly repeat it.
+  if (operation === 'import' || operation === 'export') return { state: status === 0 || status >= 500 ? 'outcome_unknown' : 'failed', retry: false };
   if (attempt >= 6) return { state: 'paused', retry: false };
   if (status === 0 || status === 429 || status >= 500 || status === 200) {
     const seconds = Number.isFinite(retryAfterSeconds) ? Math.max(2, Math.min(60, retryAfterSeconds)) : 2;
@@ -73,4 +135,4 @@ function canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 
   return { state: 'failed', retry: false };
 }
 
-if (typeof module !== 'undefined') module.exports = { canvaAvailability, canvaRequest, canvaImportResult, canvaVerifiedDesign, canvaRetryDecision };
+if (typeof module !== 'undefined') module.exports = { canvaAvailability, canvaRequest, canvaImportResult, canvaVerifiedDesign, canvaExportRequest, canvaExportResult, canvaSha256, canvaCheckedFile, canvaRetryDecision };

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Check, Download, FileText, RotateCcw } from "lucide-react";
 import type { Lead } from "@/lib/types";
 import OliveMark from "@/components/brand/OliveMark";
+import CanvaActions from "./CanvaActions";
 import { proposalStageLabels, proposalStageOrder, proposalStatus, shortDate } from "./shared";
 
 function StageRail({ stage, failed }: { stage: string; failed: boolean }) {
@@ -23,6 +24,9 @@ export default function LiveProposalPanel({ lead, password, onDownload, onRetry,
   const draft = variant === "draft";
   const ready = p?.state === "ready";
   const [preview, setPreview] = useState<{ url: string | null; error: boolean }>({ url: null, error: false });
+  // The lead route resolves the current PDF on every request, so a Canva sync only needs a refetch.
+  const [filesVersion, setFilesVersion] = useState(0);
+  const reloadFiles = useCallback(() => setFilesVersion((value) => value + 1), []);
   useEffect(() => {
     if (!ready) return;
     const controller = new AbortController();
@@ -31,7 +35,7 @@ export default function LiveProposalPanel({ lead, password, onDownload, onRetry,
       .then(async (response) => { if (!response.ok) throw Error(); url = URL.createObjectURL(await response.blob()); setPreview({ url, error: false }); })
       .catch(() => { if (!controller.signal.aborted) setPreview({ url: null, error: true }); });
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
-  }, [lead.id, ready, p?.pdfId, password, draft]);
+  }, [lead.id, ready, p?.pdfId, password, draft, filesVersion]);
   const kicker = p?.state === "failed" ? "Generation failed" : draft ? "Automatic draft" : "Generating";
   return <div className="panel proposal-preview">
     {ready && preview.url
@@ -57,6 +61,7 @@ export default function LiveProposalPanel({ lead, password, onDownload, onRetry,
         <button className="btn btn-ghost btn-sm" disabled={!p?.pptxId} onClick={() => onDownload("pptx")}><Download size={15} /> PPTX</button>
       </div>
     </div>
+    {ready && <CanvaActions leadId={lead.id} password={password} variant={variant} onSynced={reloadFiles} />}
   </div>;
 }
 

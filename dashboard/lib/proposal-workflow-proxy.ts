@@ -50,7 +50,7 @@ export async function proposalWorkflowProxy(request: Request, connection: Connec
     const parts = typeof a.path === "string" ? a.path.split("/") : [];
     const mime = a.mimeType;
     const kind = mime === "application/pdf" ? "pdf" : "pptx";
-    if (a.id !== command.artifactId || a.proposalId !== command.proposalId || parts.length !== 4 || !UUID.test(parts[0]) || parts[1] !== command.proposalId || parts[2] !== "1" || parts[3] !== a.id || !(["application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation"].includes(mime)) || !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400 || !/^[a-f0-9]{64}$/.test(a.sha256) || typeof a.signedUrl !== "string") throw Error("METADATA");
+    if (a.id !== command.artifactId || a.proposalId !== command.proposalId || parts.length !== 4 || !UUID.test(parts[0]) || parts[1] !== command.proposalId || !/^[1-9][0-9]{0,5}$/.test(parts[2]) || parts[3] !== a.id || !(["application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation"].includes(mime)) || !Number.isSafeInteger(a.sizeBytes) || a.sizeBytes < 1 || a.sizeBytes > 26214400 || !/^[a-f0-9]{64}$/.test(a.sha256) || typeof a.signedUrl !== "string") throw Error("METADATA");
     const url = new URL(a.signedUrl.startsWith("/object/sign/") ? "/storage/v1" + a.signedUrl : a.signedUrl, STORAGE);
     if (url.origin !== STORAGE || url.username || url.password || url.hash || url.pathname !== "/storage/v1/object/sign/olivesoft-proposal-private/" + a.path || !url.searchParams.get("token")) throw Error("LOCATION");
     const file = await fetcher(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000) });

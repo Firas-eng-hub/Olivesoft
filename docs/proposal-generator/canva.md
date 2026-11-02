@@ -1,37 +1,62 @@
-# Phase 8 — Optional Canva integration
+# Canva round-trip (Phase 8 / execution plan Step 11)
 
-Implemented locally on 2026-10-15. The user explicitly chose **keep Canva unconfigured for this phase**. No OAuth, design creation, upload, account changes or production integration was attempted. Phase 9 remains unauthorized.
+**Status (2026-11-02):** built and tested locally, **not live**. The OAuth2 credential is connected and was checked with one read-only call. Migration 032 is not applied, workflow `28_canva` is not published, and `OLIVESOFT_N8N_CANVA` is unset, so the dashboard hides the Canva controls. Scenarios D and E below are still open.
 
-## Actual capability and configuration boundary
+## What it does
 
-Current tools expose `canva_search_designs`, `canva_get_design`, `canva_get_design_pages`, `canva_create_design` and `canva_import_design_from_url` (hosted `mcp__codex_apps__` names). Visibility is not evidence of authorization. Phase 0 recorded a successful empty search; this phase did not retest the account following the user's choice. No import/edit capability is verified.
+Under a ready proposal (accepted or draft), the workspace offers:
 
-The [official quickstart](https://www.canva.dev/docs/apps/quickstart/) was rechecked on 2026-10-15: Developer Portal clients use `https://api.canva.com/connect/v1/mcp`; waitlist clients use `https://mcp.canva.com/mcp`. Personal assistant clients may already offer the Canva connector. To configure later, connect Canva through the client's supported connector/settings flow and complete the Canva sign-in/consent screen yourself. For a custom MCP client, follow the quickstart's access-specific setup and registered redirect configuration. Do not paste client secrets or tokens into chat, Git or dashboard settings. After configuration, authorize a read-only search before testing any upload.
+- **Modifier dans Canva.** n8n imports the current private PPTX into the company Canva account, waits for the import, reads the design back and stores its verified edit link. The panel then shows **Ouvrir dans Canva**.
+- **Synchroniser depuis Canva.** n8n exports the design as PPTX and PDF, checks both files, stores them privately as a new artifact revision (`/<revision>/` path, `source='canva'`) and repoints the proposal's current PPTX/PDF to them. The inline preview and both downloads then serve the Canva version. Earlier files stay as history. The compliance review cache is cleared, so the panel shows "Review stale".
 
-The [documented MCP URL import](https://www.canva.dev/docs/apps/mcp/tools/import-design-from-url/) is for public HTTPS files. Its current hosted schema additionally exposes `design_file` with runtime conversion, while its description excludes local/private/agent-generated files. That extension is unverified; we do not use it or publish private proposal files to work around the restriction.
+Canva is optional. Every failure is recorded as a sanitized `errorCode` on the Canva row; the delivered PPTX/PDF and the delivery state are never touched.
 
-Production app authorization is separate. [REST authentication](https://www.canva.dev/docs/apps/rest-apis/authentication/) requires a registered app and redirect, user OAuth authorization code with PKCE, server-held client credentials, state verification and token lifecycle management. Refresh tokens rotate and require serialized refresh. The development connector cannot supply runtime credentials. Required scopes for this adapter are `design:content:write` for import/status and `design:meta:read` for design verification. Future n8n credentials should be named `OliveSoft Canva OAuth`; never export credential values. Multi-user deployment needs per-user credential selection and owner binding, not one shared Canva account.
+## Canva API facts used (canva.dev, rechecked 2026-11-02)
 
-## Adapter and integration contract
+| Need | Endpoint | Scope | Notes |
+|---|---|---|---|
+| Import PPTX | `POST /rest/v1/imports` | `design:content:write` | Raw bytes, `Content-Type: application/octet-stream`, `Import-Metadata: {"title_base64","mime_type"}` (title ≤ 50 chars). 20 req/min per user |
+| Import status | `GET /rest/v1/imports/{jobId}` | `design:content:write` | `in_progress` / `success` with `result.designs[]` (usually one; large imports split) / `failed` |
+| Design and edit link | `GET /rest/v1/designs/{id}` | `design:meta:read` | `urls.edit_url` is valid 30 days and only for the requesting user |
+| Export | `POST /rest/v1/exports` `{design_id, format:{type:"pptx"\|"pdf"}}` | `design:content:read` | 75 exports per 5 min and 500 per day per user. `license_required` if the design uses premium content the account lacks |
+| Export status | `GET /rest/v1/exports/{id}` | `design:content:read` | `job.urls[]`, download links valid 24 h on `export-download.canva.com` |
+| Token check | `GET /rest/v1/users/me` | none | Used once for the credential check |
 
-[canva.js](../../n8n/contracts/canva.js) is import-free source for credential-bound n8n HTTP Request/Code nodes. It is deliberately **not wired to a workflow or exposed by an application endpoint** while unconfigured. There is no dashboard enable flag that implies runtime availability. It provides:
+OAuth: authorization code with PKCE (S256), authorize `https://www.canva.com/api/oauth/authorize`, token `https://api.canva.com/rest/v1/oauth/token` with client Basic auth. Access tokens last about 4 hours. **Refresh tokens are single-use and rotate.** A private integration requires Canva Enterprise; this project uses an unreviewed public integration owned by the company account.
 
-- `canvaAvailability`: unconfigured, authorization required, missing scopes or available, based on trusted runtime credential state. Development MCP availability never enables it.
-- `canvaRequest`: fixed documented [binary import](https://www.canva.dev/docs/apps/rest-apis/reference/design-imports/create-design-import-job/), [import status](https://www.canva.dev/docs/apps/rest-apis/reference/design-imports/get-design-import-job/) and [Get design](https://www.canva.dev/docs/apps/rest-apis/reference/designs/get-design/) requests. Authorization is injected by the HTTP node credential, never returned in the request descriptor. Standard Buffer provides UTF-8 title Base64; no npm imports are required.
-- `canvaImportResult`: async pending/failure states, provider job identity validation and every design ID when Canva splits an import. Success alone does not expose a URL.
-- `canvaVerifiedDesign`: validates a matching authenticated Get design response and its actual HTTPS Canva edit URL. Never synthesize an edit URL from an ID. This validates provider metadata, not visual fidelity or independent browser editing.
-- `canvaRetryDecision`: at most six GET attempts with 2–60-second delays. Call only after an in-progress status or retriable transport response. Pause for explicit resumption after budget exhaustion. Do not repeat an ambiguous POST: a timeout/5xx may have created a design already. Reauthorize after 401/403.
+## Configuration (done 2026-11-02)
 
-Before enabling runtime import, an n8n caller must authenticate the Supabase user and authorize the existing private artifact using the Phase 7 ownership path; retrieve and verify its bytes/digest, then supply trusted metadata and the private binary property. A browser-provided `verified` flag is never authority. Preserve `{schema_version, job_id, lead_id, operation, input, result, warnings}` with one explicit result when wiring a sub-workflow. Keep the original successful PPTX and its delivery state independent from Canva.
+1. Canva Developer Portal: integration with the three scopes above and the n8n callback `https://<n8n host>/rest/oauth2-credential/callback` as redirect URL.
+2. n8n: generic **OAuth2 API** credential named **`canva`** (grant type PKCE, the two URLs above, scope `design:content:read design:content:write design:meta:read`, authentication Header), connected with the company Canva account. Only the name is recorded here.
+3. Check: a temporary inactive workflow called `GET /v1/users/me` through `canva` and got **HTTP 200 with a team user**. The workflow was deleted afterwards. No design was created.
 
-Remaining runtime wiring is blocked on configured OAuth: persist an owner/proposal/artifact-bound optional Canva run with the provider job ID immediately after POST; serialize starts and refresh; resume GET polling without re-uploading; verify all split design IDs; retain verified designs if another verification fails and report a partial result. Persist sanitized codes, never provider error text/tokens. An ambiguous POST needs reconciliation/manual intervention, not automatic re-import. These persistence and credential bindings are handoff requirements, **not implemented or live-tested functionality**. No SQL migration or hosted workflow was added for an unconfigured integration.
+## Implementation
 
-Returned edit URLs are temporary (currently documented as 30 days) and account-specific. Refresh Get design before presenting an old link; never reuse across owners. `Open in Canva` may appear only after authenticated verification for that owner and artifact. The current UI has no such link.
+- [n8n/contracts/canva.js](../../n8n/contracts/canva.js): import-free functions inlined into the Code nodes: request builders for import/export, result parsers (split imports and multi-file exports are refused), verified `https://www.canva.com/design/…` edit links, an import-free SHA-256 and file signature checks, and bounded retry decisions. An ambiguous POST (timeout/5xx) is never repeated automatically.
+- [db/migrations/032_canva_designs.sql](../../db/migrations/032_canva_designs.sql): `proposal_private.canva_designs` (RLS, backend-only) and `public.canva_api(actor, proposal, operation, input)`.
+  - `get/open/sync` claim a 10-minute lease. Only **one live Canva run at a time across all proposals**, because the shared credential's refresh token rotates.
+  - `open` returns a fresh current design without a run, re-reads an old link (`refresh`), resumes polling an interrupted import of the same PPTX (`poll`) or imports again (`import`). An import whose POST outcome was unknown is never resumed as a poll.
+  - `sync` requires a design made from the current files. A regeneration during the sync makes it fail with `CANVA_SYNC_STALE` instead of overwriting newer files.
+  - Artifacts accept revisions above 1 under `/<revision>/` with `source in ('generated','canva')`.
+- [n8n/scripts/export_canva.js](../../n8n/scripts/export_canva.js) generates [28_canva.json](../../n8n/workflows/28_canva.json): webhook `POST /webhook/olivesoft/v1/proposals/canva`, workspace identity from 16, answers 202 before any Canva call, then polls with 3-second waits. Deploy bindings by node: Canva HTTP nodes → `canva`, Storage nodes → `OliveSoft Supabase Storage`, Postgres → `Postgres account`, webhook → the existing webhook header auth.
+- Dashboard: [canva route](../../dashboard/app/api/leads/[id]/canva/route.ts), [lib/canva-proxy.ts](../../dashboard/lib/canva-proxy.ts) (transport only; only https Canva design links reach the browser) and [CanvaActions.tsx](../../dashboard/components/workspace/CanvaActions.tsx). The download proxy now accepts any positive revision folder.
 
-## Working fallback and acceptance checks
+## Tests (local, 2026-11-02)
 
-For a ready proposal, the workspace instructs the user to download the existing PPTX, sign into their own Canva account and upload it as a new design. It does not collect a pasted URL or imply that a manual upload was verified. Canva failure/unavailability cannot remove the PPTX.
+- `node --test n8n/tests/canva.test.js`: 8/8 (export parsing, SHA-256 against `node:crypto`, signatures, retry rules).
+- `db/tests/032_canva_assertions.sql`: leases, busy refusal, resume, refresh, revision repointing, history, stale sync, browser-role denial. Passed alone and after the full 006–029 chain.
+- `n8n/tests/canva.integration.js`: runs the exported graph against disposable PostgreSQL with Canva and Storage doubles: open, no-op reopen, sync to revision 2 with matching digests, replay, revoked token (401), split import, unknown POST then explicit retry. Docker runner: `bash db/tests/run_canva.sh`. Without Docker, use a local throwaway cluster: `OLIVESOFT_CANVA_PG_PORT=<port> node n8n/tests/canva.integration.js`.
+- `dashboard/tests/canva-proxy.test.cjs` plus the revision-folder download test; dashboard typecheck and production build.
 
-Mock/contract tests: `node --test n8n/tests/canva.test.js`. These cover unavailable authorization/scopes, binary metadata, async and split results, failures, ID mismatch, unsafe URL rejection, bounded retries and uncertain POST behavior. They do not prove Canva accepted a PPTX.
+These use doubles. They prove neither that Canva accepts our PPTX nor that Canva's export keeps the layout.
 
-Before acceptance, configure and authorize the user's connection, then separately configure production OAuth and runtime wiring; import a synthetic private fixture, record real job/design readback and verify the returned link in that same account. Compare representative cover, table, architecture and timeline pages against original PPTX previews, checking fonts/layout and selectable core elements. Real import, browser editing, visual parity, user ownership and runtime recovery tests remain blocked/unverified. Keep explicit parity warnings until reviewed. No Phase 8 acceptance gate is marked complete.
+## Rollout and acceptance (each step needs the user's go-ahead)
+
+1. Apply 032 to Supabase (after main's 030/031) and read back the table, function grants and the relaxed artifact checks.
+2. Import `28_canva`, bind the credentials above, publish, and check that the production webhook returns 403 without the API key.
+3. Set `OLIVESOFT_N8N_CANVA=1` in the dashboard's Vercel project and deploy.
+4. **Scenario D:** accepted proposal → Modifier dans Canva → edit one slide title → Synchroniser → the preview and both downloads show the edit, and the DB shows revision 2 with `source='canva'`. Record the IDs in `docs/proposal-generator/phase8/canva-live.json`.
+5. **Scenario E:** disconnect `canva` in n8n → Modifier dans Canva shows the authorization error inline, and the PPTX/PDF still download.
+6. Compare representative imported pages (cover, table, timeline) with the PPTX for font and layout drift before calling the round-trip accepted.
+
+Known limits: a regeneration or slide revision after a sync replaces the Canva files with a fresh render, and the old design then reads "out of date" until it is opened again. Edit links expire after 30 days and are refreshed on open. Files over the dashboard function's response limit may not download through Vercel.
