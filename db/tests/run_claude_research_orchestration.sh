@@ -16,7 +16,7 @@ else
   container="olivesoft-claude-test-$$"
   trap 'docker rm -fv "$container" >/dev/null 2>&1 || true' EXIT
   docker run --pull=never --detach --rm --name "$container" -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine >/dev/null
-  for attempt in {1..30}; do docker exec "$container" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+  for attempt in {1..30}; do docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 1; done
   q(){ if [[ "${1:-}" == "-f" ]]; then docker exec -i "$container" psql -U postgres -q -v ON_ERROR_STOP=1 < "$2"; else docker exec -i "$container" psql -U postgres -q -v ON_ERROR_STOP=1 "$@"; fi; }
 fi
 q -c "CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto WITH SCHEMA extensions; ALTER DATABASE postgres SET search_path = public, extensions;"
