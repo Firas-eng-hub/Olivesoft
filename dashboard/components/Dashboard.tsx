@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
+import { uploadTender } from "@/lib/tender-upload-client";
 import type { DashboardData, Lead, LeadStage } from "@/lib/types";
 import Knowledge from "@/components/Knowledge";
 import Discovery, { type DiscoveryItem } from "@/components/Discovery";
@@ -25,7 +26,11 @@ export default function Dashboard() {
   const [showModal, setShowModal] = useState(false);
   const [selectedDiscovery, setSelectedDiscovery] = useState<DiscoveryItem | null>(null);
   const [addAfterReview, setAddAfterReview] = useState(false);
-  const [acceptingLeadId, setAcceptingLeadId] = useState<string | null>(null);
+  const [accepting, setAccepting] = useState<Lead | null>(null);
+  const [details, setDetails] = useState<Record<string, Lead | null>>({});
+  const pendingReads = useRef(new Map<string, { epoch: number; promise: Promise<unknown> }>());
+  const readEpoch = useRef(0);
+  const detailVersions = useRef(new Map<string, number>());
   const [mobileNav, setMobileNav] = useState(false);
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
   const [focusSearch, setFocusSearch] = useState(false);
@@ -33,6 +38,7 @@ export default function Dashboard() {
   const intakeKeys = useRef(new Map<string, string>());
   const [detailTab, setDetailTab] = useState<DetailTab>("overview");
   // Refresh research: one click queues one job; the button stays disabled until the lead is reloaded.
+  const researchSnapshots = useRef(new Map<string, string>());
   const [researchQueued, setResearchQueued] = useState<Set<string>>(() => new Set());
   const [integration, setIntegration] = useState<"checking" | "unavailable" | "locked" | "live">("checking");
   const [workspacePassword, setWorkspacePassword] = useState("");
@@ -51,19 +57,17 @@ export default function Dashboard() {
     }).catch(() => { setIntegration("unavailable"); setAccessError("Could not verify the live connection. Please try again."); });
   }, []);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(timer); }, [toast]);
-  useEffect(() => {
-    if (integration !== "live" || !data?.jobs.some((job) => job.state === "queued" || job.state === "running")) return;
-    const timer = window.setInterval(() => {
-      void liveFetch().then((result) => setData(result as DashboardData)).catch(() => undefined);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  // The password and liveFetch closure are current when integration changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [integration, data?.jobs, workspacePassword]);
   const allLeads = data?.leads ?? [];
   const leads = allLeads.filter((lead) => lead.pipelineIncluded === true);
   const jobs = data?.jobs ?? [];
-  const selected = allLeads.find((lead) => lead.id === selectedId) ?? leads[0];
+  const selected = selectedId
+    ? (Object.hasOwn(details, selectedId) ? details[selectedId] ?? undefined : allLeads.find((lead) => lead.id === selectedId))
+    : leads[0];
+  const acceptingAvailable = !!accepting && (Object.hasOwn(details, accepting.id)
+    ? details[accepting.id] !== null : allLeads.some((lead) => lead.id === accepting.id));
+  function setAcceptingLeadId(id: string | null) {
+    setAccepting(id ? details[id] ?? allLeads.find((lead) => lead.id === id) ?? null : null);
+  }
   useEffect(() => { document.querySelector(".proposal-item.selected")?.scrollIntoView({ block: "nearest" }); }, [selectedId, view]);
   const selectedProposalJob = jobs.find((job) => job.leadId === (selected?.id ?? "") && job.operation === "proposal" && job.state === "running");
   const filtered = useMemo(() => leads.filter((lead) => {
@@ -96,9 +100,10 @@ export default function Dashboard() {
   })();
 
   async function liveFetch(path = "/api/overview", init: RequestInit = {}) {
+    if (init.method && init.method !== "GET") readEpoch.current++;
     const response = await fetch(path, { ...init, headers: { "x-olivesoft-upload-password": workspacePassword, ...init.headers }, cache: "no-store" });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Request failed. Please try again.");
+    if (!response.ok) throw Object.assign(new Error(result.error || "Request failed. Please try again."), { code: result.code });
     return result;
   }
   async function unlock(event: FormEvent) {
@@ -111,7 +116,7 @@ export default function Dashboard() {
   }
   async function refreshLive() {
     if (integration !== "live") return;
-    try { const result = await liveFetch(); setData(result as DashboardData); setToast({ message: "Opportunities refreshed", tone: "success" }); }
+    try { await refreshRef.current(); setToast({ message: "Opportunities refreshed", tone: "success" }); }
     catch (cause) { setToast({ message: cause instanceof Error ? cause.message : "Refresh failed.", tone: "error" }); }
   }
   function navigate(next: View) { setView(next); setMobileNav(false); setSearch(""); setFilter("all"); setMonthFilter(null); setSortByFit(false); }
@@ -125,39 +130,92 @@ export default function Dashboard() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
   useEffect(() => { if (!focusSearch || view !== "pipeline") return; searchInputRef.current?.focus(); setFocusSearch(false); }, [focusSearch, view]);
-  const proposalsInProgress = integration === "live" && view === "proposals" && (data?.leads ?? []).some((lead) => [lead.proposal, lead.draft].some((p) => p && ["queued", "running"].includes(p.state)));
-  const liveFetchRef = useRef(liveFetch);
-  liveFetchRef.current = liveFetch;
+  const refreshRef = useRef<() => Promise<void>>(async () => {});
+  refreshRef.current = async () => {
+    await refreshOverview();
+    for (const id of new Set([selectedId, accepting?.id].filter((id): id is string => !!id))) await refreshDetail(id);
+  };
   useEffect(() => {
-    if (!proposalsInProgress) return;
-    // Follow n8n generation status (workflow 24) while a proposal is being produced.
-    const timer = window.setInterval(() => { liveFetchRef.current().then((result) => setData(result as DashboardData)).catch(() => undefined); }, 5000);
-    return () => window.clearInterval(timer);
-  }, [proposalsInProgress]);
+    if (integration !== "live") return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let running = false;
+    async function tick() {
+      if (stopped || running || document.hidden) return;
+      running = true;
+      try { await refreshRef.current(); } catch { /* Preserve the last list on transient polling failures. */ }
+      finally { running = false; if (!stopped) timer = setTimeout(() => void tick(), 5000); }
+    }
+    function visibility() {
+      clearTimeout(timer);
+      if (document.hidden) { readEpoch.current++; return; }
+      void tick();
+    }
+    timer = setTimeout(() => void tick(), 5000);
+    document.addEventListener("visibilitychange", visibility);
+    return () => { stopped = true; readEpoch.current++; clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); };
+  }, [integration]);
+  useEffect(() => {
+    if (integration === "live" && selectedId) void refreshDetail(selectedId);
+  // Detail identity is independent of pipeline membership.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [integration, selectedId]);
   function openStage(stage: LeadStage) { navigate("pipeline"); setFilter(stage); }
   function openMonth(year: number, month: number) { navigate("pipeline"); setMonthFilter({ year, month }); }
   async function openLead(id: string) {
     setSelectedId(id); setDetailTab("overview"); navigate("lead");
-    setResearchQueued((current) => { if (!current.has(id)) return current; const next = new Set(current); next.delete(id); return next; });
-    if (integration === "live") {
-      try { const result = await liveFetch(`/api/overview?id=${encodeURIComponent(id)}`); setData((current) => current ? { ...current, leads: [...current.leads.filter((lead) => lead.id !== id), result.lead as Lead] } : current); }
-      catch (cause) { setToast({ message: cause instanceof Error ? cause.message : "Could not load opportunity details.", tone: "error" }); }
+  }
+  async function readOnce(path: string) {
+    const existing = pendingReads.current.get(path);
+    if (existing) {
+      if (existing.epoch === readEpoch.current) return existing.promise;
+      await existing.promise.catch(() => undefined);
+      return readOnce(path);
+    }
+    const pending = liveFetch(path).finally(() => pendingReads.current.delete(path));
+    pendingReads.current.set(path, { epoch: readEpoch.current, promise: pending });
+    return pending;
+  }
+  async function refreshOverview() {
+    const epoch = readEpoch.current;
+    const result = await readOnce("/api/overview");
+    if (epoch === readEpoch.current) setData(result as DashboardData);
+  }
+  async function refreshDetail(id: string) {
+    const epoch = readEpoch.current;
+    const version = (detailVersions.current.get(id) ?? 0) + 1;
+    detailVersions.current.set(id, version);
+    try {
+      const result = await readOnce(`/api/overview?id=${encodeURIComponent(id)}`) as { lead?: Lead };
+      if (epoch !== readEpoch.current || version !== detailVersions.current.get(id)) return;
+      const next = result.lead?.id === id ? result.lead : null;
+      setDetails((current) => ({ ...current, [id]: next }));
+      if (next && researchSnapshots.current.has(id) && researchSnapshots.current.get(id) !== JSON.stringify(next.prospect ?? null)) {
+        researchSnapshots.current.delete(id);
+        setResearchQueued((current) => { const updated = new Set(current); updated.delete(id); return updated; });
+      }
+    } catch {
+      if (epoch === readEpoch.current && version === detailVersions.current.get(id))
+        setDetails((current) => ({ ...current, [id]: null }));
     }
   }
+
   async function createTender(input: TenderInput) {
     if (integration === "live" && input.file) {
+      const file = input.file, fingerprint = JSON.stringify({ file: [file.name, file.size, file.lastModified], title: input.title, organization: input.organization, summary: input.summary, deadline: input.deadline });
       try {
-        const file = input.file, fingerprint = JSON.stringify({ file: [file.name, file.size, file.lastModified], title: input.title, organization: input.organization, deadline: input.deadline });
         let key = intakeKeys.current.get(fingerprint);
         if (!key) { key = crypto.randomUUID(); intakeKeys.current.set(fingerprint, key); }
-        const body = new FormData();
-        body.set("file", file); body.set("title", input.title); body.set("organization", input.organization); body.set("summary", input.summary); body.set("deadline", input.deadline);
-        const result = await liveFetch("/api/tenders", { method: "POST", headers: { "idempotency-key": key }, body });
+        const result = await uploadTender(file, { title: input.title, organization: input.organization, summary: input.summary, deadline: input.deadline }, key, liveFetch);
         setShowModal(false); setSelectedDiscovery(null); setAddAfterReview(false);
-        setData(await liveFetch() as DashboardData);
-        setToast({ message: `Tender file queued · ${Number(result.requirements)} quoted requirement${Number(result.requirements) === 1 ? "" : "s"}${result.warnings?.length ? ` · ${result.warnings[0]}` : ""}`, tone: "success" });
+        await refreshOverview();
+        const warnings = Array.isArray(result.warnings) ? result.warnings : [];
+        setToast({ message: `Tender file queued · ${Number(result.requirements)} quoted requirement${Number(result.requirements) === 1 ? "" : "s"}${warnings.length ? ` · ${warnings[0]}` : ""}`, tone: "success" });
         if (result.leadId) void openLead(String(result.leadId));
-      } catch (cause) { setToast({ message: cause instanceof Error ? cause.message : "Tender file intake failed.", tone: "error" }); }
+      } catch (cause) {
+        if (cause && typeof cause === "object" && "code" in cause && cause.code === "UPLOAD_EXPIRED") intakeKeys.current.delete(fingerprint);
+        setToast({ message: cause instanceof Error ? cause.message : "Tender file intake failed.", tone: "error" });
+      }
       return;
     }
     if (integration === "live") {
@@ -174,8 +232,7 @@ export default function Dashboard() {
           await liveFetch("/api/opportunities/pipeline", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ candidateId }) });
         }
         setShowModal(false); setSelectedDiscovery(null); setAddAfterReview(false);
-        const latest = await liveFetch();
-        setData(latest as DashboardData);
+        await refreshOverview();
         setToast({ message: result.jobId ? "Opportunity queued for analysis" : "Opportunity submitted", tone: "success" });
         if (result.leadId) void openLead(String(result.leadId));
       } catch (cause) { setToast({ message: cause instanceof Error ? cause.message : "Opportunity intake failed.", tone: "error" }); }
@@ -192,7 +249,7 @@ export default function Dashboard() {
         await liveFetch("/api/opportunities/pipeline", {
           method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ candidateId: item.id }),
         });
-        setData(await liveFetch() as DashboardData);
+        await refreshOverview();
       } else { return false; }
       setToast({ message: "Opportunity added to pipeline.", tone: "success" });
       return true;
@@ -202,8 +259,9 @@ export default function Dashboard() {
     }
   }
   async function acceptOpportunity(lead: Lead, guidance: AcceptanceGuidance): Promise<boolean> {
-    if (integration === "live") {
+    if (integration === "live" && acceptingAvailable && accepting?.id === lead.id) {
       try {
+        readEpoch.current++;
         const result = await liveFetch("/api/opportunities/accept", {
           method: "POST", headers: { "content-type": "application/json" },
           body: JSON.stringify({ leadId: lead.id, ...guidance }),
@@ -216,6 +274,7 @@ export default function Dashboard() {
           ? { ...item, proposal: { id: null, state: "queued", stage: "seeding", error: null, language: null, pptxId: null, pdfId: null, updatedAt: new Date().toISOString() } }
           : item) } : current);
         setToast({ message: "Opportunity accepted. Its proposal is being generated.", tone: "success" });
+        await refreshOverview(); await refreshDetail(lead.id);
         navigate("proposals"); setSelectedId(lead.id);
         return true;
       } catch (cause) {
@@ -250,6 +309,7 @@ export default function Dashboard() {
   }
   async function refreshResearch(lead: Lead) {
     if (integration !== "live" || researchQueued.has(lead.id)) return;
+    researchSnapshots.current.set(lead.id, JSON.stringify(lead.prospect ?? null));
     setResearchQueued((current) => new Set(current).add(lead.id));
     try {
       const result = await liveFetch(`/api/leads/${encodeURIComponent(lead.id)}/research`, { method: "POST", headers: { "idempotency-key": crypto.randomUUID() } });
@@ -292,7 +352,6 @@ export default function Dashboard() {
   if (!data) return <MotionProvider><LoadingScreen /></MotionProvider>;
 
   const live = integration === "live";
-  const accepting = acceptingLeadId ? allLeads.find((item) => item.id === acceptingLeadId) : undefined;
   const title = view === "lead" ? selected?.organization ?? viewTitles.lead : viewTitles[view];
 
   return <MotionProvider><div className="app-shell">
@@ -311,6 +370,7 @@ export default function Dashboard() {
         {view === "pipeline" && <PipelineView leads={leads} filtered={filtered} filter={filter} search={search} sortByFit={sortByFit} monthFilter={monthFilter} searchRef={searchInputRef}
           onFilter={setFilter} onSearch={setSearch} onSort={setSortByFit} onClearMonth={() => setMonthFilter(null)}
           onClearAll={() => { setMonthFilter(null); setFilter("all"); setSearch(""); setSortByFit(false); }} onAdd={() => setShowModal(true)} onOpen={(id) => void openLead(id)} />}
+        {view === "lead" && !selected && <section className="panel" role="status"><h2>Opportunity unavailable</h2><p>The selected opportunity could not be loaded.</p><button className="btn" onClick={() => void refreshDetail(selectedId)}>Retry details</button></section>}
         {view === "lead" && selected && <LeadView key={selected.id} lead={selected} jobs={jobs} tab={detailTab} live={live} researchQueued={researchQueued.has(selected.id)}
           onTab={setDetailTab} onBack={() => navigate("pipeline")} onAccept={() => setAcceptingLeadId(selected.id)} onRetry={() => void retryLead(selected)}
           onViewProposal={() => { navigate("proposals"); setSelectedId(selected.id); }} onRefreshResearch={() => void refreshResearch(selected)} />}
@@ -322,7 +382,7 @@ export default function Dashboard() {
       </main>
       <footer className="main-footer"><span>© {currentYear} OliveSoft</span></footer>
     </div>
-    {accepting && <AcceptanceDialog lead={accepting} onClose={() => setAcceptingLeadId(null)} onSave={(guidance) => acceptOpportunity(accepting, guidance)} />}
+    {accepting && <AcceptanceDialog key={accepting.id} lead={accepting} available={acceptingAvailable} onClose={() => setAcceptingLeadId(null)} onSave={(guidance) => acceptOpportunity(accepting, guidance)} />}
     {showModal && <NewTenderModal onClose={() => { setShowModal(false); setSelectedDiscovery(null); }} onCreate={createTender} discovery={selectedDiscovery} />}
     {toast && <div key={toast.message} className={`toast${toast.tone === "error" ? " toast-error" : ""}`} role={toast.tone === "error" ? "alert" : "status"}>{toast.tone === "error" ? <CircleAlert size={18} /> : <CircleCheck size={18} />}<span>{toast.message}</span><button onClick={() => setToast(null)} aria-label="Dismiss"><X size={15} /></button></div>}
   </div></MotionProvider>;

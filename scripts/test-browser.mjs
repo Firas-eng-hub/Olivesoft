@@ -27,7 +27,10 @@ try {
     }
     if (!ready) throw Error(`Local server ${port} was not ready within 30 seconds.`);
   }
-  for (const file of ['live-only', 'opportunity-pipeline', 'proposal-workspace']) {
+  const available = ['live-only', 'opportunity-pipeline', 'proposal-workspace'];
+  const selected = process.argv.slice(2);
+  if (selected.some(name => !available.includes(name))) throw Error('Unknown browser suite.');
+  for (const file of selected.length ? selected : available) {
     const code = await new Promise((resolve, reject) => {
       const child = spawn('node', [`dashboard/tests/${file}.browser.cjs`], { env: { ...env, BASE_URL: 'http://127.0.0.1:3107' }, stdio: 'inherit' });
       child.on('error', reject); child.on('exit', code => resolve(code));

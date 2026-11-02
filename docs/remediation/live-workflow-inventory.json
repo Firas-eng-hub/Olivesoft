@@ -1,0 +1,2309 @@
+{
+  "observedAt": "2026-11-02T22:02:45.068Z",
+  "scope": "Read-only MCP inventory; unavailable graphs explicitly recorded. No publication in this session.",
+  "workflows": [
+    {
+      "id": "zmS9cdIWyLRBg3zb",
+      "name": "07_job_runner",
+      "active": true,
+      "updatedAt": "2026-10-20T22:27:17.730Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "lJgFsy0Cs5fAwcI7",
+      "name": "oneoff_probe_codeglobals_202610202217",
+      "active": false,
+      "updatedAt": "2026-10-20T22:17:59.348Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "THlIjhYIJAdwVSZ8",
+      "name": "22_proposal_delivery",
+      "active": true,
+      "updatedAt": "2026-10-20T22:13:06.160Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "WGQVBtvVuPgjtD52",
+      "name": "oneoff_probe_contenturl_202610202211",
+      "active": false,
+      "updatedAt": "2026-10-20T22:11:15.390Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "7Ehz3wbDDD6UzAt2",
+      "name": "oneoff_probe_resumeurl_202610202207",
+      "active": false,
+      "updatedAt": "2026-10-20T22:07:13.700Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "1nspjntygwd5WWej",
+      "name": "knowledge_ingestion",
+      "active": true,
+      "updatedAt": "2026-10-20T21:58:02.610Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "HEZQc2ELKZTASdGb",
+      "name": "11_rag_evaluation",
+      "active": false,
+      "updatedAt": "2026-10-20T21:57:52.190Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "dvXGNUUukgVpkZgL",
+      "name": "OliveSoft Knowledge Upload to Supabase (draft)",
+      "active": true,
+      "updatedAt": "2026-10-20T21:57:38.899Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "xQWRueCw6zpLkfCT",
+      "name": "04_rag_search",
+      "active": true,
+      "updatedAt": "2026-10-20T21:57:26.188Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "KcJx8sBYnu7gO0rS",
+      "name": "25_opportunity_pipeline",
+      "active": true,
+      "updatedAt": "2026-10-20T21:57:08.814Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "Yg1Afj2FQsICaJ01",
+      "name": "19_proposal_content",
+      "active": true,
+      "updatedAt": "2026-10-20T21:56:42.503Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "ZTWLq7L4KEivVa0B",
+      "name": "17_rfp_ingestion",
+      "active": true,
+      "updatedAt": "2026-10-20T21:56:29.907Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "VP8TbYQVyHunpCTs",
+      "name": "09_actions",
+      "active": true,
+      "updatedAt": "2026-10-20T21:56:19.187Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "HFwm7nYrcDS4adfZ",
+      "name": "wf5_api",
+      "active": true,
+      "updatedAt": "2026-10-20T21:56:07.596Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "Z9o3eoHvDVpvFq1t",
+      "name": "23_proposal_review",
+      "active": true,
+      "updatedAt": "2026-10-20T21:55:42.969Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "oTzjlV0I1aI5k6NK",
+      "name": "oneoff_ablation_matching_b2-2026-10-20-28526338",
+      "active": false,
+      "updatedAt": "2026-10-20T21:37:16.223Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "N6SjbVEcKk8rPG2a",
+      "name": "oneoff_ablation_retrieval_hybrid_k5_202610202133",
+      "active": false,
+      "updatedAt": "2026-10-20T21:33:17.060Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "JwM8ApJ2X1wGwoBE",
+      "name": "oneoff_ablation_retrieval_balanced_k5_202610202129",
+      "active": false,
+      "updatedAt": "2026-10-20T21:29:49.849Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "7Ik6hVlHJuK84Y1I",
+      "name": "oneoff_ablation_retrieval_dense_k10_202610202126",
+      "active": false,
+      "updatedAt": "2026-10-20T21:26:45.138Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "32mUcgne5WBWjTHB",
+      "name": "oneoff_ablation_retrieval_dense_k5_202610202123",
+      "active": false,
+      "updatedAt": "2026-10-20T21:23:25.266Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "9RXlfrAqDJlMfke0",
+      "name": "05_requirement_matching",
+      "active": true,
+      "updatedAt": "2026-10-20T21:22:33.270Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "FZDPdetxYKATm6Sa",
+      "name": "oneoff_C1_knowledge_upload_202610202118",
+      "active": false,
+      "updatedAt": "2026-10-20T21:18:39.872Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "57uUzXfmPv7tjGxV",
+      "name": "oneoff_C1_knowledge_upload_202610202114",
+      "active": false,
+      "updatedAt": "2026-10-20T21:14:41.427Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "NIcpRKfvWYLleAzz",
+      "name": "oneoff_C1_reindex_202610202112",
+      "active": false,
+      "updatedAt": "2026-10-20T21:12:56.460Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "XPlSvNaaBmQkU7pJ",
+      "name": "oneoff_C1_knowledge_upload_202610202108",
+      "active": false,
+      "updatedAt": "2026-10-20T21:08:47.593Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "IXS9uExOSObNX1qw",
+      "name": "oneoff_C1_knowledge_upload_202610202106",
+      "active": false,
+      "updatedAt": "2026-10-20T21:06:20.877Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "Tw1vO9Oai2XjD7ed",
+      "name": "oneoff_B1_matching_benchmark_b1-2026-10-20-8f0aa175",
+      "active": false,
+      "updatedAt": "2026-10-20T20:47:25.921Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "qcN9uUV2kKWmfsO7",
+      "name": "02_prospect_research",
+      "active": true,
+      "updatedAt": "2026-10-20T20:19:58.993Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "uXGX8cBcvj6hFAYy",
+      "name": "26_simulated_feed",
+      "active": false,
+      "updatedAt": "2026-10-20T20:09:26.593Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "XSTtG2HuhwsrXG1V",
+      "name": "24_accept_and_generate",
+      "active": true,
+      "updatedAt": "2026-10-20T20:05:50.505Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "i4S6GuhlVYPwC3yk",
+      "name": "14_opportunity_scan",
+      "active": true,
+      "updatedAt": "2026-10-20T09:38:41.744Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "F9ynrtrOPJ98NskB",
+      "name": "15_opportunity_api",
+      "active": true,
+      "updatedAt": "2026-10-20T09:27:41.489Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "yCkgzoyxGkFdWFto",
+      "name": "wf2_prospect_research",
+      "active": true,
+      "updatedAt": "2026-10-19T20:30:22.029Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "hiy8UJ2hy94RQCJo",
+      "name": "wf1_tender_detection",
+      "active": true,
+      "updatedAt": "2026-10-19T20:30:20.746Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "jxvVMDP708OVUP2R",
+      "name": "18_company_research",
+      "active": true,
+      "updatedAt": "2026-10-19T19:15:01.646Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "SKQnENKBtWWmjPRb",
+      "name": "16_proposal_foundation",
+      "active": true,
+      "updatedAt": "2026-10-19T19:14:55.543Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "NhidllmAI7QRu5fZ",
+      "name": "21_presentation_render",
+      "active": true,
+      "updatedAt": "2026-10-15T18:31:27.587Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "fxxuvstKbaz2TFAY",
+      "name": "20_presentation_design",
+      "active": true,
+      "updatedAt": "2026-10-15T18:31:25.175Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "0mNs0bVednnezQkb",
+      "name": "wf5_api",
+      "active": false,
+      "updatedAt": "2026-09-30T13:10:25.027Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "WZmKWIoyOeqKEdbn",
+      "name": "06_proposal_generation",
+      "active": false,
+      "updatedAt": "2026-09-29T21:28:35.246Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "86QlLtck1aXhGt7C",
+      "name": "renderer_smoke",
+      "active": false,
+      "updatedAt": "2026-09-29T21:27:39.181Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "3qyIiBfrSWIGE0PD",
+      "name": "10_error_handler",
+      "active": true,
+      "updatedAt": "2026-09-29T21:06:31.089Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "HLRFqAAfEMRXhFbw",
+      "name": "00_intake",
+      "active": true,
+      "updatedAt": "2026-09-29T21:04:35.576Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "qAv8g1W1cXdgHiOk",
+      "name": "wf3 — RAG matching (final)",
+      "active": false,
+      "updatedAt": "2026-09-29T20:33:47.027Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "l1aGiB1lr6J49JTx",
+      "name": "wfrag modifier",
+      "active": false,
+      "updatedAt": "2026-09-29T20:33:27.194Z",
+      "availableInMCP": false
+    },
+    {
+      "id": "I3bURz1ImcNBPhqr",
+      "name": "tender_discovery",
+      "active": true,
+      "updatedAt": "2026-09-28T13:06:03.929Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "s3hsG3EMPMUWzBbK",
+      "name": "wf3_rag_matching",
+      "active": true,
+      "updatedAt": "2026-09-28T11:41:18.308Z",
+      "availableInMCP": true
+    },
+    {
+      "id": "o098JEjabb1bzglq",
+      "name": "wf4_proposal_generation",
+      "active": false,
+      "updatedAt": "2026-09-26T21:20:08.153Z",
+      "availableInMCP": true
+    }
+  ],
+  "graphs": [
+    {
+      "name": "07_job_runner",
+      "accessible": false,
+      "reason": "Workflow is not available in MCP. Enable MCP access from the workflow card in the workflows list, or from the workflow settings: https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/zmS9cdIWyLRBg3zb?settings=true"
+    },
+    {
+      "name": "02_prospect_research",
+      "id": "qcN9uUV2kKWmfsO7",
+      "versionId": "5802b604-9bbd-468c-a432-a23358a70f6b",
+      "activeVersionId": "5802b604-9bbd-468c-a432-a23358a70f6b",
+      "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "errorWorkflow": "3qyIiBfrSWIGE0PD"
+      },
+      "nodes": [
+        {
+          "name": "Called by wf1",
+          "type": "n8n-nodes-base.executeWorkflowTrigger",
+          "parameters": {
+            "inputSource": "passthrough"
+          }
+        },
+        {
+          "name": "Resolve Lead Id",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Load Lead",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Prospect Researcher",
+          "type": "@n8n/n8n-nodes-langchain.agent"
+        },
+        {
+          "name": "DeepSeek (agent)",
+          "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi"
+        },
+        {
+          "name": "Validate Prospect",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Insert Prospect",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Update Lead Status (researched)",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Return research envelope",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Build Error Payload",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Mark Lead Failed",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Build research brief",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Tavily search",
+          "type": "@n8n/n8n-nodes-langchain.toolHttpRequest"
+        },
+        {
+          "name": "Tavily extract",
+          "type": "@n8n/n8n-nodes-langchain.toolHttpRequest"
+        },
+        {
+          "name": "Research agent contract",
+          "type": "n8n-nodes-base.stickyNote"
+        }
+      ],
+      "connections": {
+        "Called by wf1": {
+          "main": [
+            [
+              {
+                "node": "Resolve Lead Id",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Resolve Lead Id": {
+          "main": [
+            [
+              {
+                "node": "Load Lead",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Load Lead": {
+          "main": [
+            [
+              {
+                "node": "Build research brief",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Prospect Researcher": {
+          "main": [
+            [
+              {
+                "node": "Validate Prospect",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Validate Prospect",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "DeepSeek (agent)": {
+          "ai_languageModel": [
+            [
+              {
+                "node": "Prospect Researcher",
+                "type": "ai_languageModel",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate Prospect": {
+          "main": [
+            [
+              {
+                "node": "Insert Prospect",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Insert Prospect": {
+          "main": [
+            [
+              {
+                "node": "Update Lead Status (researched)",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Build Error Payload",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Update Lead Status (researched)": {
+          "main": [
+            [
+              {
+                "node": "Return research envelope",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Build Error Payload",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Build Error Payload": {
+          "main": [
+            [
+              {
+                "node": "Mark Lead Failed",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Build research brief": {
+          "main": [
+            [
+              {
+                "node": "Prospect Researcher",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Tavily search": {
+          "ai_tool": [
+            [
+              {
+                "node": "Prospect Researcher",
+                "type": "ai_tool",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Tavily extract": {
+          "ai_tool": [
+            [
+              {
+                "node": "Prospect Researcher",
+                "type": "ai_tool",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "24_accept_and_generate",
+      "id": "XSTtG2HuhwsrXG1V",
+      "versionId": "5bdfc88a-86da-4c51-8db4-9ce8338c9be1",
+      "activeVersionId": "5bdfc88a-86da-4c51-8db4-9ce8338c9be1",
+      "settings": {
+        "saveManualExecutions": true,
+        "saveDataErrorExecution": "all",
+        "saveDataSuccessExecution": "all",
+        "executionTimeout": 900,
+        "errorWorkflow": "3qyIiBfrSWIGE0PD",
+        "timezone": "UTC",
+        "executionOrder": "v1",
+        "availableInMCP": true
+      },
+      "nodes": [
+        {
+          "name": "Start (accepted lead)",
+          "type": "n8n-nodes-base.executeWorkflowTrigger",
+          "parameters": {
+            "inputSource": "passthrough"
+          }
+        },
+        {
+          "name": "Accept flow contract",
+          "type": "n8n-nodes-base.stickyNote"
+        },
+        {
+          "name": "Validate lead",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Seed proposal",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Plan generation",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Seeded?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Needs offer text?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Mark rfp",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Ingest offer text",
+          "type": "n8n-nodes-base.executeWorkflow",
+          "workflowId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "ZTWLq7L4KEivVa0B"
+          }
+        },
+        {
+          "name": "Check offer text",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Offer analysed?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Ready to generate",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Mark generating",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Generate proposal",
+          "type": "n8n-nodes-base.executeWorkflow",
+          "workflowId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "THlIjhYIJAdwVSZ8"
+          }
+        },
+        {
+          "name": "Check generation",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Generated?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Mark result",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Mark failed",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Claim generation",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Claimed?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Build offer request",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Build generation request",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Return generation envelope",
+          "type": "n8n-nodes-base.code"
+        }
+      ],
+      "connections": {
+        "Start (accepted lead)": {
+          "main": [
+            [
+              {
+                "node": "Validate lead",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate lead": {
+          "main": [
+            [
+              {
+                "node": "Claim generation",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Seed proposal": {
+          "main": [
+            [
+              {
+                "node": "Plan generation",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Plan generation": {
+          "main": [
+            [
+              {
+                "node": "Seeded?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Seeded?": {
+          "main": [
+            [
+              {
+                "node": "Needs offer text?",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Mark failed",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Needs offer text?": {
+          "main": [
+            [
+              {
+                "node": "Mark rfp",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Ready to generate",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Mark rfp": {
+          "main": [
+            [
+              {
+                "node": "Build offer request",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Ingest offer text": {
+          "main": [
+            [
+              {
+                "node": "Check offer text",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Check offer text": {
+          "main": [
+            [
+              {
+                "node": "Offer analysed?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Offer analysed?": {
+          "main": [
+            [
+              {
+                "node": "Ready to generate",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Mark failed",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Ready to generate": {
+          "main": [
+            [
+              {
+                "node": "Mark generating",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Mark generating": {
+          "main": [
+            [
+              {
+                "node": "Build generation request",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Generate proposal": {
+          "main": [
+            [
+              {
+                "node": "Check generation",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Check generation": {
+          "main": [
+            [
+              {
+                "node": "Generated?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Generated?": {
+          "main": [
+            [
+              {
+                "node": "Mark result",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Mark failed",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Claim generation": {
+          "main": [
+            [
+              {
+                "node": "Claimed?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Claimed?": {
+          "main": [
+            [
+              {
+                "node": "Seed proposal",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Return generation envelope",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Build offer request": {
+          "main": [
+            [
+              {
+                "node": "Ingest offer text",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Build generation request": {
+          "main": [
+            [
+              {
+                "node": "Generate proposal",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Mark result": {
+          "main": [
+            [
+              {
+                "node": "Return generation envelope",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Mark failed": {
+          "main": [
+            [
+              {
+                "node": "Return generation envelope",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "17_rfp_ingestion",
+      "id": "ZTWLq7L4KEivVa0B",
+      "versionId": "e57e4fd1-a860-4d9f-b47f-14c2c9375e6f",
+      "activeVersionId": "e57e4fd1-a860-4d9f-b47f-14c2c9375e6f",
+      "settings": {
+        "saveExecutionProgress": false,
+        "saveManualExecutions": false,
+        "saveDataErrorExecution": "none",
+        "saveDataSuccessExecution": "none",
+        "timezone": "UTC",
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "errorWorkflow": "3qyIiBfrSWIGE0PD"
+      },
+      "nodes": [
+        {
+          "name": "POST RFP",
+          "type": "n8n-nodes-base.webhook",
+          "parameters": {
+            "httpMethod": "POST",
+            "path": "olivesoft/v1/proposals/rfp",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {
+              "binaryData": true,
+              "binaryPropertyName": "data"
+            }
+          }
+        },
+        {
+          "name": "Validate upload",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Valid upload?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Workspace identity",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Validate verified identity",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Verified user?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Reserve source",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Reservation result",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Source reserved?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Analyze source",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Analyzed?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Store private source",
+          "type": "n8n-nodes-base.httpRequest"
+        },
+        {
+          "name": "Confirm storage",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Analysis failed",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Finalize ingestion",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Format result",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Respond",
+          "type": "n8n-nodes-base.respondToWebhook"
+        },
+        {
+          "name": "Setup and boundaries",
+          "type": "n8n-nodes-base.stickyNote"
+        },
+        {
+          "name": "Called by workflow",
+          "type": "n8n-nodes-base.executeWorkflowTrigger",
+          "parameters": {
+            "inputSource": "passthrough"
+          }
+        },
+        {
+          "name": "Internal request",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Internal call?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Internal response",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "POST tender file",
+          "type": "n8n-nodes-base.webhook",
+          "parameters": {
+            "httpMethod": "POST",
+            "path": "olivesoft/v1/tenders/file",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {
+              "binaryData": true,
+              "binaryPropertyName": "data"
+            }
+          }
+        },
+        {
+          "name": "Validate tender file",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Tender file valid?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Route tender file",
+          "type": "n8n-nodes-base.switch"
+        },
+        {
+          "name": "Extract tender PDF",
+          "type": "n8n-nodes-base.extractFromFile"
+        },
+        {
+          "name": "Unzip tender DOCX",
+          "type": "n8n-nodes-base.compression"
+        },
+        {
+          "name": "Read tender DOCX",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Read tender TXT",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Check tender text",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Tender text usable?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "DeepSeek tender extraction",
+          "type": "n8n-nodes-base.httpRequest"
+        },
+        {
+          "name": "Validate tender extraction",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Requirements found?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Queue tender intake",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Tender intake result",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Respond tender file",
+          "type": "n8n-nodes-base.respondToWebhook"
+        }
+      ],
+      "connections": {
+        "POST RFP": {
+          "main": [
+            [
+              {
+                "node": "Validate upload",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate upload": {
+          "main": [
+            [
+              {
+                "node": "Valid upload?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Valid upload?": {
+          "main": [
+            [
+              {
+                "node": "Workspace identity",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Workspace identity": {
+          "main": [
+            [
+              {
+                "node": "Validate verified identity",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate verified identity": {
+          "main": [
+            [
+              {
+                "node": "Verified user?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Verified user?": {
+          "main": [
+            [
+              {
+                "node": "Reserve source",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Reserve source": {
+          "main": [
+            [
+              {
+                "node": "Reservation result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Reservation result": {
+          "main": [
+            [
+              {
+                "node": "Source reserved?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Source reserved?": {
+          "main": [
+            [
+              {
+                "node": "Analyze source",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Analyze source": {
+          "main": [
+            [
+              {
+                "node": "Analyzed?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Analyzed?": {
+          "main": [
+            [
+              {
+                "node": "Store private source",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Analysis failed",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Store private source": {
+          "main": [
+            [
+              {
+                "node": "Confirm storage",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Confirm storage": {
+          "main": [
+            [
+              {
+                "node": "Finalize ingestion",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Analysis failed": {
+          "main": [
+            [
+              {
+                "node": "Finalize ingestion",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Finalize ingestion": {
+          "main": [
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Format result": {
+          "main": [
+            [
+              {
+                "node": "Internal call?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Called by workflow": {
+          "main": [
+            [
+              {
+                "node": "Internal request",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Internal request": {
+          "main": [
+            [
+              {
+                "node": "Validate upload",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Internal call?": {
+          "main": [
+            [
+              {
+                "node": "Internal response",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Respond",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "POST tender file": {
+          "main": [
+            [
+              {
+                "node": "Validate tender file",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate tender file": {
+          "main": [
+            [
+              {
+                "node": "Tender file valid?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Tender file valid?": {
+          "main": [
+            [
+              {
+                "node": "Route tender file",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Respond tender file",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Route tender file": {
+          "main": [
+            [
+              {
+                "node": "Extract tender PDF",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Unzip tender DOCX",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Read tender TXT",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Extract tender PDF": {
+          "main": [
+            [
+              {
+                "node": "Check tender text",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Unzip tender DOCX": {
+          "main": [
+            [
+              {
+                "node": "Read tender DOCX",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Read tender DOCX": {
+          "main": [
+            [
+              {
+                "node": "Check tender text",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Read tender TXT": {
+          "main": [
+            [
+              {
+                "node": "Check tender text",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Check tender text": {
+          "main": [
+            [
+              {
+                "node": "Tender text usable?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Tender text usable?": {
+          "main": [
+            [
+              {
+                "node": "DeepSeek tender extraction",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Respond tender file",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "DeepSeek tender extraction": {
+          "main": [
+            [
+              {
+                "node": "Validate tender extraction",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate tender extraction": {
+          "main": [
+            [
+              {
+                "node": "Requirements found?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Requirements found?": {
+          "main": [
+            [
+              {
+                "node": "Queue tender intake",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Respond tender file",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Queue tender intake": {
+          "main": [
+            [
+              {
+                "node": "Tender intake result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Tender intake result": {
+          "main": [
+            [
+              {
+                "node": "Respond tender file",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "22_proposal_delivery",
+      "id": "THlIjhYIJAdwVSZ8",
+      "versionId": "d74b9688-fa3a-416c-aea1-3b5b630da9ee",
+      "activeVersionId": "d74b9688-fa3a-416c-aea1-3b5b630da9ee",
+      "settings": {
+        "saveExecutionProgress": false,
+        "saveManualExecutions": false,
+        "saveDataErrorExecution": "none",
+        "saveDataSuccessExecution": "none",
+        "executionTimeout": 540,
+        "timezone": "UTC",
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "binaryMode": "separate",
+        "errorWorkflow": "3qyIiBfrSWIGE0PD"
+      },
+      "nodes": [
+        {
+          "name": "POST proposal workflow",
+          "type": "n8n-nodes-base.webhook",
+          "parameters": {
+            "httpMethod": "POST",
+            "path": "olivesoft/v1/proposals/workflow",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          }
+        },
+        {
+          "name": "Validate request",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Request valid?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Workspace identity",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Validate verified identity",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Identity verified?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Claim delivery",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Claim result",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Download authorized?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Sign private PPTX",
+          "type": "n8n-nodes-base.httpRequest"
+        },
+        {
+          "name": "Download response",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Delivery claimed?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Neutral profiles",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Save absent profiles",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Profiles persisted?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Content operation",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Run existing content",
+          "type": "n8n-nodes-base.httpRequest"
+        },
+        {
+          "name": "Content ready?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Prepare render",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Design input",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Design ready?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Render editable PPTX",
+          "type": "n8n-nodes-base.httpRequest"
+        },
+        {
+          "name": "Validate rendered artifact",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Artifact valid?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Mark upload",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Upload permitted?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Restore artifact bytes",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Store private PPTX",
+          "type": "n8n-nodes-base.httpRequest"
+        },
+        {
+          "name": "Storage confirmed?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Restore PDF bytes",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Store private PDF",
+          "type": "n8n-nodes-base.httpRequest"
+        },
+        {
+          "name": "PDF storage confirmed?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Publish artifact",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Record delivery failure",
+          "type": "n8n-nodes-base.postgres"
+        },
+        {
+          "name": "Format result",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Respond",
+          "type": "n8n-nodes-base.respondToWebhook"
+        },
+        {
+          "name": "Called by workflow",
+          "type": "n8n-nodes-base.executeWorkflowTrigger",
+          "parameters": {
+            "inputSource": "passthrough"
+          }
+        },
+        {
+          "name": "Internal request",
+          "type": "n8n-nodes-base.code"
+        },
+        {
+          "name": "Internal call?",
+          "type": "n8n-nodes-base.if"
+        },
+        {
+          "name": "Internal response",
+          "type": "n8n-nodes-base.code"
+        }
+      ],
+      "connections": {
+        "POST proposal workflow": {
+          "main": [
+            [
+              {
+                "node": "Validate request",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate request": {
+          "main": [
+            [
+              {
+                "node": "Request valid?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Request valid?": {
+          "main": [
+            [
+              {
+                "node": "Workspace identity",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Workspace identity": {
+          "main": [
+            [
+              {
+                "node": "Validate verified identity",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate verified identity": {
+          "main": [
+            [
+              {
+                "node": "Identity verified?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Identity verified?": {
+          "main": [
+            [
+              {
+                "node": "Claim delivery",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Claim delivery": {
+          "main": [
+            [
+              {
+                "node": "Claim result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Claim result": {
+          "main": [
+            [
+              {
+                "node": "Download authorized?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Download authorized?": {
+          "main": [
+            [
+              {
+                "node": "Sign private PPTX",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Delivery claimed?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Sign private PPTX": {
+          "main": [
+            [
+              {
+                "node": "Download response",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Download response": {
+          "main": [
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Delivery claimed?": {
+          "main": [
+            [
+              {
+                "node": "Neutral profiles",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Neutral profiles": {
+          "main": [
+            [
+              {
+                "node": "Save absent profiles",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Save absent profiles": {
+          "main": [
+            [
+              {
+                "node": "Profiles persisted?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Profiles persisted?": {
+          "main": [
+            [
+              {
+                "node": "Content operation",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Record delivery failure",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Content operation": {
+          "main": [
+            [
+              {
+                "node": "Run existing content",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Run existing content": {
+          "main": [
+            [
+              {
+                "node": "Content ready?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Content ready?": {
+          "main": [
+            [
+              {
+                "node": "Prepare render",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Record delivery failure",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Prepare render": {
+          "main": [
+            [
+              {
+                "node": "Design input",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Design input": {
+          "main": [
+            [
+              {
+                "node": "Design ready?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Design ready?": {
+          "main": [
+            [
+              {
+                "node": "Render editable PPTX",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Record delivery failure",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Render editable PPTX": {
+          "main": [
+            [
+              {
+                "node": "Validate rendered artifact",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Validate rendered artifact": {
+          "main": [
+            [
+              {
+                "node": "Artifact valid?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Artifact valid?": {
+          "main": [
+            [
+              {
+                "node": "Mark upload",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Record delivery failure",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Mark upload": {
+          "main": [
+            [
+              {
+                "node": "Upload permitted?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Upload permitted?": {
+          "main": [
+            [
+              {
+                "node": "Restore artifact bytes",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Record delivery failure",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Restore artifact bytes": {
+          "main": [
+            [
+              {
+                "node": "Store private PPTX",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Store private PPTX": {
+          "main": [
+            [
+              {
+                "node": "Storage confirmed?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Storage confirmed?": {
+          "main": [
+            [
+              {
+                "node": "Restore PDF bytes",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Record delivery failure",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Restore PDF bytes": {
+          "main": [
+            [
+              {
+                "node": "Store private PDF",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Store private PDF": {
+          "main": [
+            [
+              {
+                "node": "PDF storage confirmed?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "PDF storage confirmed?": {
+          "main": [
+            [
+              {
+                "node": "Publish artifact",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Record delivery failure",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Publish artifact": {
+          "main": [
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Format result": {
+          "main": [
+            [
+              {
+                "node": "Internal call?",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Record delivery failure": {
+          "main": [
+            [
+              {
+                "node": "Format result",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Called by workflow": {
+          "main": [
+            [
+              {
+                "node": "Internal request",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Internal request": {
+          "main": [
+            [
+              {
+                "node": "Validate request",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "Internal call?": {
+          "main": [
+            [
+              {
+                "node": "Internal response",
+                "type": "main",
+                "index": 0
+              }
+            ],
+            [
+              {
+                "node": "Respond",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "15_opportunity_api",
+      "accessible": false,
+      "reason": "Workflow is not available in MCP. Enable MCP access from the workflow card in the workflows list, or from the workflow settings: https://dhiya-gvhtdshje3f0ehht.swedencentral-01.azurewebsites.net/workflow/F9ynrtrOPJ98NskB?settings=true"
+    }
+  ]
+}

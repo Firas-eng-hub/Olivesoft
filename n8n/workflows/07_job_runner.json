@@ -1027,7 +1027,11 @@
     "timezone": "Africa/Tunis",
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "errorWorkflow": "3qyIiBfrSWIGE0PD"
+    "errorWorkflow": "3qyIiBfrSWIGE0PD",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
   "tags": []
 }

@@ -372,7 +372,7 @@
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify({code:'CANDIDATE_CONFLICT',message:'Candidate is expired or conflicts with an existing review.'}) }}",
         "options": {
-          "responseCode": "={{ JSON.stringify({code:'NOT_ASSESSED',message:'Opportunity needs a completed fit assessment before acceptance.'}) }}"
+          "responseCode": 409
         }
       }
     },
@@ -389,7 +389,7 @@
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify({code:'INVALID_REVIEW',message:'Complete the title, organization, deadline, summary, and requirements.'}) }}",
         "options": {
-          "responseCode": "={{ JSON.stringify({code:'INVALID_ACCEPTANCE',message:'A lead ID and valid guidance fields are required.'}) }}"
+          "responseCode": 400
         }
       }
     },
@@ -809,7 +809,11 @@
   "settings": {
     "timezone": "Africa/Tunis",
     "executionOrder": "v1",
-    "errorWorkflow": "3qyIiBfrSWIGE0PD"
+    "errorWorkflow": "3qyIiBfrSWIGE0PD",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
   "tags": []
 }

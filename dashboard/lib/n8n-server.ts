@@ -18,7 +18,7 @@ export function authorized(request: Request, expected: string) {
 }
 
 export class N8nRequestError extends Error {
-  constructor(public readonly path: string, public readonly status: number) {
+  constructor(public readonly path: string, public readonly status: number, public readonly code?: string) {
     super(`n8n ${path} returned ${status}`);
   }
 }
@@ -28,8 +28,11 @@ export async function n8nRequest(origin: string, apiKey: string, path: string, i
     ...init,
     headers: { "api-key": apiKey, ...init.headers },
     cache: "no-store",
-    signal: AbortSignal.timeout(20000),
+    signal: init.signal ?? AbortSignal.timeout(20000),
   });
-  if (!response.ok) throw new N8nRequestError(path, response.status);
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new N8nRequestError(path, response.status, typeof body?.code === "string" ? body.code : undefined);
+  }
   return response.json() as Promise<unknown>;
 }

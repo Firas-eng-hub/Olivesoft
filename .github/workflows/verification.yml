@@ -1,0 +1,65 @@
+name: Verification
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main, dhiya, firas, nour]
+permissions:
+  contents: read
+jobs:
+  unit-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            dashboard/package-lock.json
+            renderer/package-lock.json
+      - run: npm ci --prefix dashboard
+      - run: npm ci --prefix renderer
+      - run: node scripts/migration-manifest.mjs
+      - run: node scripts/validate-deployment.mjs n8n/deploy/production.json
+      - run: bash scripts/test-all.sh
+      - run: npm run build --prefix dashboard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-evidence
+          path: .test-evidence
+          include-hidden-files: true
+  disposable-database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: docker pull postgres:16-alpine
+      - run: |
+          set -euo pipefail
+          for suite in db/tests/run_*.sh; do bash "$suite"; done
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci --prefix dashboard
+      - run: npm install --prefix /tmp/olivesoft-browser --no-save playwright@1.56.1
+      - run: /tmp/olivesoft-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: npm run build --prefix dashboard
+      - run: node scripts/test-browser.mjs
+        env:
+          PLAYWRIGHT_MODULE: /tmp/olivesoft-browser/node_modules/playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: .test-evidence
+          include-hidden-files: true

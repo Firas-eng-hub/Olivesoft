@@ -99,6 +99,14 @@ Scheduled opportunity discovery and RAG fit are now active scope by the user's 2
 - [ ] Review the [Phase 9 contract/runbook](docs/proposal-generator/email-compliance-revisions.md), draft-only email, every-extracted-requirement matrix, consistency/gap UI and selective slide regeneration evidence. No automatic Covered or sending claim.
 - [ ] Review the applied migration 013 and credential-bound/published workflow 23 in the [hosted evidence](docs/proposal-generator/phase9/cloud-workflows.json); authorize the Vercel team connection, deploy current dashboard/renderer source and enable server-only flags/local settings. Verify real two-account revision/draft/current-artifact behavior before acceptance; Phase 10 has not begun.
 
+
+## Production remediation (2026-11-02; review pending)
+
+- [ ] Review dashboard identity/polling and captured acceptance, direct private 10 MiB uploads, migrations 030/031, candidate recovery baseline/manifest and CI. See [review and rollout](docs/remediation/recovery-and-rollout.md).
+- [ ] Compare deployed schema/grants/functions with the baseline, verify actual anonymous denial and n8n access; publish reviewed workflow changes after drift inspection and bind workflow 27 credentials.
+- [ ] Verify editor restrictions, SMTP recovery, backup coverage/full recovery, required CI/review rotation, native PPTX/PDF visuals and a controlled live journey with execution/artifact evidence.
+- [ ] Resolve deferred authentication/access-control blockers, obtain business matching/capacity approval and approve demonstrated RPO/RTO before release.
+
 ## 2. Team & Ownership
 
 | Member | Branch | Primary responsibility | Supporting | Handoff deliverable |
@@ -134,7 +142,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done
 | 13 | `13_tender_discovery.json` | Dhiya | TED/Tavily search → reviewable tender suggestions | 🟨 |
 
 **Shared sub-workflow envelope:** `{schema_version, job_id, lead_id, operation, input, result, warnings}` — preserve it; return one explicit result object.
-**Contract rules:** stable requirement IDs & `asset_ref`; claim-level evidence (URL, title, timestamp, claim, excerpt); unknown budget/deadline stays `null`; artifact identity = stable provider file ID, never an expiring link; limits: upload 5 MB, top_k 5–20, list 50–100; validate with a reusable validator sub-workflow (don’t assume npm imports work in Code nodes).
+**Contract rules:** stable requirement IDs & `asset_ref`; claim-level evidence (URL, title, timestamp, claim, excerpt); unknown budget/deadline stays `null`; artifact identity = stable provider file ID, never an expiring link; limits: tender upload 10 MiB, top_k 5–20, list 50–100; validate with a reusable validator sub-workflow (don’t assume npm imports work in Code nodes).
 
 ---
 
@@ -485,3 +493,4 @@ pm run typecheck clean + color-freeze token audit (no color value added/removed 
 - 2026-11-02 — Frontend rebrand (presentation only; no API, `lib/*` or n8n change). New animated landing at `/` presenting every feature; the dashboard moved to `/workspace`; `/proposals` restyled. Dark aurora theme from the logo gradient, `motion` added for entrance animations, CSS split into `dashboard/app/styles/`, views extracted to `dashboard/components/workspace/`, UI copy English only, duplicate widgets removed (identical sparklines, pipeline summary strip). Verified locally: `npm run build` (typecheck included) passed, `node --test dashboard/tests/*.test.cjs` 35/35, and `scripts/test-browser.mjs` passed live-only, opportunity-pipeline and proposal-workspace with mocked APIs. Not yet verified on the hosted Vercel deployment.
 - 2026-11-02 — Dashboard performance and chart follow-up: removed all `backdrop-filter` blur (re-blurred every frame over the animated background), converted looping pulse/shimmer/flow animations to transform/opacity only, throttled the pointer spotlight to one update per frame, and replaced the momentum chart's cumulative line with bars that keep their identity and transition height on period switch or refresh. Build and 35/35 dashboard unit tests pass; browser suites were not re-run for this follow-up.
 - 2026-11-02 — Production copy pass: removed developer/status wording from the UI ("n8n connected", live chip, job IDs in toasts, "not configured"/"provisional"/"not performed" notes, disabled Canva button, unused instructions field) and reorganized the Knowledge page into an upload panel plus a document library grouped by family with search, sort, version, date and status. Build and 35/35 dashboard unit tests pass; browser suites not re-run.
+- 2026-11-02 — New landing page at `/`: assembling logo hero, problem/solution, word-by-word tagline reveal, benefits, evidence matrix example, three steps, product facts, FAQ, approval guarantee and final CTA; Geist typeface, flat black surfaces, Phosphor icons (new dependency), noindex metadata, branded 404 and skip link. Build and 35/35 dashboard unit tests pass; not visually reviewed in a browser. Legal links and an og:image are still missing.

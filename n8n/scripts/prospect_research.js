@@ -34,12 +34,13 @@ return [{json:{schema_version:1,job_id:$('Resolve Lead Id').first().json.job_id,
 
 function tool(name, x, y, description, url, body, placeholder, extra = {}) {
   return {
-    id: uid(name), name, type: '@n8n/n8n-nodes-langchain.toolHttpRequest', typeVersion: 1.1, position: [x, y],
+    retryOnFail: true, maxTries: 3, waitBetweenTries: 1000,
+    id: uid(name), name, type: 'n8n-nodes-base.httpRequestTool', typeVersion: 4.2, position: [x, y],
     parameters: {
       toolDescription: description, method: 'POST', url,
       authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
-      sendBody: true, specifyBody: 'json', jsonBody: body,
-      placeholderDefinitions: { values: [placeholder] }, ...extra,
+      sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify(' + body.replace('"{query}"', "$fromAI('query', 'Web search query, at most 200 characters', 'string')").replace('"{url}"', "$fromAI('url', 'One public https URL returned by search', 'string')") + ') }}',
+      options: { timeout: 30000, redirect: { redirect: { followRedirects: false } } }, ...extra,
     },
   };
 }
