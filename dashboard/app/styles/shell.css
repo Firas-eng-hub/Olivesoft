@@ -3,7 +3,7 @@
 /* ---------- Sidebar ---------- */
 .sidebar {
   position: sticky; top: 0; z-index: 2; flex: none; display: flex; flex-direction: column; width: var(--sidebar-width); height: 100vh; padding-bottom: 18px;
-  background: linear-gradient(180deg, rgba(6, 17, 29, 0.82), rgba(4, 12, 21, 0.86)); border-right: 1px solid var(--border); backdrop-filter: blur(20px);
+  background: linear-gradient(180deg, rgba(6, 17, 29, 0.82), rgba(4, 12, 21, 0.86)); border-right: 1px solid var(--border);
 }
 .sidebar-top { display: flex; align-items: center; height: 84px; padding: 0 22px; }
 .brand { border: 0; background: none; padding: 0; text-align: left; }
@@ -40,7 +40,7 @@
 .main-area { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  height: var(--topbar-height); padding: 0 36px; background: rgba(4, 11, 20, 0.62); border-bottom: 1px solid var(--border); backdrop-filter: blur(18px) saturate(140%);
+  height: var(--topbar-height); padding: 0 36px; background: rgba(4, 11, 20, 0.9); border-bottom: 1px solid var(--border);
 }
 .topbar-left, .topbar-right { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .breadcrumb { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--faint); font-size: 12.5px; }
@@ -64,8 +64,7 @@
 .access-back:hover { color: #8ff3e6; }
 .access-card {
   position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(100%, 440px); padding: 40px 36px 34px; text-align: center;
-  border-radius: var(--radius-xl); background: linear-gradient(165deg, rgba(18, 42, 62, 0.72), rgba(7, 18, 30, 0.72)); border: 1px solid rgba(126, 214, 228, 0.16);
-  backdrop-filter: blur(24px) saturate(150%); box-shadow: 0 50px 120px -30px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-xl); background: linear-gradient(165deg, rgba(16, 38, 57, 0.94), rgba(7, 18, 30, 0.94)); border: 1px solid rgba(126, 214, 228, 0.16); box-shadow: 0 50px 120px -30px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   animation: modal-in 0.7s var(--ease-spring);
 }
 .access-card::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px; background: var(--hairline); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
@@ -89,7 +88,7 @@
   .sidebar-open { transform: none; visibility: visible; }
   .mobile-only { display: grid !important; }
   .sidebar-top { justify-content: space-between; }
-  .mobile-scrim { display: block; position: fixed; inset: 0; z-index: 35; border: 0; background: rgba(2, 6, 12, 0.7); backdrop-filter: blur(4px); animation: fade 0.25s; }
+  .mobile-scrim { display: block; position: fixed; inset: 0; z-index: 35; border: 0; background: rgba(2, 6, 12, 0.7); animation: fade 0.25s; }
 }
 @media (max-width: 760px) {
   .topbar { height: 60px; padding: 0 16px; }

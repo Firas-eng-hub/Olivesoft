@@ -57,7 +57,7 @@ export default function OverviewView({ leads, live, avgFit, matchedCount, readyC
       <section className="panel trend-panel">
         <SectionTitle eyebrow="Momentum" title="Opportunities detected per month" action={<div className="segmented" role="group" aria-label="Chart period">
           {([{ id: "rolling", label: "12 months" }, { id: "year", label: String(currentYear) }] as { id: TrendPeriod; label: string }[]).map((option) => <button key={option.id} aria-pressed={trendPeriod === option.id} onClick={() => onPeriod(option.id)}>
-            {trendPeriod === option.id && <motion.span layoutId="period-pill" className="segmented-pill" />}<span>{option.label}</span>
+{option.label}
           </button>)}
         </div>} />
         <div className="trend-summary">
