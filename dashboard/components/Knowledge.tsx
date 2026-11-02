@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ArrowDown, BookOpen, BrainCircuit, CircleAlert, CloudUpload, Database, FileText, FolderOpen, LockKeyhole, Search, ShieldCheck, X } from "lucide-react";
+import { BookOpen, BrainCircuit, CloudUpload, Database, FileText, FolderOpen, LockKeyhole, Search, ShieldCheck, X } from "lucide-react";
 import { friendlyError } from "@/lib/copy";
 
 // Five knowledge families (RAG asset types cv, stack, project, client, tool); n8n 12/03 index them.
@@ -89,10 +89,69 @@ export default function Knowledge({ initialPassword = "" }: { initialPassword?: 
   const visible = queue.filter((item) => `${item.file.name} ${labels[item.kind]}`.toLowerCase().includes(query.toLowerCase()));
   const visibleDocuments = documents.filter((item) => `${item.name} ${labels[item.kind]} ${item.docId}`.toLowerCase().includes(query.toLowerCase()));
 
-  return <div className="view-enter knowledge-view">
-    <div className="page-heading"><div><div className="overline"><span className="overline-pulse" /> INTERNAL KNOWLEDGE</div><h1>Knowledge base<span className="heading-dot">.</span></h1><p>Upload OliveSoft CVs, expertise, project references, client portfolios and tools to power evidence-backed matching.</p></div><span className="knowledge-head-status" title={configured ? "Your files are stored securely" : "Uploads are being set up"}><span className={`tiny-dot ${configured ? "green" : "amber"}`} /> {configured ? "Storage active" : "Uploads coming soon"}</span></div>
-    <div className="knowledge-hero"><div className="knowledge-hero-copy"><span className="knowledge-kicker"><span className={`tiny-dot ${configured ? "green" : "amber"}`} /> {configured ? "SECURE PRIVATE STORAGE" : "UPLOADS COMING SOON"}</span><h2>From team experience<br />to <em>stronger proposals.</em></h2><p>Your team uploads files here. They're stored securely and privately, and used to build stronger, evidence-backed proposals.</p><div className="knowledge-hero-actions"><button className="hero-button" onClick={() => picker.current?.click()}>Choose files <CloudUpload size={16} /></button><span><ShieldCheck size={16} /> Files remain private until submitted</span></div></div><div className="knowledge-orbit" aria-hidden="true"><span className="knowledge-orbit-ring" /><span className="knowledge-orbit-core"><BrainCircuit size={32} /></span><span className="knowledge-orbit-node node-drive"><FolderOpen size={16} /> FILES</span><span className="knowledge-orbit-node node-rag"><Database size={16} /> SMART INDEX</span><span className="knowledge-orbit-node node-match"><BookOpen size={16} /> EVIDENCE</span></div></div>
-    <div className="knowledge-metrics"><div><span className="knowledge-metric-icon"><FileText size={20} /></span><small>CVS SAVED</small><strong>{savedCounts.cv.toString().padStart(2, "0")}</strong></div><div><span className="knowledge-metric-icon"><BrainCircuit size={20} /></span><small>EXPERTISE SAVED</small><strong>{savedCounts.expertise.toString().padStart(2, "0")}</strong></div><div><span className="knowledge-metric-icon"><BookOpen size={20} /></span><small>PROJECTS SAVED</small><strong>{savedCounts.project.toString().padStart(2, "0")}</strong></div><div><span className="knowledge-metric-icon"><Database size={20} /></span><small>CLIENTS · TOOLS</small><strong>{savedCounts.client.toString().padStart(2, "0")} · {savedCounts.tool.toString().padStart(2, "0")}</strong></div></div>
-    <div className="knowledge-layout"><div className="panel knowledge-catalog"><div className="knowledge-catalog-head"><div><span className="eyebrow">DOCUMENT INTAKE</span><h2>Prepare an upload <span>{queue.length}</span></h2><p>Selected files stay in this section until you submit them.</p></div><div className="knowledge-search"><Search size={16} /><input aria-label="Search selected files" placeholder="Search selected files..." value={query} onChange={(event) => setQuery(event.target.value)} /></div></div><div className="knowledge-kind-tabs">{kinds.map((option) => <button key={option} className={kind === option ? "active" : ""} onClick={() => setKind(option)}>{labels[option]}</button>)}</div><div className={`knowledge-dropzone ${dragging ? "dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }}><input ref={picker} type="file" accept=".pdf,.docx,.txt" multiple onChange={onFilesSelected} aria-label={`Choose ${labels[kind]} files`} /><span className="knowledge-drop-icon"><CloudUpload size={24} /></span><strong>Drop {labels[kind].toLowerCase()} files here</strong><p>or choose files from your device · PDF, DOCX, TXT · 4 MB per file</p><button type="button" className="secondary-button" onClick={() => picker.current?.click()}>Browse files</button></div>{error && <p className="knowledge-form-error" role="alert">{error}</p>}{queue.length > 0 && <><div className="knowledge-queue-head"><strong>Files ready to upload</strong><span>{queue.length} file{queue.length === 1 ? "" : "s"}</span></div>{visible.length ? <div className="knowledge-list">{visible.map((item) => <div className="knowledge-row" key={item.key}><span className={`knowledge-file-icon kind-${item.kind}`}>{item.kind === "expertise" ? <BrainCircuit size={20} /> : item.kind === "project" ? <BookOpen size={20} /> : item.kind === "client" ? <FolderOpen size={20} /> : item.kind === "tool" ? <Database size={20} /> : <FileText size={20} />}</span><div className="knowledge-file-copy"><strong>{item.file.name}</strong><small>{labels[item.kind]} <span>·</span> {sizeLabel(item.file.size)} <span>·</span> Local selection</small></div><span className="knowledge-pending"><span className="tiny-dot amber" /> Not uploaded</span><button className="knowledge-row-action" onClick={() => setQueue((current) => current.filter((entry) => entry.key !== item.key))} aria-label={`Remove ${item.file.name} from selection`}><X size={16} /></button></div>)}</div> : <div className="knowledge-no-results">No selected files match that search.</div>}<div className="knowledge-upload-footer"><div className="knowledge-upload-access"><LockKeyhole size={16} />{configured ? <input type="password" aria-label="Team upload password" placeholder="Team upload password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="off" /> : <span>Uploads are being set up - check back soon.</span>}</div><button className="primary-button" disabled={!configured || !password || busy} onClick={uploadSelected}><CloudUpload size={16} /> {busy ? "Uploading..." : "Upload files"}</button></div></>}{documentsError && <p className="knowledge-form-error" role="alert">{documentsError}</p>}<div className="knowledge-uploaded"><strong>Saved documents · {documents.length}</strong>{visibleDocuments.length ? visibleDocuments.map((item) => <span key={item.id}>{labels[item.kind]} · {item.name} · {stateLabel(item.state)}</span>) : <span>{documents.length ? "No saved documents match this search." : "No saved documents yet."}</span>}</div></div><aside className="knowledge-side"><div className="panel knowledge-flow"><span className="eyebrow">HOW IT WORKS</span><h3>Evidence, end to end.</h3><div className="knowledge-flow-step"><span>01</span><div><strong>Platform upload</strong><small>An authorized teammate selects a CV or expertise file.</small></div></div><ArrowDown className="knowledge-flow-arrow" size={16} /><div className="knowledge-flow-step"><span>02</span><div><strong>Secure storage</strong><small>Files are stored privately, visible only to your team.</small></div></div><ArrowDown className="knowledge-flow-arrow" size={16} /><div className="knowledge-flow-step"><span>03</span><div><strong>Smart indexing</strong><small>We extract the text and prepare it for accurate matching.</small></div></div><ArrowDown className="knowledge-flow-arrow" size={16} /><div className="knowledge-flow-step"><span>04</span><div><strong>Evidence review</strong><small>Matches will cite the stored source for human validation.</small></div></div></div><div className="panel knowledge-note"><CircleAlert size={20} /><div><strong>Processing takes a moment</strong><p>After an upload, the file is stored securely. It becomes available for matching once processing completes.</p></div></div></aside></div>
+  const metrics: { label: string; value: string; icon: React.ReactNode }[] = [
+    { label: "CVs", value: String(savedCounts.cv), icon: <FileText size={18} /> },
+    { label: "Expertise", value: String(savedCounts.expertise), icon: <BrainCircuit size={18} /> },
+    { label: "Projects", value: String(savedCounts.project), icon: <BookOpen size={18} /> },
+    { label: "Clients · Tools", value: `${savedCounts.client} · ${savedCounts.tool}`, icon: <Database size={18} /> },
+  ];
+  const flow = [
+    ["Upload", "An authorized teammate selects a CV or expertise file."],
+    ["Secure storage", "Files are stored privately, visible only to your team."],
+    ["Smart indexing", "Text is extracted and prepared for accurate matching. This takes a moment."],
+    ["Evidence review", "Matches cite the stored source for human validation."],
+  ];
+
+  return <div className="knowledge-view">
+    <section className="knowledge-hero">
+      <div className="knowledge-hero-copy">
+        <span className="kicker"><span className={`pulse-dot${configured ? "" : " amber"}`} />{configured ? "Internal knowledge · secure private storage" : "Internal knowledge · uploads coming soon"}</span>
+        <h1>Knowledge base<span className="accent-dot">.</span></h1>
+        <p>Upload CVs, expertise, project references, client portfolios and tools. They power evidence-backed matching and stronger proposals.</p>
+        <div className="btn-row"><button className="btn btn-primary" onClick={() => picker.current?.click()}><CloudUpload size={16} /> Choose files</button><span className="muted-inline"><ShieldCheck size={15} /> Files stay private until you submit them</span></div>
+      </div>
+      <div className="knowledge-orbit" aria-hidden="true"><span className="orbit-ring" /><span className="orbit-ring ring-2" /><span className="orbit-core"><BrainCircuit size={28} /></span><span className="orbit-node node-a"><FolderOpen size={14} /> Files</span><span className="orbit-node node-b"><Database size={14} /> Index</span><span className="orbit-node node-c"><BookOpen size={14} /> Evidence</span></div>
+    </section>
+    <div className="knowledge-metrics">{metrics.map((metric, index) => <div className="panel knowledge-metric" key={metric.label} style={{ animationDelay: `${index * 60}ms` }}><span className="knowledge-metric-icon">{metric.icon}</span><div><small>{metric.label}</small><strong>{metric.value}</strong></div></div>)}</div>
+    <div className="knowledge-layout">
+      <section className="panel knowledge-catalog">
+        <div className="knowledge-catalog-head">
+          <div><span className="eyebrow">Document intake</span><h2>Prepare an upload <span className="count-badge">{queue.length}</span></h2></div>
+          <label className="search-field"><Search size={15} /><input aria-label="Search selected files" placeholder="Search files..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+        </div>
+        <div className="kind-tabs" role="group" aria-label="Document type">{kinds.map((option) => <button key={option} aria-pressed={kind === option} className={kind === option ? "active" : ""} onClick={() => setKind(option)}>{labels[option]}</button>)}</div>
+        <div className={`dropzone${dragging ? " dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }}>
+          <input ref={picker} type="file" accept=".pdf,.docx,.txt" multiple onChange={onFilesSelected} aria-label={`Choose ${labels[kind]} files`} />
+          <span className="dropzone-icon"><CloudUpload size={24} /></span>
+          <strong>Drop {labels[kind].toLowerCase()} files here</strong>
+          <p>PDF, DOCX or TXT · up to 4 MB each</p>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => picker.current?.click()}>Browse files</button>
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {queue.length > 0 && <>
+          <div className="queue-head"><strong>Ready to upload</strong><span>{queue.length} file{queue.length === 1 ? "" : "s"}</span></div>
+          {visible.length ? <div className="file-list">{visible.map((item) => <div className="file-row" key={item.key}>
+            <span className={`file-icon kind-${item.kind}`}>{item.kind === "expertise" ? <BrainCircuit size={18} /> : item.kind === "project" ? <BookOpen size={18} /> : item.kind === "client" ? <FolderOpen size={18} /> : item.kind === "tool" ? <Database size={18} /> : <FileText size={18} />}</span>
+            <div className="file-copy"><strong>{item.file.name}</strong><small>{labels[item.kind]} · {sizeLabel(item.file.size)}</small></div>
+            <span className={`file-state${busy ? " uploading" : ""}`}><span className="dot dot-amber" /> {busy ? "Uploading" : "Not uploaded"}</span>
+            <button className="icon-button" onClick={() => setQueue((current) => current.filter((entry) => entry.key !== item.key))} aria-label={`Remove ${item.file.name} from selection`}><X size={15} /></button>
+          </div>)}</div> : <p className="muted">No selected files match that search.</p>}
+          <div className="upload-foot">
+            <div className="upload-access"><LockKeyhole size={15} />{configured ? <input type="password" aria-label="Team upload password" placeholder="Team upload password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="off" /> : <span>Uploads are being set up. Check back soon.</span>}</div>
+            <button className="btn btn-primary" disabled={!configured || !password || busy} onClick={uploadSelected}><CloudUpload size={16} /> {busy ? "Uploading..." : "Upload files"}</button>
+          </div>
+        </>}
+        {documentsError && <p className="form-error" role="alert">{documentsError}</p>}
+        <div className="saved-docs"><strong>Saved documents <span className="count-badge">{documents.length}</span></strong>
+          {visibleDocuments.length ? <ul>{visibleDocuments.map((item) => <li key={item.id}><FileText size={14} /><span>{item.name}</span><small>{labels[item.kind]}</small><em className={`doc-state state-${item.state === "indexed" ? "ready" : item.state === "failed" ? "failed" : "working"}`}>{stateLabel(item.state)}</em></li>)}</ul>
+            : <p className="muted">{documents.length ? "No saved documents match this search." : "No saved documents yet."}</p>}
+        </div>
+      </section>
+      <aside className="panel knowledge-flow">
+        <span className="eyebrow">How it works</span>
+        <h3>Evidence, end to end.</h3>
+        <ol>{flow.map(([title, text], index) => <li key={title} style={{ animationDelay: `${index * 110}ms` }}><span>{String(index + 1).padStart(2, "0")}</span><div><strong>{title}</strong><small>{text}</small></div></li>)}</ol>
+      </aside>
+    </div>
   </div>;
 }

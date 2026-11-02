@@ -1,0 +1,47 @@
+/* OliveSoft design tokens. The palette comes from the logo gradient: #51E9B8 → #12D9C8 → #13A6DA. */
+:root {
+  --mint: #51e9b8;
+  --teal: #12d9c8;
+  --sky: #13a6da;
+  --brand-gradient: linear-gradient(120deg, #51e9b8 0%, #12d9c8 48%, #13a6da 100%);
+
+  --bg: #040a13;
+  --bg-raised: #071321;
+  --surface: rgba(13, 30, 46, 0.56);
+  --surface-strong: rgba(14, 33, 51, 0.86);
+  --surface-hover: rgba(20, 46, 66, 0.62);
+  --border: rgba(126, 214, 228, 0.1);
+  --border-strong: rgba(81, 233, 205, 0.32);
+  --hairline: linear-gradient(140deg, rgba(81, 233, 200, 0.35), rgba(19, 166, 218, 0.06) 40%, rgba(255, 255, 255, 0.04) 70%, rgba(18, 217, 200, 0.22));
+
+  --text: #eef8fb;
+  --text-soft: #c4d6de;
+  --muted: #8ea3b1;
+  --faint: #5c7180;
+
+  --green: #5ce3b0;
+  --amber: #f5bd7f;
+  --red: #f68b94;
+  --violet: #9d9bff;
+
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.65);
+  --shadow-glow: 0 10px 34px -10px rgba(18, 217, 200, 0.45);
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fast: 0.18s;
+  --medium: 0.35s;
+
+  --content-max: 1320px;
+  --sidebar-width: 248px;
+  --topbar-height: 68px;
+
+  --font-ui: var(--font-body), "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: var(--font-display), "Outfit", system-ui, sans-serif;
+}

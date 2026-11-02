@@ -20,7 +20,7 @@ export default function ProspectResearchPanel({ prospect, organization, stage, r
   prospect: ProspectResearch | null | undefined; organization: string; stage: LeadStage; refreshing?: boolean; onRefresh?: () => void;
 }) {
   const canRefresh = Boolean(onRefresh) && stage !== "detected";
-  const button = onRefresh && <button type="button" className="secondary-button compact" disabled={!canRefresh || refreshing} onClick={onRefresh}>
+  const button = onRefresh && <button type="button" className="btn btn-ghost btn-sm" disabled={!canRefresh || refreshing} onClick={onRefresh}>
     <RefreshCcw size={15} /> {refreshing ? "Research queued" : "Refresh research"}</button>;
   if (!prospect) {
     return <div className="panel detail-panel research-panel" data-research-state="none">

@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
         }
         return route.fulfill({ json: { leads: [], jobs: [], items: [] } });
       });
-      await page.goto(process.env.BASE_URL || 'http://127.0.0.1:3211');
+      await page.goto((process.env.BASE_URL || 'http://127.0.0.1:3211') + '/workspace');
       if (mode === 'empty') {
         await page.getByLabel('Team password').fill('fixture-password');
         await page.getByRole('button', { name: 'Open workspace' }).click();

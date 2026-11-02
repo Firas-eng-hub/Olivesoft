@@ -30,7 +30,7 @@ const evidenceDir=path.resolve(process.env.OLIVESOFT_TEST_EVIDENCE_DIR || '/tmp/
    if(url.pathname.includes('/accept'))acceptances++;
    return route.fulfill({json:{items:[]}});
   });
-  await page.goto(process.env.BASE_URL||'http://127.0.0.1:3211');
+  await page.goto((process.env.BASE_URL||'http://127.0.0.1:3211')+'/workspace');
   await page.getByLabel('Team password').fill('synthetic-fixture-password');await page.getByRole('button',{name:'Open workspace'}).click();
   await page.locator('.main-nav').getByRole('button',{name:/Pipeline/}).click();
   assert.equal(await page.locator('.pipeline-list-panel').getByText('High fit services').count(),1);
