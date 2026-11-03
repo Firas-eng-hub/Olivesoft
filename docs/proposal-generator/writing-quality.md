@@ -40,7 +40,7 @@ which was also too long, so the item was dropped. Response cells were limited to
 ## Changes
 
 - The final pass cuts over-long text with `agentShorten` (sentence end, then clause break, then last whole word; it never adds words, so cited numbers stay valid) before it falls back or drops the item.
-- Response cells take 90 characters (`AGENT_SECTIONS.responses.chars`). `renderer/agents-fit.test.js` passes at that limit. Risk cells stay at 42 because 50 already overflows the risk table.
+- Response cells stay at 60 characters (`AGENT_SECTIONS.responses.chars`). A 90-character limit passed the filler-word fit test but overflowed live (CNRS run, 2026-11-03): with three rows of real French text and long labels, 66 characters already overflow. `renderer/agents-fit.test.js` now also renders three realistic rows at the limit. Risk cells stay at 42 because 50 already overflows the risk table.
 - Agent D receives `limits` per section and builds the argument from 3 win themes (buyer need, OliveSoft answer, proof). Each narrative section has its own job, and a vendor is named only when the offer names it.
 - Agent E receives `offerJargon` and rules for French register, titles and counts, plus a before/after example.
 - First-pass feedback now also covers anglicisms outside the offer, duplicate titles, title counts and repetition between sections. In the final pass, anglicisms become `STYLE_REVIEW` and a wrong count falls back to the default title.

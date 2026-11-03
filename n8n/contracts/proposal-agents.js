@@ -9,7 +9,7 @@ const AGENT_SECTIONS = {
  solution:{family:'solution',min:2,max:4,chars:130},
  methodology:{family:'methodology',min:3,max:6,chars:80},
  timeline:{family:'timeline',min:2,max:5,chars:70},
- responses:{family:'appendix',min:1,max:40,rows:3,label:55,chars:90},
+ responses:{family:'appendix',min:1,max:40,rows:3,label:55,chars:60},
  team:{family:'governance',min:2,max:4,chars:130},
  references:{family:'benefits',min:1,max:4,chars:130},
  risks:{family:'risk',min:1,max:3,risk:42,mitigation:42},

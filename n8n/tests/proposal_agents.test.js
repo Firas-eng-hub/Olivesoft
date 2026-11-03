@@ -208,7 +208,7 @@ test('writing feedback asks for French terms, distinct titles, matching counts a
 
 test('strategy sees draft limits and the writer sees the jargon the offer itself uses', () => {
   const catalog = agents.agentCatalog(context());
-  assert.equal(agents.agentStrategyInput(catalog).limits.responses, 90);
+  assert.equal(agents.agentStrategyInput(catalog).limits.responses, 60);
   const strategy = agents.agentStrategy(catalog, JSON.stringify(outputs.strategy()));
   assert.ok(Array.isArray(agents.agentWritingInput(catalog, strategy).offerJargon));
   assert.match(agents.AGENT_PROMPTS.writing, /automatisation marketing/);
