@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowUpRight, Check, ChevronRight, CircleAlert, CircleCheck, FilePlus2, Sparkles } from "lucide-react";
 import type { Job, Lead } from "@/lib/types";
 import { ViewEnter } from "@/components/motion";
 import LiveProposalPanel, { ProposalFiles } from "./LiveProposalPanel";
-import { Avatar, Empty, PageHeading, SectionTitle, proposalStatus } from "./shared";
+import { EvidenceSummary } from "./ProposalRail";
+import { proposalStatus } from "./shared";
 
-function itemStatus(lead: Lead, live: boolean, running: Job | undefined) {
+type Tone = "green" | "amber" | "red" | "muted";
+
+function itemStatus(lead: Lead, live: boolean, running: Job | undefined): { tone: Tone; text: string } {
   const state = lead.proposal?.state;
   if (!(live && (lead.proposal || lead.acceptedAt)) && lead.draft) return { tone: lead.draft.state === "ready" ? "green" : lead.draft.state === "failed" ? "red" : "amber", text: `Draft · ${proposalStatus(lead, lead.draft)}` };
   if (live && (lead.proposal || lead.acceptedAt)) return { tone: state === "ready" ? "green" : state === "failed" ? "red" : "amber", text: proposalStatus(lead) };
@@ -14,60 +16,70 @@ function itemStatus(lead: Lead, live: boolean, running: Job | undefined) {
   return { tone: lead.stage === "proposal_ready" ? "green" : "muted", text: lead.stage === "proposal_ready" ? "Ready to review" : lead.acceptedAt ? "Accepted for generation" : "Ready for decision" };
 }
 
+/** The list is grouped by what the person has to do next. */
+const groups: Array<{ tone: Tone; title: string }> = [
+  { tone: "green", title: "Ready to review" },
+  { tone: "red", title: "Needs attention" },
+  { tone: "amber", title: "Generating" },
+  { tone: "muted", title: "Awaiting your decision" },
+];
+
 export default function ProposalsView({ leads, jobs, selected, selectedId, live, password, onSelect, onAccept, onDownload, onDownloadDraft, onDownloadSaved, onRetryProposal, onRetryDraft }: {
   leads: Lead[]; jobs: Job[]; selected: Lead | undefined; selectedId: string; live: boolean; password: string;
   onSelect: (id: string) => void; onAccept: (id: string) => void;
   onDownload: (lead: Lead, kind: "pdf" | "pptx") => void; onDownloadDraft: (lead: Lead, kind: "pdf" | "pptx") => void; onDownloadSaved: (kind: "pdf" | "pptx") => void;
   onRetryProposal: (lead: Lead) => void; onRetryDraft: (lead: Lead) => void;
 }) {
-  const items = leads.filter((lead) => lead.proposal || lead.draft || lead.acceptedAt || lead.stage === "proposal_ready" || lead.stage === "matched");
-  const readyCount = live ? leads.filter((lead) => lead.proposal?.state === "ready").length : leads.filter((lead) => lead.stage === "proposal_ready").length;
+  const items = leads.filter((lead) => lead.proposal || lead.draft || lead.acceptedAt || lead.stage === "proposal_ready" || lead.stage === "matched")
+    .map((lead) => ({ lead, status: itemStatus(lead, live, jobs.find((job) => job.leadId === lead.id && job.operation === "proposal" && job.state === "running")) }));
+  const summary = groups.map((group) => ({ ...group, count: items.filter((item) => item.status.tone === group.tone).length })).filter((group) => group.count > 0)
+    .map((group) => `${group.count} ${group.title.toLowerCase()}`).join(" · ");
   const showFocus = selected && (["matched", "proposal_ready"].includes(selected.stage) || selected.proposal || selected.draft);
+  const hasProposal = Boolean(selected && live && (selected.proposal || selected.acceptedAt || selected.draft));
+  const decision = selected?.stage === "matched" && <section className="pp-card pp-decision">
+    <h3>Your decision</h3>
+    <p id="pp-accept-note" className="pp-note">{selected.acceptedAt ? "Change the guidance for this proposal and generate it again." : "Accepting starts generation of the proposal. Nothing is sent to the buyer."}</p>
+    <button type="button" className="pp-primary" aria-describedby="pp-accept-note" onClick={() => onAccept(selected.id)} disabled={selected.score === null}>{selected.acceptedAt ? "Edit acceptance" : "Accept opportunity"}</button>
+  </section>;
+  const rail = hasProposal ? <>{selected && <EvidenceSummary lead={selected} />}{decision}</> : <>{decision}{selected && <EvidenceSummary lead={selected} compact />}</>;
   return <ViewEnter>
-    <PageHeading kicker="Proposal studio" title="Proposals" subtitle="Turn grounded opportunity insights into a confident response."
-      actions={<span className="badge-glow" title="Opportunities with a generated proposal ready to review"><Sparkles size={15} /> {readyCount} ready to review</span>} />
-    <div className="proposal-layout">
-      <section className="panel proposal-list">
-        <SectionTitle eyebrow="Your proposals" title="Available responses" />
-        <div className="proposal-items">
-          {items.length === 0 && <p className="muted small-pad">Matched opportunities appear here once they are ready for a decision.</p>}
-          {items.map((lead, index) => {
-            const status = itemStatus(lead, live, jobs.find((job) => job.leadId === lead.id && job.operation === "proposal" && job.state === "running"));
-            return <button key={lead.id} className={`proposal-item${selectedId === lead.id ? " selected" : ""}`} onClick={() => onSelect(lead.id)} style={{ animationDelay: `${Math.min(index, 10) * 45}ms` }}>
-              <Avatar name={lead.organization} index={leads.indexOf(lead)} />
-              <span className="proposal-item-copy">
-                <strong>{lead.organization}{lead.draft && !lead.proposal && <span className="draft-badge" title={`Automatic draft · ${proposalStatus(lead, lead.draft)}`}>Draft</span>}</strong>
-                <small>{lead.title}</small>
-                <em className={`tone-text-${status.tone}`}><span className={`dot dot-${status.tone}`} />{status.text}</em>
-              </span>
-              <ChevronRight size={16} />
-            </button>;
-          })}
-        </div>
-      </section>
-      <div className="proposal-focus">
-        {selected && showFocus ? <>
-          {live && (selected.proposal || selected.acceptedAt)
-            ? <LiveProposalPanel key={`${selected.id}-p`} lead={selected} password={password} onDownload={(kind) => onDownload(selected, kind)} onRetry={() => onRetryProposal(selected)} />
+    <header className="pp-page">
+      <h1>Proposals</h1>
+      <p>{summary || "Matched opportunities appear here once they are ready for a decision."}</p>
+    </header>
+    <div className="pp-layout">
+      <nav className="pp-list" aria-label="Proposals">
+        {items.length === 0 && <p className="pp-note">Nothing to review yet.</p>}
+        {groups.map((group) => {
+          const rows = items.filter((item) => item.status.tone === group.tone);
+          if (!rows.length) return null;
+          return <section key={group.tone} aria-label={group.title}>
+            <h2>{group.title}<span>{rows.length}</span></h2>
+            <div className="proposal-items">
+              {rows.map(({ lead, status }) => <button key={lead.id} type="button" className={`proposal-item${selectedId === lead.id ? " selected" : ""}`} aria-current={selectedId === lead.id ? "true" : undefined} onClick={() => onSelect(lead.id)}>
+                <span className={`dot dot-${status.tone}`} aria-hidden="true" />
+                <span className="proposal-item-copy">
+                  <strong>{lead.organization}{lead.draft && !lead.proposal && <span className="draft-badge" title={`Automatic draft · ${proposalStatus(lead, lead.draft)}`}>Draft</span>}</strong>
+                  <small>{lead.title}</small>
+                  <em className={`tone-text-${status.tone}`}>{status.text}</em>
+                </span>
+              </button>)}
+            </div>
+          </section>;
+        })}
+      </nav>
+      <section className="pp-focus" aria-label="Proposal preview">
+        {selected && showFocus
+          ? live && (selected.proposal || selected.acceptedAt)
+            ? <LiveProposalPanel key={`${selected.id}-p`} lead={selected} password={password} onDownload={(kind) => onDownload(selected, kind)} onRetry={() => onRetryProposal(selected)}>{rail}</LiveProposalPanel>
             : live && selected.draft
-              ? <LiveProposalPanel key={`${selected.id}-d`} variant="draft" lead={selected} password={password} onDownload={(kind) => onDownloadDraft(selected, kind)} onRetry={() => onRetryDraft(selected)} />
-              : <ProposalFiles lead={selected} onDownload={onDownloadSaved} />}
-          <div className="proposal-bottom">
-            <section className="panel evidence-check">
-              <span className="eyebrow">Evidence check</span>
-              <h3>Built on what we can prove.</h3>
-              <p>{selected.requirements.filter((item) => ["supported", "partial"].includes(item.status)).length} of {selected.requirements.length} assessed requirements are supported by our evidence. Review any unknown or unsupported claims before sending.</p>
-              <div className="evidence-check-foot"><span><CircleCheck size={15} /> {selected.evidence.length} linked sources</span><span><CircleAlert size={15} /> {selected.requirements.filter((item) => ["unknown", "unsupported"].includes(item.status)).length} review flags</span></div>
-            </section>
-            {selected.stage === "matched" && <button className="generate-card" onClick={() => onAccept(selected.id)} disabled={selected.score === null}>
-              <span className="generate-icon"><Check size={22} /></span>
-              <strong>{selected.acceptedAt ? "Edit acceptance" : "Accept opportunity"}</strong>
-              <small>Accept this opportunity and generate its proposal</small>
-              <ArrowUpRight size={18} className="generate-arrow" />
-            </button>}
-          </div>
-        </> : <section className="panel"><Empty icon={<FilePlus2 size={22} />} title="Select a proposal" text="Choose a matched or proposal-ready opportunity to inspect the preview." /></section>}
-      </div>
+              ? <LiveProposalPanel key={`${selected.id}-d`} variant="draft" lead={selected} password={password} onDownload={(kind) => onDownloadDraft(selected, kind)} onRetry={() => onRetryDraft(selected)}>{rail}</LiveProposalPanel>
+              : <ProposalFiles lead={selected} onDownload={onDownloadSaved}>{rail}</ProposalFiles>
+          : <div className="pp-card pp-empty">
+            <h2>{items.length ? "Select a proposal" : "No proposals yet"}</h2>
+            <p>{items.length ? "Choose one on the left to preview it and see what to check before it goes out." : "Opportunities that fit your profile show up here. Accept one to generate its proposal. Fits above 70% get a first draft on their own."}</p>
+          </div>}
+      </section>
     </div>
   </ViewEnter>;
 }
