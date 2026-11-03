@@ -171,7 +171,10 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
 
   if (!configured) return null;
   const canvaVersion = status?.current?.source === "canva";
-  const problem = error ?? (status?.state === "interrupted" ? "The last Canva step was interrupted. Try again." : describe(status?.errorCode ?? null));
+  // A stored failure is from an earlier attempt: say so, and say how to continue.
+  const retryHint = " Click “Modifier dans Canva” to try again.";
+  const stored = status?.state === "interrupted" ? `The last Canva step was interrupted.${retryHint}` : status?.state === "failed" && status.errorCode ? `${describe(status.errorCode)}${retryHint}` : describe(status?.errorCode ?? null);
+  const problem = error ?? stored;
   const working = status?.state === "importing" ? "Importing your presentation into Canva…" : status?.state === "syncing" ? "Bringing your Canva changes back…" : null;
   return <div className={`preview-actions canva-actions${remote === "changed" ? " has-update" : ""}`}>
     <div>

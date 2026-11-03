@@ -19,7 +19,7 @@ function sql(q,params=[]){const r=raw(q,params);if(r.status)throw Error(r.stderr
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const storage=new Map(),calls=[];
 let canva;
-function resetCanva(o={}){canva={importStatus:o.importStatus??200,exportStatus:o.exportStatus??200,designs:o.designs??['DAF-design-1'],updatedAt:o.updatedAt??1000,statusPolls:0,exportPolls:{}};calls.length=0;}
+function resetCanva(o={}){canva={statusGone:o.statusGone??false,importStatus:o.importStatus??200,exportStatus:o.exportStatus??200,designs:o.designs??['DAF-design-1'],updatedAt:o.updatedAt??1000,statusPolls:0,exportPolls:{}};calls.length=0;}
 
 function fixture(){
  const request={schemaVersion:1,title:'Bilingual service portal',clientName:'Synthetic Buyer',bidderName:'OliveSoft',language:'en',desiredSlideCount:10,templateVersion:'olivesoft-corporate@1.0.0',instructions:'',rfpArtifactId:null};
@@ -49,6 +49,7 @@ function http(name,n,item,expr){
   return canva.importStatus===200?{json:{statusCode:200,body:{job:{id:'imp-job-1',status:'in_progress'}}}}:{json:{statusCode:canva.importStatus,body:{code:'SECRET PROVIDER DETAIL'}}};
  }
  if(name==='Import status'){assert.ok(url.endsWith('/imports/imp-job-1'));
+  if(canva.statusGone)return {json:{statusCode:404,body:{code:'not_found'}}};
   return ++canva.statusPolls<2?{json:{statusCode:200,body:{job:{id:'imp-job-1',status:'in_progress'}}}}
    :{json:{statusCode:200,body:{job:{id:'imp-job-1',status:'success',result:{designs:canva.designs.map(id=>({id}))}}}}};}
  if(['Get design','Read design before export','Read design for check'].includes(name)){const id=url.split('/designs/')[1];return {json:{statusCode:200,body:{design:{id,updated_at:canva.updatedAt,urls:{edit_url:`https://www.canva.com/design/${id}/edit`}}}}};}
@@ -157,6 +158,12 @@ const delivery=id=>sql("SELECT to_jsonb(d) FROM proposal_private.delivery_runs d
  s=state(q.id);assert.equal(s.state,'failed');assert.equal(s.errorCode,'CANVA_IMPORT_SPLIT');assert.equal(s.editUrl,null);
  resetCanva();r=await execute({operation:'check',proposalId:q.id});
  assert.equal(r.status,200);assert.equal(r.body.remoteChanged,undefined,'A failed import has nothing to compare');assert.deepEqual(calls,[],'No Canva call without a current design');
+ const g=fixture();resetCanva({statusGone:true});
+ await execute({operation:'open',proposalId:g.id,idempotencyKey:'open-key-0010'});
+ s=state(g.id);assert.equal(s.state,'failed');assert.equal(s.errorCode,'CANVA_OUTCOME_UNKNOWN','A job Canva no longer knows is an unconfirmed outcome');
+ resetCanva();await execute({operation:'open',proposalId:g.id,idempotencyKey:'open-key-0011'});
+ assert.ok(calls.includes('Canva import'),'The next try imports again instead of resuming a lost job');
+ assert.equal(state(g.id).state,'ready');
  const u=fixture();resetCanva({importStatus:0});
  await execute({operation:'open',proposalId:u.id,idempotencyKey:'open-key-0004'});
  assert.equal(state(u.id).errorCode,'CANVA_OUTCOME_UNKNOWN');

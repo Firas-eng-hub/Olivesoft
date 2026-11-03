@@ -96,6 +96,8 @@ if($json.statusCode===200){
   if(r.state==='verifying')return [{json:r.designIds.length===1?{next:'design',designId:r.designIds[0]}:{next:'fail',code:'CANVA_IMPORT_SPLIT'}}];
  }catch{return [{json:{next:'fail',code:'CANVA_REQUEST_FAILED'}}];}
 }
+// A job Canva no longer knows cannot be resumed: report an unconfirmed outcome so the next try imports again.
+if($json.statusCode===404)return [{json:{next:'fail',code:'CANVA_OUTCOME_UNKNOWN'}}];
 const d=canvaRetryDecision({operation:'status',status:Number.isInteger($json.statusCode)?$json.statusCode:0,attempt:Math.min(attempt,6)});
 return [{json:d.retry&&attempt<20?{next:'poll'}:{next:'fail',code:failure('status',$json.statusCode,attempt>=6?6:attempt)}}];`);
 gate('Import pending?',"={{ $json.next === 'poll' }}");
