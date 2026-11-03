@@ -46,7 +46,7 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const [remote, setRemote] = useState<"unknown" | "same" | "changed">("unknown");
+  const [remote, setRemote] = useState<"unknown" | "untracked" | "same" | "changed">("unknown");
   const lastSync = useRef<string | null | undefined>(undefined);
   const canvaWindow = useRef<Window | null>(null);
   const waitingForLink = useRef(false);
@@ -88,7 +88,7 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
       const response = await fetch(`${base}?check=1${query ? `&${query}` : ""}`, { headers: { "x-olivesoft-upload-password": password }, cache: "no-store" });
       if (!response.ok) return;
       const body = await response.json() as CanvaStatus;
-      if (body.designCurrent) setRemote(body.remoteChanged ? "changed" : "same");
+      if (body.designCurrent) setRemote(!body.remoteKnown ? "untracked" : body.remoteChanged ? "changed" : "same");
     } catch { /* the next check tries again */ }
   }, [base, password, query]);
 
@@ -183,6 +183,7 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
       {working && <span className="canva-working" role="status" aria-live="polite"><span className="loader-spinner small" aria-hidden="true" />{working}</span>}
       {!working && remote === "changed" && <span className="canva-update" role="status" aria-live="polite"><span className="dot" aria-hidden="true" />Canva has newer changes than this preview{editing ? " — you can keep editing" : ""}</span>}
       {!working && remote === "same" && !editing && <span className="canva-uptodate"><Check size={13} aria-hidden="true" />Preview matches Canva</span>}
+      {!working && remote === "untracked" && !editing && <span className="canva-hint">Changes made in Canva are not tracked for this design yet. Update once to start tracking them.</span>}
       {editing && remote !== "changed" && <span className="canva-hint">Canva is open in another window. Your edits are detected here automatically.</span>}
       {blocked && <span className="canva-error" role="alert">Your browser blocked the Canva window. Allow pop-ups for this site and click again{status?.editUrl && status.designCurrent ? <>, or <a href={status.editUrl} target="_blank" rel="noopener noreferrer">open the Canva link</a></> : ""}.</span>}
       {problem && <span className="canva-error" role="alert">{problem}</span>}

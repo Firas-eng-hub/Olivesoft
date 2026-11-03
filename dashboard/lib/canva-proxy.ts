@@ -10,6 +10,8 @@ export interface CanvaStatus {
   errorCode: string | null;
   /** Canva changed the design after the last import or sync (only set by the `check` operation). */
   remoteChanged: boolean;
+  /** False when no baseline was recorded (design opened before change tracking): nothing can be claimed. */
+  remoteKnown: boolean;
   current: { revision: number; source: "generated" | "canva" } | null;
 }
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
@@ -33,7 +35,7 @@ export function canvaStatus(body: Record<string, unknown>): CanvaStatus | null {
   return {
     state: body.state as CanvaStatus["state"], designCurrent: body.designCurrent === true, editUrl,
     editUrlVerifiedAt: text(body.editUrlVerifiedAt, /^\d{4}-\d{2}-\d{2}T/), lastSyncedAt: text(body.lastSyncedAt, /^\d{4}-\d{2}-\d{2}T/),
-    errorCode: text(body.errorCode, /^[A-Z_]{3,60}$/), remoteChanged: body.remoteChanged === true,
+    errorCode: text(body.errorCode, /^[A-Z_]{3,60}$/), remoteChanged: body.remoteChanged === true, remoteKnown: body.remoteKnown === true,
     current: current && Number.isSafeInteger(current.revision) && ["generated", "canva"].includes(String(current.source))
       ? { revision: current.revision as number, source: current.source as "generated" | "canva" } : null,
   };

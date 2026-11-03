@@ -123,6 +123,11 @@ const delivery=id=>sql("SELECT to_jsonb(d) FROM proposal_private.delivery_runs d
  resetCanva({updatedAt:900});r=await execute({operation:'check',proposalId:p.id});
  assert.equal(r.body.remoteChanged,false,'An older value is not a change');
  assert.equal((await execute({operation:'check',proposalId:p.id,idempotencyKey:'not-allowed-1'})).status,400);
+ assert.equal(r.body.remoteKnown,true,'A recorded baseline makes the answer meaningful');
+ raw("UPDATE proposal_private.canva_designs SET remote_updated_at=NULL WHERE proposal_id=$1::uuid",[p.id]);
+ resetCanva({updatedAt:5000});r=await execute({operation:'check',proposalId:p.id});
+ assert.equal(r.body.remoteChanged,false);assert.equal(r.body.remoteKnown,false,'A design opened before change tracking is unknown, not up to date');
+ raw("UPDATE proposal_private.canva_designs SET remote_updated_at=1000 WHERE proposal_id=$1::uuid",[p.id]);
 
  // Sync: both exports become revision 2 and the delivery serves them; the generated files stay as history.
  resetCanva({updatedAt:1500});r=await execute({operation:'sync',proposalId:p.id,idempotencyKey:'sync-key-0001'});

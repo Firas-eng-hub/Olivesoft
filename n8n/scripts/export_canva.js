@@ -58,8 +58,8 @@ gate('Poll mode?',"={{ $('Claim result').first().json.mode === 'poll' }}");
 canvaHttp('Read design for check','GET',"={{ 'https://api.canva.com/rest/v1/designs/' + $('Claim result').first().json.design_id }}");
 code('Compare design',canva+`
 const c=$('Claim result').first().json,body={...c.body};
-try{if($json.statusCode===200){const r=canvaRemoteChange($json.body,c.design_id,Number.isSafeInteger(c.remote_updated_at)?c.remote_updated_at:null);return [{json:{http_status:200,body:{...body,remoteChanged:r.changed}}}];}}catch{}
-return [{json:{http_status:200,body:{...body,remoteChanged:false,remoteCheck:'unavailable'}}}];`);
+try{if($json.statusCode===200){const r=canvaRemoteChange($json.body,c.design_id,Number.isSafeInteger(c.remote_updated_at)?c.remote_updated_at:null);return [{json:{http_status:200,body:{...body,remoteChanged:r.changed,remoteKnown:r.known}}}];}}catch{}
+return [{json:{http_status:200,body:{...body,remoteChanged:false,remoteKnown:false,remoteCheck:'unavailable'}}}];`);
 
 // Import: the current private PPTX, digest-checked, as raw bytes. Never a public or signed URL handed to Canva.
 storage('Sign private PPTX',`={{ '${STORAGE}/object/sign/olivesoft-proposal-private/' + ${claim('artifact.path')} }}`,{sendBody:true,specifyBody:'json',jsonBody:'={{ JSON.stringify({expiresIn:60}) }}'},'json');

@@ -4,7 +4,7 @@ const filename=path.resolve(__dirname,'../lib/canva-proxy.ts'),compiled=new Modu
 compiled._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
 const {canvaProxy,canvaStatus}=compiled.exports;
 const c={origin:'https://n8n.example.test',apiKey:'synthetic-server-key'},pid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const ready={state:'ready',remoteChanged:false,designCurrent:true,editUrl:'https://www.canva.com/design/DAF1/edit',editUrlVerifiedAt:'2026-11-02T10:00:00Z',lastSyncedAt:null,errorCode:null,current:{revision:1,source:'generated'}};
+const ready={state:'ready',remoteChanged:false,remoteKnown:true,designCurrent:true,editUrl:'https://www.canva.com/design/DAF1/edit',editUrlVerifiedAt:'2026-11-02T10:00:00Z',lastSyncedAt:null,errorCode:null,current:{revision:1,source:'generated'}};
 const unexpected=()=>{throw Error('must not fetch');};
 
 test('fails closed before any upstream call when unconfigured or malformed',async()=>{
@@ -46,5 +46,6 @@ test('check passes the remote-change flag through and needs no idempotency key',
  assert.equal((await (await run({remoteChanged:true})).json()).remoteChanged,true);
  assert.equal((await (await run({remoteChanged:'yes'})).json()).remoteChanged,false,'only a real boolean counts');
  assert.equal((await (await run({})).json()).remoteChanged,false);
+ assert.equal((await (await run({remoteKnown:'yes'})).json()).remoteKnown,false,'only a real boolean counts');
  assert.deepEqual(seen[0],{operation:'check',proposalId:pid});
 });

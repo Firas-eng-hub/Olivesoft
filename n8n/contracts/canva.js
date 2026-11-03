@@ -69,7 +69,8 @@ function canvaRemoteChange(body, expectedDesignId, baseline) {
   if (!d || typeof expectedDesignId !== 'string' || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');
   const remote = canvaTimestamp(d.updated_at);
   if (remote === null) throw Error('CANVA_INVALID_RESULT');
-  return { remoteUpdatedAt: remote, changed: canvaTimestamp(baseline) !== null && remote > baseline };
+  const known = canvaTimestamp(baseline) !== null;
+  return { remoteUpdatedAt: remote, known, changed: known && remote > baseline };
 }
 
 function canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {

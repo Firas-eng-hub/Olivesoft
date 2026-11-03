@@ -99,11 +99,11 @@ test('adapter runs in n8n Code-node globals: Buffer and TextEncoder, but no URL 
 });
 test('a change in Canva is detected from the design updated_at against the recorded baseline', () => {
   const body = at => ({ design: { id: 'd1', updated_at: at, urls: { edit_url: 'https://www.canva.com/design/d1/edit' } } });
-  assert.deepEqual(c.canvaRemoteChange(body(2000), 'd1', 1000), { remoteUpdatedAt: 2000, changed: true });
-  assert.deepEqual(c.canvaRemoteChange(body(1000), 'd1', 1000), { remoteUpdatedAt: 1000, changed: false });
-  assert.deepEqual(c.canvaRemoteChange(body(900), 'd1', 1000), { remoteUpdatedAt: 900, changed: false });
-  assert.equal(c.canvaRemoteChange(body(2000), 'd1', null).changed, false, 'no baseline, no claim');
-  assert.equal(c.canvaRemoteChange(body(2000), 'd1', 'x').changed, false);
+  assert.deepEqual(c.canvaRemoteChange(body(2000), 'd1', 1000), { remoteUpdatedAt: 2000, known: true, changed: true });
+  assert.deepEqual(c.canvaRemoteChange(body(1000), 'd1', 1000), { remoteUpdatedAt: 1000, known: true, changed: false });
+  assert.deepEqual(c.canvaRemoteChange(body(900), 'd1', 1000), { remoteUpdatedAt: 900, known: true, changed: false });
+  assert.deepEqual(c.canvaRemoteChange(body(2000), 'd1', null), { remoteUpdatedAt: 2000, known: false, changed: false }, 'no baseline: unknown, never a claim');
+  assert.equal(c.canvaRemoteChange(body(2000), 'd1', 'x').known, false);
   assert.throws(() => c.canvaRemoteChange(body(2000), 'other', 1000), /MISMATCH/);
   for (const bad of [undefined, null, '2000', -1, 1.5, 99999999999]) assert.throws(() => c.canvaRemoteChange(body(bad), 'd1', 1000), /INVALID_RESULT/, String(bad));
   assert.equal(c.canvaVerifiedDesign(body(1234), 'd1').remoteUpdatedAt, 1234);
