@@ -39,7 +39,7 @@ function holdingPage(target: Window, text: string) {
  * The panel keeps asking n8n whether Canva has changes newer than this preview and offers "Mettre à jour depuis Canva".
  * The PPTX/PDF stay available whatever happens here.
  */
-export default function CanvaActions({ leadId, password, variant, onSynced }: { leadId: string; password: string; variant: "accepted" | "draft"; onSynced: () => void }) {
+export default function CanvaActions({ leadId, variant, onSynced }: { leadId: string; variant: "accepted" | "draft"; onSynced: () => void }) {
   const [status, setStatus] = useState<CanvaStatus | null>(null);
   const [configured, setConfigured] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,12 +55,12 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
   const query = variant === "draft" ? "variant=draft" : "";
 
   const load = useCallback(async (signal?: AbortSignal) => {
-    const response = await fetch(`${base}${query ? `?${query}` : ""}`, { headers: { "x-olivesoft-upload-password": password }, cache: "no-store", signal });
+    const response = await fetch(`${base}${query ? `?${query}` : ""}`, { credentials: "same-origin", cache: "no-store", signal });
     if (response.status === 503) { setConfigured(false); return; }
     const body = await response.json();
     if (!response.ok) { setError(describe(body.code ?? "CANVA_UNAVAILABLE")); return; }
     setStatus(body as CanvaStatus);
-  }, [base, password, query]);
+  }, [base, query]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,12 +85,12 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
   // One read of the design in Canva, compared by n8n with the last import or update.
   const checkRemote = useCallback(async () => {
     try {
-      const response = await fetch(`${base}?check=1${query ? `&${query}` : ""}`, { headers: { "x-olivesoft-upload-password": password }, cache: "no-store" });
+      const response = await fetch(`${base}?check=1${query ? `&${query}` : ""}`, { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
       const body = await response.json() as CanvaStatus;
       if (body.designCurrent) setRemote(!body.remoteKnown ? "untracked" : body.remoteChanged ? "changed" : "same");
     } catch { /* the next check tries again */ }
-  }, [base, password, query]);
+  }, [base, query]);
 
   const idle = status?.state === "ready" && status.designCurrent;
   useEffect(() => {
@@ -113,7 +113,7 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
     setBusy(true); setError(null);
     try {
       const response = await fetch(base, {
-        method: "POST", headers: { "content-type": "application/json", "x-olivesoft-upload-password": password, "idempotency-key": crypto.randomUUID() },
+        method: "POST", headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
         body: JSON.stringify({ operation, variant }),
       });
       const body = await response.json();
@@ -123,7 +123,7 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
       setError("Canva is unavailable. The PPTX and PDF are unchanged.");
       if (operation === "open") abandonWindow();
     } finally { setBusy(false); }
-  }, [base, password, variant, abandonWindow]);
+  }, [base, variant, abandonWindow]);
 
   const showInWindow = useCallback((url: string) => {
     const target = canvaWindow.current;

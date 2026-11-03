@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { sessionAuthorized } from "@/lib/proposal-session";
 
 export const runtime = "nodejs";
 
@@ -10,12 +10,6 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   txt: "text/plain",
 };
 
-function safeEqual(actual: string, expected: string) {
-  const a = Buffer.from(actual);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 function failure(message: string, status: number) {
   return Response.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -25,7 +19,7 @@ export async function POST(request: Request) {
   const webhookUrl = process.env.OLIVESOFT_N8N_UPLOAD_URL;
   const apiKey = process.env.OLIVESOFT_N8N_UPLOAD_API_KEY;
   if (!password || !webhookUrl || !apiKey) return failure("Upload integration is not configured.", 503);
-  if (!safeEqual(request.headers.get("x-olivesoft-upload-password") ?? "", password)) return failure("Upload access denied.", 401);
+  if (!sessionAuthorized(request, password)) return failure("Upload access denied.", 401);
 
   const requestSize = Number(request.headers.get("content-length") ?? 0);
   if (requestSize > MAX_REQUEST_BYTES) return failure("File is too large.", 413);

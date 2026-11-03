@@ -96,8 +96,14 @@ test('knowledge: five categories upload, legacy three still work, unknown types 
   process.env.OLIVESOFT_N8N_UPLOAD_URL = 'https://n8n.example.test/webhook/olivesoft/v1/knowledge/upload';
   process.env.OLIVESOFT_N8N_UPLOAD_API_KEY = 'server-only-key';
   const { POST } = load('app/api/knowledge/upload/route.ts');
-  const send = (kind) => { const body = new FormData(); body.set('file', new File([PDF], 'doc.pdf', { type: MIME.pdf })); body.set('kind', kind);
-    return POST(new Request('https://dashboard.example.test/api/knowledge/upload', { method: 'POST', headers: { 'x-olivesoft-upload-password': 'synthetic' }, body })); };
+  const origin = 'https://dashboard.example.test';
+  const { proposalSessionEndpoint } = load('lib/proposal-session.ts');
+  const signIn = await proposalSessionEndpoint(new Request(origin + '/api/proposals/session', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ password: 'synthetic' }) }), { password: 'synthetic', secure: false });
+  const cookie = signIn.headers.get('set-cookie').split(';')[0];
+  const send = (kind, headers = { cookie, origin }) => { const body = new FormData(); body.set('file', new File([PDF], 'doc.pdf', { type: MIME.pdf })); body.set('kind', kind);
+    return POST(new Request(origin + '/api/knowledge/upload', { method: 'POST', headers, body })); };
+  assert.equal((await send('cv', { 'x-olivesoft-upload-password': 'synthetic', origin })).status, 401, 'the raw password header no longer authorizes');
+  assert.equal((await send('cv', { cookie, origin: 'https://attacker.test' })).status, 401);
   for (const kind of ['cv', 'expertise', 'project', 'client', 'tool']) assert.equal((await send(kind)).status, 201, kind);
   assert.equal((await send('invoice')).status, 400);
   const { GET } = load('app/api/knowledge/documents/route.ts', { '@/lib/n8n-server': n8nServer({ request: async () => ({ items: [

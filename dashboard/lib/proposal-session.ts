@@ -1,13 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * Temporary workspace session (migration 016): one shared team password gates /api/proposals.
+ * Temporary workspace session (migration 016): one shared team password gates every workspace API route.
  * n8n acts as a fixed workspace actor; per-user Supabase auth replaces this when app-wide auth lands.
  */
 export interface ProposalAuthConfig { password: string; secure: boolean }
 const COOKIE = "olivesoft_proposal_session";
 const TOKEN = /^[0-9]{10}\.[A-Za-z0-9_-]{43}$/;
 const SESSION_SECONDS = 12 * 60 * 60;
+// Sign-in throttle: per client, in memory. Vercel instances do not share it, so it slows guessing without bounding it.
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000, MAX_FAILED_ATTEMPTS = 10, MAX_TRACKED_CLIENTS = 5000;
+const failedAttempts = new Map<string, number[]>();
 const cacheHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 const fail = (code: string, status: number) => Response.json({ code }, { status, headers: cacheHeaders });
 export function proposalAuthConfig(): ProposalAuthConfig | null {
@@ -30,9 +33,22 @@ function cookieToken(request: Request) {
   const values = (request.headers.get("cookie") ?? "").split(";").map(s => s.trim()).filter(s => s.startsWith(COOKIE + "="));
   return values.length === 1 ? values[0].slice(COOKIE.length + 1) : null;
 }
+function clientKey(request: Request) {
+  return (request.headers.get("x-forwarded-for")?.split(",")[0].trim() || request.headers.get("x-real-ip") || "unknown").slice(0, 64);
+}
+function recentFailures(key: string, now: number) {
+  const recent = (failedAttempts.get(key) ?? []).filter(at => now - at < ATTEMPT_WINDOW_MS);
+  if (recent.length) failedAttempts.set(key, recent); else failedAttempts.delete(key);
+  return recent;
+}
+function recordFailure(key: string, now: number) {
+  const recent = recentFailures(key, now);
+  if (!recent.length && failedAttempts.size >= MAX_TRACKED_CLIENTS) failedAttempts.delete(failedAttempts.keys().next().value as string);
+  failedAttempts.set(key, [...recent, now]);
+}
 function sameOrigin(request: Request) { return request.headers.get("origin") === new URL(request.url).origin; }
 function setSession(response: Response, token: string, seconds: number, secure: boolean) {
-  response.headers.append("Set-Cookie", `${COOKIE}=${token}; Path=/api/proposals; HttpOnly; SameSite=Strict; Max-Age=${seconds}${secure ? "; Secure" : ""}`);
+  response.headers.append("Set-Cookie", `${COOKIE}=${token}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${seconds}${secure ? "; Secure" : ""}`);
   return response;
 }
 async function boundedJson(request: Request, max: number) {
@@ -61,8 +77,18 @@ export async function proposalSessionEndpoint(request: Request, config: Proposal
     body = await boundedJson(request, 4096);
     if (!body || Object.keys(body).join() !== "password" || typeof body.password !== "string" || body.password.length < 1 || body.password.length > 1024) return fail("INVALID_REQUEST", 400);
   } catch { return fail("INVALID_REQUEST", 400); }
-  if (!sameBytes(body.password, config.password)) return fail("INVALID_SIGN_IN", 401);
+  const key = clientKey(request), now = Date.now();
+  if (recentFailures(key, now).length >= MAX_FAILED_ATTEMPTS) {
+    const blocked = fail("TOO_MANY_ATTEMPTS", 429); blocked.headers.set("Retry-After", String(Math.ceil(ATTEMPT_WINDOW_MS / 1000))); return blocked;
+  }
+  if (!sameBytes(body.password, config.password)) { recordFailure(key, now); return fail("INVALID_SIGN_IN", 401); }
+  failedAttempts.delete(key);
   return setSession(Response.json({ authenticated: true }, { headers: cacheHeaders }), issueToken(config), SESSION_SECONDS, config.secure);
+}
+/** Session check for the workspace routes: a valid signed cookie, and a same-origin Origin on anything that changes state. */
+export function sessionAuthorized(request: Request, password: string) {
+  if (!validToken({ password, secure: false }, cookieToken(request))) return false;
+  return ["GET", "HEAD"].includes(request.method) || sameOrigin(request);
 }
 export async function withProposalSession(request: Request, handler: (authenticated: Request) => Promise<Response>, config: ProposalAuthConfig | null = proposalAuthConfig()) {
   if (!config) return fail("SIGN_IN_UNAVAILABLE", 503);

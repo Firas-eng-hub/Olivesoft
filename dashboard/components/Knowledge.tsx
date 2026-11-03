@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { BookOpen, BrainCircuit, CloudUpload, FileQuestion, Layers, Database, FileText, FolderOpen, LockKeyhole, Search, ShieldCheck, X } from "lucide-react";
+import { BookOpen, BrainCircuit, CloudUpload, FileQuestion, Layers, Database, FileText, FolderOpen, Search, ShieldCheck, X } from "lucide-react";
 import { friendlyError } from "@/lib/copy";
 
 // Five knowledge families (RAG asset types cv, stack, project, client, tool); n8n 12/03 index them.
@@ -22,14 +22,14 @@ function KindIcon({ kind, size }: { kind: StoredKind; size: number }) {
 
 function sizeLabel(bytes: number) { return bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`; }
 
-async function fetchDocuments(password: string): Promise<StoredDocument[]> {
-  const response = await fetch("/api/knowledge/documents", { headers: { "x-olivesoft-upload-password": password }, cache: "no-store" });
+async function fetchDocuments(): Promise<StoredDocument[]> {
+  const response = await fetch("/api/knowledge/documents", { credentials: "same-origin", cache: "no-store" });
   const result = await response.json();
   if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error || "Could not load saved documents.");
   return result.items as StoredDocument[];
 }
 
-export default function Knowledge({ initialPassword = "" }: { initialPassword?: string }) {
+export default function Knowledge() {
   const picker = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<Kind>("cv");
   const [queue, setQueue] = useState<Pending[]>([]);
@@ -38,7 +38,6 @@ export default function Knowledge({ initialPassword = "" }: { initialPassword?: 
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState("");
-  const [password, setPassword] = useState(initialPassword);
   const [configured, setConfigured] = useState(false);
   const [busy, setBusy] = useState(false);
   const [family, setFamily] = useState<StoredKind | "all">("all");
@@ -49,11 +48,11 @@ export default function Knowledge({ initialPassword = "" }: { initialPassword?: 
   }, []);
 
   useEffect(() => {
-    if (!configured || !initialPassword) return;
+    if (!configured) return;
     let active = true;
-    fetchDocuments(initialPassword).then((items) => { if (active) { setDocuments(items); setDocumentsError(""); } }).catch((cause) => { if (active) setDocumentsError(friendlyError(cause, "We couldn't load your saved documents. Please try again.")); });
+    fetchDocuments().then((items) => { if (active) { setDocuments(items); setDocumentsError(""); } }).catch((cause) => { if (active) setDocumentsError(friendlyError(cause, "We couldn't load your saved documents. Please try again.")); });
     return () => { active = false; };
-  }, [configured, initialPassword]);
+  }, [configured]);
 
   function addFiles(files: FileList | File[]) {
     const incoming = Array.from(files);
@@ -69,7 +68,7 @@ export default function Knowledge({ initialPassword = "" }: { initialPassword?: 
   function onFilesSelected(event: ChangeEvent<HTMLInputElement>) { if (event.target.files) addFiles(event.target.files); }
 
   async function uploadSelected() {
-    if (!configured || !password || busy) return;
+    if (!configured || busy) return;
     setBusy(true);
     setError("");
     for (const item of queue) {
@@ -77,12 +76,12 @@ export default function Knowledge({ initialPassword = "" }: { initialPassword?: 
       body.set("file", item.file);
       body.set("kind", item.kind);
       try {
-        const response = await fetch("/api/knowledge/upload", { method: "POST", headers: { "x-olivesoft-upload-password": password }, body });
+        const response = await fetch("/api/knowledge/upload", { method: "POST", credentials: "same-origin", body });
         const result = await response.json();
         if (!response.ok || typeof result.storagePath !== "string" || typeof result.bucket !== "string") throw new Error(result.error || "Upload failed. Please try again.");
         setDocuments((current) => [{ id: result.storagePath, docId: String(result.docId ?? ""), kind: item.kind, name: item.file.name, version: Number(result.version ?? 0), state: "indexing", storagePath: result.storagePath, uploadedAt: new Date().toISOString() }, ...current.filter((document) => document.docId !== result.docId)]);
         setQueue((current) => current.filter((entry) => entry.key !== item.key));
-        fetchDocuments(password).then((items) => { setDocuments(items); setDocumentsError(""); }).catch(() => {});
+        fetchDocuments().then((items) => { setDocuments(items); setDocumentsError(""); }).catch(() => {});
       } catch (cause) {
         setError(friendlyError(cause, `${item.file.name}: Upload failed. Please try again.`));
         break;
@@ -100,7 +99,6 @@ export default function Knowledge({ initialPassword = "" }: { initialPassword?: 
   const groups = families.map((key) => ({ key, items: matches.filter((item) => item.kind === key) })).filter((group) => group.items.length);
   const readyCount = documents.filter((item) => item.state === "indexed").length;
   const processingCount = documents.filter((item) => ["indexing", "pending", "uploaded"].includes(item.state)).length;
-  const needsPassword = !initialPassword;
   const flow = [
     ["Upload", "Choose the document family, then drop the files."],
     ["Secure storage", "Files are stored privately, visible only to your team."],
@@ -144,9 +142,8 @@ export default function Knowledge({ initialPassword = "" }: { initialPassword?: 
             <button className="icon-button" onClick={() => setQueue((current) => current.filter((entry) => entry.key !== item.key))} aria-label={`Remove ${item.file.name} from selection`}><X size={15} /></button>
           </div>)}</div>
           <div className="upload-foot">
-            {needsPassword && <div className="upload-access"><LockKeyhole size={15} /><input type="password" aria-label="Team upload password" placeholder="Team password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="off" /></div>}
             {!configured && <span className="muted-inline">Uploads are temporarily unavailable.</span>}
-            <button className="btn btn-primary" disabled={!configured || !password || busy} onClick={uploadSelected}><CloudUpload size={16} /> {busy ? "Uploading..." : `Upload ${queue.length} file${queue.length === 1 ? "" : "s"}`}</button>
+            <button className="btn btn-primary" disabled={!configured || busy} onClick={uploadSelected}><CloudUpload size={16} /> {busy ? "Uploading..." : `Upload ${queue.length} file${queue.length === 1 ? "" : "s"}`}</button>
           </div>
         </>}
       </section>
