@@ -70,7 +70,9 @@ test('writing sends feedback for hype, overlength and invented numbers, then fal
   const final = run(outputs.strategy(), e, true).written;
   assert.equal(final.valid, true, JSON.stringify(final.feedback));
   const s = final.result.slides;
-  assert.equal(s.find(x => x.purpose === 'methodology').body[1], 'Construire les pipelines par lots successifs');
+  // The over-long writer text is cut at a word boundary rather than replaced by the draft.
+  assert.equal(s.find(x => x.purpose === 'methodology').body[1], 'Construire les pipelines par lots successifs, en cinq sprints de deux semaines.');
+  assert.ok(final.result.warnings.some(w => w.includes('methodology[1]:SHORTENED')));
   assert.ok(final.result.warnings.some(w => w.startsWith('STYLE_REVIEW:solution[0]')));
 });
 
@@ -103,8 +105,12 @@ test('final pass degrades instead of failing when the writer copies long drafts 
   assert.ok(degraded && degraded.includes('executive') && degraded.includes('title:DEFAULT'));
   assert.ok(r.slides.every(s => s.title !== 'TITRE EN MAJUSCULES'));
   assert.ok(r.requirementRepresentation.every(x => x.slideIds.length === 1));
-  assert.ok(r.slides.filter(s => s.purpose === 'appendix').flatMap(s => s.body).includes('Réponse détaillée à préparer par OliveSoft.'));
-  assert.equal(r.requirementRepresentation.find(x => x.requirementId === 'req-1').responseStatus, 'Requires User Input');
+  // Long cited drafts are shortened instead of collapsing to "to be prepared" (live run 7e72f645 lost all 7 rows).
+  assert.ok(degraded.includes('responses[0].response:SHORTENED') && degraded.includes('executive[0]:SHORTENED'));
+  assert.ok(!degraded.includes('AS_SOLUTION') && r.slides.some(s => s.purpose === 'executive' && s.body.length === 4));
+  assert.equal(r.requirementRepresentation.find(x => x.requirementId === 'req-1').responseStatus, 'Covered');
+  assert.equal(r.requirementRepresentation.find(x => x.requirementId === 'req-4').responseStatus, 'Requires User Input');
+  assert.deepEqual(r.slides.filter(s => s.purpose === 'appendix').map(s => s.title), ['Réponses aux exigences (1/2)', 'Réponses aux exigences (2/2)']);
   assert.ok(r.slides.filter(s => !['appendix', 'risk'].includes(s.purpose)).every(s => s.body.join(' ').split(/\s+/).length <= 60));
   const c = context();
   assert.equal(resolvePresentationDesign(template, {schemaVersion: 1, template: {id: 'olivesoft-corporate', version: '2.0.0'},
@@ -178,4 +184,33 @@ test('without prospect research the catalog and strategy input are unchanged', (
   assert.deepEqual(catalog.clientResearch, []);
   assert.ok(!('clientResearch' in agents.agentStrategyInput(catalog)));
   assert.ok(!catalog.sourceIds.some(id => id.startsWith('prospect:')));
+});
+
+test('writing feedback asks for French terms, distinct titles, matching counts and distinct sections', () => {
+  const e = outputs.writing();
+  e.slides.solution.items[0] = 'Ingestion ELT, avec dashboards et reporting.';
+  e.slides.solution.title = 'Quatre briques pour une plateforme fiable';
+  e.slides.team.title = e.slides.references.title;
+  e.slides.timeline.items = e.slides.methodology.items.slice();
+  const first = run(outputs.strategy(), e).written;
+  assert.equal(first.valid, false);
+  assert.ok(first.feedback.some(f => f.startsWith('solution[0]: write') && f.includes('dashboard') && f.includes('reporting')));
+  assert.ok(first.feedback.includes('solution.title: announces 4 items but the slide has 3'));
+  assert.ok(first.feedback.includes('titles: every slide title must be different'));
+  assert.ok(first.feedback.some(f => f.startsWith('methodology and timeline: these sections repeat')));
+  // The final pass keeps the text, flags it for review and replaces the wrong count by the default title.
+  const final = run(outputs.strategy(), e, true).written;
+  assert.equal(final.valid, true, JSON.stringify(final.feedback));
+  assert.equal(final.result.slides.find(s => s.purpose === 'solution').title, 'Notre réponse');
+  assert.ok(final.result.warnings.some(w => w.startsWith('STYLE_REVIEW:') && w.includes('solution[0]')));
+  assert.ok(final.result.checks.quality.score < 100);
+});
+
+test('strategy sees draft limits and the writer sees the jargon the offer itself uses', () => {
+  const catalog = agents.agentCatalog(context());
+  assert.equal(agents.agentStrategyInput(catalog).limits.responses, 90);
+  const strategy = agents.agentStrategy(catalog, JSON.stringify(outputs.strategy()));
+  assert.ok(Array.isArray(agents.agentWritingInput(catalog, strategy).offerJargon));
+  assert.match(agents.AGENT_PROMPTS.writing, /automatisation marketing/);
+  assert.match(agents.AGENT_PROMPTS.strategy, /win themes/);
 });
