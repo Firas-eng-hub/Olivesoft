@@ -62,5 +62,12 @@ select jsonb_agg(jsonb_build_object('id', r.id,
                 from jsonb_array_elements(r.result->'sources') s)))) from r;
 ```
 
-The live after-measurement is still pending: regenerate the Musée de l'Armée proposal once workflow 19 is
-imported, then score the new run against this baseline.
+## After the changes (live, 2026-11-03)
+
+Run `f24e304d` (CNRS Délégation Paris-Centre, workflow 19 imported the same day) scores **78/100**: nothing dropped,
+4 items shortened, a risk slide with "Deux risques" over 2 rows, no anglicisms, no duplicate or generic titles,
+repetition 0.13. What it still loses: 2 of 6 responses pending (the knowledge base has no MCO/TMA reference, raised as
+open questions) and buyerFocus 0.4 (the executive cites OliveSoft projects rather than the buyer's goals).
+
+Its first render failed with `TEXT_OVERFLOW` because responses were then allowed 90 characters; they are back to 60
+and the content was regenerated. The Musée de l'Armée proposal has not been regenerated yet.

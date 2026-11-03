@@ -26,6 +26,8 @@ test('title counts are read in French and English', () => {
   assert.equal(agentTitleCount('Quatre briques pour couvrir le besoin'), 4);
   assert.equal(agentTitleCount('Three risks, each mitigated'), 3);
   assert.equal(agentTitleCount('Une démarche du cadrage à la recette'), null);
+  assert.equal(agentTitleCount('Chaque exigence et la preuve associée (2/2)'), null);
+  assert.equal(agentTitleCount('Trois exigences couvertes (1/3)'), 3);
 });
 
 test('fixing the live deck problems raises the score', () => {

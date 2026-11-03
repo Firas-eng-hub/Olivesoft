@@ -138,7 +138,8 @@ function agentAnglicisms(text,corpus) {
 // "Quatre briques…", "Three risks…": the count a title announces, or null.
 const AGENT_COUNT_WORDS = {deux:2,trois:3,quatre:4,cinq:5,six:6,two:2,three:3,four:4,five:5};
 function agentTitleCount(title) {
- const m=agentFold(title).match(/\b(deux|trois|quatre|cinq|six|two|three|four|five|[2-6])\b/);
+ // A continuation suffix such as "(1/2)" numbers pages, not items.
+ const m=agentFold(title).replace(/\(\d+\/\d+\)\s*$/,'').match(/\b(deux|trois|quatre|cinq|six|two|three|four|five|[2-6])\b/);
  return m?AGENT_COUNT_WORDS[m[1]]??Number(m[1]):null;
 }
 const agentItemCount = s => s.purpose==='risk'?s.body.length/4:s.purpose==='appendix'?s.body.length/3:s.body.length;
