@@ -55,6 +55,7 @@ There are three deployables:
 - `n8n/contracts/*.js` hold the pure JS logic, such as `proposal-content.js`, `rfp-analysis.js`, `company-research.js` and `proposal-validation.js`. The exporters in `n8n/scripts/export_*.js` (and `part1_workflows.js` for `02`/`05`/`07`/`14`) inline that source into Code nodes. They then write the workflow JSON with deterministic node IDs (sha256 of the name). Some exporters clone nodes from other exports, for example delivery reuses identity nodes from `16`.
 - To change those workflows, edit the contract or exporter, run `node n8n/scripts/<exporter>.js`, and commit both the source and the regenerated JSON. A hand edit to a generated JSON is lost the next time the exporter runs.
 - Tests load contracts with `new Function(source + 'return {...}')()` to mirror the no-imports Code-node runtime. Contracts must therefore stay self-contained, with no `require` or `import`.
+- n8n Code nodes also have no `URL` or `URLSearchParams` global (`URL is not defined`, probed live on the Azure instance); `Buffer` and `TextEncoder` exist. Parse links with a pattern (`canvaUrl` in `n8n/contracts/canva.js`). `n8n/tests/canva.integration.js` shadows both so a Node-only global cannot hide the failure.
 - `docs/proposal-generator/workflow-ids.json` maps exports to live n8n workflow IDs. Live Supabase project and endpoint URLs are public config inside the exports; keys live only in n8n credentials.
 
 ### Where status lives

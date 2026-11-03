@@ -47,11 +47,21 @@ function canvaImportResult(body, expectedJobId) {
   return { ...common, state: 'verifying', designIds: ids };
 }
 
+// n8n Code nodes have no URL or URLSearchParams global (probed live 2026-11-03: "URL is not defined"),
+// so links are parsed with a pattern. Throws like `new URL` does, and returns the URL fields the checks read.
+// Accepts only https://host[/path][?query]: no credentials, port, fragment, backslash, whitespace or control characters.
+function canvaUrl(value) {
+  const m = typeof value === 'string' && value.length <= 2048 &&
+    /^https:\/\/([A-Za-z0-9.-]+)(\/[^\s?#\\]*)?(\?[^\s#\\]*)?$/.exec(value);
+  if (!m) throw Error('INVALID_URL');
+  return { protocol: 'https:', hostname: m[1].toLowerCase(), port: '', username: '', password: '', hash: '', pathname: m[2] ?? '', href: value };
+}
+
 function canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {
   const d = body?.design;
   if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');
   let url;
-  try { url = new URL(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }
+  try { url = canvaUrl(d.urls?.edit_url); } catch { throw Error('CANVA_INVALID_EDIT_URL'); }
   if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||
       !/^\/(?:api\/)?design\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');
   if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');
@@ -78,7 +88,7 @@ function canvaExportResult(body, expectedJobId) {
   // PPTX and PDF must arrive as one file; per-page URLs cannot become one current artifact.
   if (job.urls.length !== 1) return { jobId: job.id, state: 'failed', code: 'CANVA_EXPORT_SPLIT' };
   let url;
-  try { url = new URL(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }
+  try { url = canvaUrl(job.urls[0]); } catch { throw Error('CANVA_INVALID_DOWNLOAD_URL'); }
   if (url.protocol !== 'https:' || url.port || url.username || url.password ||
       !(url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com'))) throw Error('CANVA_INVALID_DOWNLOAD_URL');
   // Download URLs expire after 24 hours; fetch immediately, never persist them.
