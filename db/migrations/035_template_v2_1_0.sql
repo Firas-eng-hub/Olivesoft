@@ -74,8 +74,15 @@ AS $function$
   LEFT JOIN proposal_private.delivery_runs d ON d.proposal_id=p.id
   WHERE g.lead_id = ANY(p_leads)
 $function$;
+-- Same privileges as migration 030: no PUBLIC, anon or authenticated execution; the n8n role (030) and
+-- Supabase's service_role keep access where those roles exist.
+REVOKE ALL ON FUNCTION public.lead_proposal_status(uuid[]) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.lead_draft_status(uuid[]) FROM PUBLIC, anon, authenticated;
-DO $$ BEGIN
- -- Supabase only: the disposable test database has no service_role.
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN GRANT EXECUTE ON FUNCTION public.lead_draft_status(uuid[]) TO service_role; END IF;
+DO $$ DECLARE role text; BEGIN
+ FOREACH role IN ARRAY ARRAY['olivesoft_n8n','service_role'] LOOP
+  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname=role) THEN
+   EXECUTE format('GRANT EXECUTE ON FUNCTION public.lead_proposal_status(uuid[]) TO %I',role);
+   EXECUTE format('GRANT EXECUTE ON FUNCTION public.lead_draft_status(uuid[]) TO %I',role);
+  END IF;
+ END LOOP;
 END $$;
