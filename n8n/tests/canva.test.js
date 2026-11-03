@@ -97,6 +97,18 @@ test('adapter runs in n8n Code-node globals: Buffer and TextEncoder, but no URL 
   context.exported = { job: { id: 'exp-1', status: 'success', urls: ['https://export-download.canva.com/x/file.pdf?X-Amz-Signature=1'] } };
   assert.equal(vm.runInContext('canvaExportResult(exported).state', context), 'downloadable');
 });
+test('a change in Canva is detected from the design updated_at against the recorded baseline', () => {
+  const body = at => ({ design: { id: 'd1', updated_at: at, urls: { edit_url: 'https://www.canva.com/design/d1/edit' } } });
+  assert.deepEqual(c.canvaRemoteChange(body(2000), 'd1', 1000), { remoteUpdatedAt: 2000, changed: true });
+  assert.deepEqual(c.canvaRemoteChange(body(1000), 'd1', 1000), { remoteUpdatedAt: 1000, changed: false });
+  assert.deepEqual(c.canvaRemoteChange(body(900), 'd1', 1000), { remoteUpdatedAt: 900, changed: false });
+  assert.equal(c.canvaRemoteChange(body(2000), 'd1', null).changed, false, 'no baseline, no claim');
+  assert.equal(c.canvaRemoteChange(body(2000), 'd1', 'x').changed, false);
+  assert.throws(() => c.canvaRemoteChange(body(2000), 'other', 1000), /MISMATCH/);
+  for (const bad of [undefined, null, '2000', -1, 1.5, 99999999999]) assert.throws(() => c.canvaRemoteChange(body(bad), 'd1', 1000), /INVALID_RESULT/, String(bad));
+  assert.equal(c.canvaVerifiedDesign(body(1234), 'd1').remoteUpdatedAt, 1234);
+  assert.equal(c.canvaVerifiedDesign(body('soon'), 'd1').remoteUpdatedAt, null);
+});
 test('link checks accept Canva links with dots and queries and reject ports, credentials, fragments and look-alikes', () => {
   const read = url => ({ design: { id: 'd1', urls: { edit_url: url } } });
   for (const ok of ['https://www.canva.com/api/design/a..b.c/edit', 'https://www.canva.com/design/d1/edit?x=1&y=2', 'https://WWW.CANVA.COM/design/d1/edit'])

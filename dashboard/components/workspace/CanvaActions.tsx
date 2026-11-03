@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Palette, RefreshCw } from "lucide-react";
+import { Check, Palette, RefreshCw } from "lucide-react";
 import type { CanvaStatus } from "@/lib/canva-proxy";
 import { shortDate } from "./shared";
 
@@ -10,7 +10,7 @@ const messages: Record<string, string> = {
   CANVA_BUSY: "Another Canva operation is running. Try again in a moment.",
   CANVA_IMPORT_SPLIT: "Canva split this deck into several designs, so it cannot be synced back.",
   CANVA_EXPORT_SPLIT: "Canva exported several files instead of one; the current files were kept.",
-  CANVA_SYNC_STALE: "The proposal was regenerated during the sync; open it in Canva again.",
+  CANVA_SYNC_STALE: "The proposal was regenerated during the update; open it in Canva again.",
   CANVA_DESIGN_MISSING: "Open the current proposal in Canva first.",
   CANVA_OUTCOME_UNKNOWN: "Canva did not confirm the import. Check Canva before trying again.",
   CANVA_RATE_LIMITED: "Canva is rate limiting requests. Try again in a minute.",
@@ -21,6 +21,9 @@ const describe = (code: string | null) => code ? messages[code] ?? `Canva step f
 
 const WINDOW_NAME = "olivesoft-canva";
 const WINDOW_FEATURES = "popup=yes,width=1400,height=900,left=60,top=40";
+const CHECK_EVERY_MS = 15000;
+// Canva saves edits a moment after they are made, so look again a few times once its window closes.
+const AFTER_CLOSE_CHECKS_MS = [1000, 4000, 9000, 16000];
 
 /** Text shown in the new window while the deck is being imported. Same origin until it navigates to Canva. */
 function holdingPage(target: Window, text: string) {
@@ -32,8 +35,8 @@ function holdingPage(target: Window, text: string) {
 }
 
 /**
- * Optional Canva round-trip under a ready proposal. "Modifier dans Canva" opens the deck in its own window;
- * closing that window brings the edits back (export, new version, refreshed preview).
+ * Optional Canva round-trip under a ready proposal. "Modifier dans Canva" opens the deck in its own window.
+ * The panel keeps asking n8n whether Canva has changes newer than this preview and offers "Mettre à jour depuis Canva".
  * The PPTX/PDF stay available whatever happens here.
  */
 export default function CanvaActions({ leadId, password, variant, onSynced }: { leadId: string; password: string; variant: "accepted" | "draft"; onSynced: () => void }) {
@@ -43,18 +46,21 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [remote, setRemote] = useState<"unknown" | "same" | "changed">("unknown");
   const lastSync = useRef<string | null | undefined>(undefined);
   const canvaWindow = useRef<Window | null>(null);
   const waitingForLink = useRef(false);
+  const afterClose = useRef<number[]>([]);
   const base = `/api/leads/${encodeURIComponent(leadId)}/canva`;
+  const query = variant === "draft" ? "variant=draft" : "";
 
   const load = useCallback(async (signal?: AbortSignal) => {
-    const response = await fetch(`${base}${variant === "draft" ? "?variant=draft" : ""}`, { headers: { "x-olivesoft-upload-password": password }, cache: "no-store", signal });
+    const response = await fetch(`${base}${query ? `?${query}` : ""}`, { headers: { "x-olivesoft-upload-password": password }, cache: "no-store", signal });
     if (response.status === 503) { setConfigured(false); return; }
     const body = await response.json();
     if (!response.ok) { setError(describe(body.code ?? "CANVA_UNAVAILABLE")); return; }
     setStatus(body as CanvaStatus);
-  }, [base, password, variant]);
+  }, [base, password, query]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,12 +75,33 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
     return () => window.clearInterval(timer);
   }, [running, load]);
 
-  // A finished sync changed the current files: reload the preview once.
+  // A finished update changed the current files: reload the preview once.
   useEffect(() => {
     if (!status) return;
     if (lastSync.current !== undefined && status.lastSyncedAt && status.lastSyncedAt !== lastSync.current) onSynced();
     lastSync.current = status.lastSyncedAt;
   }, [status, onSynced]);
+
+  // One read of the design in Canva, compared by n8n with the last import or update.
+  const checkRemote = useCallback(async () => {
+    try {
+      const response = await fetch(`${base}?check=1${query ? `&${query}` : ""}`, { headers: { "x-olivesoft-upload-password": password }, cache: "no-store" });
+      if (!response.ok) return;
+      const body = await response.json() as CanvaStatus;
+      if (body.designCurrent) setRemote(body.remoteChanged ? "changed" : "same");
+    } catch { /* the next check tries again */ }
+  }, [base, password, query]);
+
+  const idle = status?.state === "ready" && status.designCurrent;
+  useEffect(() => {
+    if (!idle) { setRemote("unknown"); return; }
+    void checkRemote();
+    const visible = () => { if (document.visibilityState === "visible") void checkRemote(); };
+    const timer = window.setInterval(visible, CHECK_EVERY_MS);
+    document.addEventListener("visibilitychange", visible);
+    window.addEventListener("focus", visible);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", visible); window.removeEventListener("focus", visible); };
+  }, [idle, status?.lastSyncedAt, checkRemote]);
 
   const abandonWindow = useCallback(() => {
     waitingForLink.current = false;
@@ -91,7 +118,7 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
       });
       const body = await response.json();
       if (!response.ok) { setError(describe(body.code ?? "CANVA_UNAVAILABLE")); if (operation === "open") abandonWindow(); }
-      else setStatus(body as CanvaStatus);
+      else { setStatus(body as CanvaStatus); if (operation === "sync") setRemote("unknown"); }
     } catch {
       setError("Canva is unavailable. The PPTX and PDF are unchanged.");
       if (operation === "open") abandonWindow();
@@ -113,7 +140,7 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
     else if (status.state === "failed" || status.state === "interrupted") abandonWindow();
   }, [status, showInWindow, abandonWindow]);
 
-  // Closing the Canva window brings its edits back.
+  // When the Canva window closes, look for the changes made in it.
   useEffect(() => {
     if (!editing) return;
     const timer = window.setInterval(() => {
@@ -121,10 +148,11 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
       window.clearInterval(timer);
       canvaWindow.current = null;
       setEditing(false);
-      void run("sync");
+      afterClose.current = AFTER_CLOSE_CHECKS_MS.map((ms) => window.setTimeout(() => { void checkRemote(); }, ms));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [editing, run]);
+  }, [editing, checkRemote]);
+  useEffect(() => () => afterClose.current.forEach((id) => window.clearTimeout(id)), []);
 
   function launch() {
     setBlocked(false); setError(null);
@@ -144,23 +172,24 @@ export default function CanvaActions({ leadId, password, variant, onSynced }: { 
   if (!configured) return null;
   const canvaVersion = status?.current?.source === "canva";
   const problem = error ?? (status?.state === "interrupted" ? "The last Canva step was interrupted. Try again." : describe(status?.errorCode ?? null));
-  const importing = status?.state === "importing";
-  return <div className="preview-actions canva-actions">
+  const working = status?.state === "importing" ? "Importing your presentation into Canva…" : status?.state === "syncing" ? "Bringing your Canva changes back…" : null;
+  return <div className={`preview-actions canva-actions${remote === "changed" ? " has-update" : ""}`}>
     <div>
       <strong>Canva{canvaVersion && <span className="draft-badge" title="The compliance review describes the previous files">Review stale</span>}</strong>
       <span>
-        {status?.current ? `Version ${status.current.revision}${canvaVersion ? " · edited in Canva" : ""}` : "Edit this deck in Canva; your changes come back when you close its window"}
-        {status?.lastSyncedAt ? ` · last sync ${shortDate(status.lastSyncedAt)}` : ""}
-        {importing ? " · importing into Canva…" : ""}
-        {status?.state === "syncing" ? " · bringing your changes back…" : ""}
-        {editing ? " · Canva is open in another window; close it to sync" : ""}
+        {status?.current ? `Version ${status.current.revision}${canvaVersion ? " · edited in Canva" : ""}` : "Edit this deck in Canva; changes can be brought back here"}
+        {status?.lastSyncedAt ? ` · last update ${shortDate(status.lastSyncedAt)}` : ""}
       </span>
+      {working && <span className="canva-working" role="status" aria-live="polite"><span className="loader-spinner small" aria-hidden="true" />{working}</span>}
+      {!working && remote === "changed" && <span className="canva-update" role="status" aria-live="polite"><span className="dot" aria-hidden="true" />Canva has newer changes than this preview{editing ? " — you can keep editing" : ""}</span>}
+      {!working && remote === "same" && !editing && <span className="canva-uptodate"><Check size={13} aria-hidden="true" />Preview matches Canva</span>}
+      {editing && remote !== "changed" && <span className="canva-hint">Canva is open in another window. Your edits are detected here automatically.</span>}
       {blocked && <span className="canva-error" role="alert">Your browser blocked the Canva window. Allow pop-ups for this site and click again{status?.editUrl && status.designCurrent ? <>, or <a href={status.editUrl} target="_blank" rel="noopener noreferrer">open the Canva link</a></> : ""}.</span>}
       {problem && <span className="canva-error" role="alert">{problem}</span>}
     </div>
     <div className="btn-row">
       <button className="btn btn-ghost btn-sm" disabled={busy || running || !status} onClick={launch}><Palette size={15} /> Modifier dans Canva</button>
-      {status?.designCurrent && <button className="btn btn-ghost btn-sm" disabled={busy || running || editing} onClick={() => void run("sync")} title="Replace the current PPTX and PDF with the Canva version"><RefreshCw size={15} /> Synchroniser depuis Canva</button>}
+      {status?.designCurrent && <button className={`btn btn-sm ${remote === "changed" ? "btn-primary" : "btn-ghost"}`} disabled={busy || running} onClick={() => void run("sync")} title="Replace the current PPTX and PDF with the Canva version"><RefreshCw size={15} /> Mettre à jour depuis Canva</button>}
     </div>
   </div>;
 }

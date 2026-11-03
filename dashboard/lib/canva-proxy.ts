@@ -1,6 +1,6 @@
 /** Transport only for workflow 28_canva. Canva calls, leases, ownership and storage belong to n8n. */
 interface Connection { origin: string; apiKey: string }
-export interface CanvaCommand { operation: "get" | "open" | "sync"; proposalId: string; idempotencyKey?: string }
+export interface CanvaCommand { operation: "get" | "check" | "open" | "sync"; proposalId: string; idempotencyKey?: string }
 export interface CanvaStatus {
   state: "none" | "importing" | "syncing" | "ready" | "failed" | "interrupted";
   designCurrent: boolean;
@@ -8,6 +8,8 @@ export interface CanvaStatus {
   editUrlVerifiedAt: string | null;
   lastSyncedAt: string | null;
   errorCode: string | null;
+  /** Canva changed the design after the last import or sync (only set by the `check` operation). */
+  remoteChanged: boolean;
   current: { revision: number; source: "generated" | "canva" } | null;
 }
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
@@ -31,7 +33,7 @@ export function canvaStatus(body: Record<string, unknown>): CanvaStatus | null {
   return {
     state: body.state as CanvaStatus["state"], designCurrent: body.designCurrent === true, editUrl,
     editUrlVerifiedAt: text(body.editUrlVerifiedAt, /^\d{4}-\d{2}-\d{2}T/), lastSyncedAt: text(body.lastSyncedAt, /^\d{4}-\d{2}-\d{2}T/),
-    errorCode: text(body.errorCode, /^[A-Z_]{3,60}$/),
+    errorCode: text(body.errorCode, /^[A-Z_]{3,60}$/), remoteChanged: body.remoteChanged === true,
     current: current && Number.isSafeInteger(current.revision) && ["generated", "canva"].includes(String(current.source))
       ? { revision: current.revision as number, source: current.source as "generated" | "canva" } : null,
   };
@@ -39,8 +41,9 @@ export function canvaStatus(body: Record<string, unknown>): CanvaStatus | null {
 
 export async function canvaProxy(command: CanvaCommand, connection: Connection | null, fetcher: typeof fetch = fetch) {
   if (!connection) return Response.json({ code: "NOT_CONFIGURED" }, { status: 503, headers });
-  if (!["get", "open", "sync"].includes(command.operation) || !UUID.test(command.proposalId) ||
-      (command.operation === "get" ? command.idempotencyKey !== undefined : !/^[A-Za-z0-9_-]{8,120}$/.test(command.idempotencyKey ?? "")))
+  const read = command.operation === "get" || command.operation === "check";
+  if (!["get", "check", "open", "sync"].includes(command.operation) || !UUID.test(command.proposalId) ||
+      (read ? command.idempotencyKey !== undefined : !/^[A-Za-z0-9_-]{8,120}$/.test(command.idempotencyKey ?? "")))
     return Response.json({ code: "INVALID_REQUEST" }, { status: 400, headers });
   try {
     const response = await fetcher(new URL("/webhook/olivesoft/v1/proposals/canva", connection.origin), {
