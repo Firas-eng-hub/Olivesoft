@@ -2,7 +2,7 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { readFile } from 'node:fs/promises';
-import { templateFor, brandAssets, fitLogo } from './design.js';
+import { templateFor, brandAssets, fitLogo, brandLogoFrame } from './design.js';
 const color=hex=>{const v=hex.replace('#','');return rgb(...[0,2,4].map(i=>parseInt(v.slice(i,i+2),16)/255));};
 export async function renderDesignPdf(spec) {
  const template=templateFor(spec.template),brand=brandAssets(template),v=spec.tokens,accent=v.chrome.accent??{};
@@ -61,7 +61,7 @@ export async function renderDesignPdf(spec) {
    else throw Error('UNSUPPORTED_PDF_ELEMENT');
   }
   if(brand?.logoApproved){
-   const logo=dark?brand.onDark:brand.onLight,r=fitLogo(v.frames.bidderLogo,logo.aspect);
+   const logo=dark?brand.onDark:brand.onLight,r=fitLogo(brandLogoFrame(v.frames,slide.family),logo.aspect);
    page.drawImage(dark?images.onDark:images.onLight,{x:r.x*72,y:height-(r.y+r.h)*72,width:r.w*72,height:r.h*72});
   }
  }

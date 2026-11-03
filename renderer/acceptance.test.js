@@ -10,10 +10,9 @@ import {renderDesignPdf} from './design-pdf.js';
 import {renderBundle} from './service.js';
 import {createHandler} from './api/render.js';
 const fixture=()=>{const f=JSON.parse(readFileSync(new URL('../n8n/tests/fixtures/design/all-families.input.json',import.meta.url)));f.template.version='2.0.0';return f;};
-test('unapproved registry logo stays omitted regardless of template approval, with preserved tokens',async()=>{
- const registry=JSON.parse(readFileSync(new URL('../docs/proposal-generator/olivesoft-source-registry.json',import.meta.url)));
+test('template 2.0.0 keeps the logo omitted; a flag without traceable approval is insufficient',async()=>{
  const t=templateFor({id:'olivesoft-corporate',version:'2.0.0'});
- assert.equal(registry.assets[0].approvedForUse,false);assert.equal(t.brand.logo.approvedForUse,false);
+ assert.equal(t.brand.logo.approvedForUse,false);
  assert.equal(t.tokens.colors['teal.primary'],'#12B5AB');assert.equal(t.tokens.fonts.body,'Raleway');
  assert.equal(brandAssets(t).logoApproved,false);
  const clone=structuredClone(t);clone.brand.logo.approvedForUse=true;
@@ -21,6 +20,23 @@ test('unapproved registry logo stays omitted regardless of template approval, wi
  const r=await renderDesign(fixture()),z=await JSZip.loadAsync(r.bytes);
  for(let i=1;i<=r.spec.slides.length;i++)assert.doesNotMatch(await z.file(`ppt/slides/slide${i}.xml`).async('string'),/bidder-logo/);
  assert.equal(r.report.brand.logo,'omitted-pending-owner-authorization');
+});
+test('template 2.0.1 carries the owner-approved logo, larger on the cover and closing slides, in PPTX and PDF',async()=>{
+ const registry=JSON.parse(readFileSync(new URL('../docs/proposal-generator/olivesoft-source-registry.json',import.meta.url)));
+ const t=templateFor({id:'olivesoft-corporate',version:'2.0.1'}),asset=registry.assets[0];
+ assert.equal(asset.approvedForUse,true);assert.equal(t.brand.logo.approvedForUse,true);
+ assert.equal(t.brand.logo.approval.registryAssetId,asset.id);assert.equal(t.brand.logo.approval.evidence,asset.approval.evidence);
+ assert.equal(brandAssets(t).logoApproved,true);
+ const input=fixture();input.template.version='2.0.1';
+ const r=await renderDesign(input),z=await JSZip.loadAsync(r.bytes);
+ assert.equal(r.report.brand.logo,'olivesoft.fr (approved, checksum-pinned)');assert.ok(!r.report.warnings.includes('NO_APPROVED_LOGOS'));
+ assert.ok(!r.report.warnings.some(w=>w.includes('LOGO_OMITTED:bidder')) && r.report.warnings.some(w=>w.includes('LOGO_OMITTED:client')));
+ assert.equal(r.report.diagnostics.filter(d=>d.severity==='failure').length,0);
+ const width=async i=>{const xml=await z.file(`ppt/slides/slide${i}.xml`).async('string');const m=xml.match(/name="bidder-logo"[\s\S]*?<a:ext cx="(\d+)"/);assert.ok(m,`slide ${i} has the logo`);return Number(m[1]);};
+ const widths=[];for(let i=1;i<=r.spec.slides.length;i++)widths.push(await width(i));
+ const small=widths[r.spec.slides.findIndex(s=>s.family==='executive')];
+ for(const family of ['cover','closing'])assert.ok(widths[r.spec.slides.findIndex(s=>s.family===family)]>=2*small,family+' logo is at least twice the corner logo');
+ const pdf=await renderDesignPdf(r.spec);assert.equal(pdf.pageCount,r.spec.slides.length);
 });
 test('prospect citations survive executive/context notes and QA, and cannot enter team or references',async()=>{
  const input=fixture();input.sources.push({id:'prospect:1',documentId:'synthetic-prospect-record',url:'https://example.test/buyer',section:'Synthetic buyer context'});

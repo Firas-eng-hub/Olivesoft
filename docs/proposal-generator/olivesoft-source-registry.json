@@ -34,11 +34,18 @@
       "width": 490,
       "height": 118,
       "viewBox": "0 0 490 118",
-      "verification": "official-page-reference-and-byte-retrieval; no visual or legal approval",
-      "rights": null,
-      "approvedForUse": false,
-      "retention": "inspection only in /tmp/olivesoft-phase3-logo.svg; no logo bytes committed, embedded or activated",
-      "fallback": "neutral styling; obtain approved logo and usage rules from owner"
+      "verification": "official-page-reference-and-byte-retrieval; reuse authorized by OliveSoft (verbal), no written brand manual",
+      "rights": "OliveSoft authorized use of its logo in OliveSoft proposal decks. Evidence: Verbal agreement from OliveSoft given to Dhiya Eddine El Gabsi; recorded 2026-11-03 (no written record).",
+      "approvedForUse": true,
+      "retention": "rasterized as renderer/assets/logo-on-light.png and logo-on-dark.png (checksums pinned in template 2.0.1)",
+      "fallback": "template 2.0.0 and earlier keep the logo omitted",
+      "approval": {
+        "status": "approved",
+        "approvedBy": "Dhiya Eddine El Gabsi",
+        "approvedOn": "2026-11-03",
+        "evidence": "Verbal agreement from OliveSoft given to Dhiya Eddine El Gabsi; recorded 2026-11-03 (no written record).",
+        "activatedIn": "n8n/templates/olivesoft/2.0.1.json"
+      }
     }
   ],
   "brand": {
@@ -56,7 +63,7 @@
   },
   "unknowns": [
     "Published authoritative brand manual, precise approved colors and fonts, logo variants, clear space and minimum sizing not established.",
-    "Asset reuse permission and font licensing not established.",
+    "Written asset reuse permission not on file (verbal agreement only, recorded 2026-11-03); font licensing is OFL for Raleway.",
     "This development-time source retrieval is not a hosted n8n research execution."
   ]
 }
