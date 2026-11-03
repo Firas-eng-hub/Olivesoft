@@ -50,3 +50,20 @@ test('worst-case agent text at every limit renders without overflow in PPTX and 
  const pdf=await renderDesignPdf(r.spec);
  assert.equal(pdf.pageCount,written.result.slides.length);
 });
+// Short real words wrap worse than the filler above: a 90-character limit passed it and overflowed live.
+test('three realistic response rows at the limit fit one requirements table',async()=>{
+ const context=JSON.parse(read('../n8n/tests/fixtures/agents/context.json'));
+ const catalog=agents.agentCatalog(context),{d,e}=worstCase();
+ const written=agents.agentWrite(catalog,agents.agentStrategy(catalog,JSON.stringify(d)),JSON.stringify(e),context);
+ const S=agents.AGENT_SECTIONS.responses,cut=t=>{let s='';for(const w of t.split(' ')){const x=(s?s+' ':'')+w;if(x.length>S.chars)break;s=x;}return s;};
+ const label=cut('TMA corrective, évolutive, adaptative, préventive et maintien en condition opérationnelle').slice(0,S.label);
+ const texts=['OliveSoft confirmera sa capacité TMA corrective, évolutive, adaptative et préventive.',
+  "Expérience d'environnement sécurisé avec des contraintes d'hébergement très strictes.",
+  'Un tableau de bord partagé suit la disponibilité et la qualité des données chaque mois.'];
+ const table=written.result.slides.find(s=>s.purpose==='appendix');
+ const slide={...table,body:texts.flatMap(t=>[label,cut(t),'À confirmer']),evidence:[]};
+ const r=await renderDesign({schemaVersion:1,template:{id:'olivesoft-corporate',version:'2.0.1'},
+  proposal:{id:'fit-rows',title:context.request.title,clientName:context.request.clientName,bidderName:'OliveSoft',language:'fr'},
+  profiles:context.profiles,slides:[written.result.slides[0],slide],sources:written.result.sources});
+ assert.deepEqual(r.report.diagnostics.filter(x=>x.severity==='failure').map(f=>`${f.slideId}:${f.elementId}:${f.code}`),[]);
+});

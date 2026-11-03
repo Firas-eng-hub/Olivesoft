@@ -3,9 +3,10 @@
 import Link from "next/link";
 import type { FormEvent, ReactNode } from "react";
 import { motion } from "motion/react";
-import { Activity, ArrowLeft, ArrowRight, Bell, BookOpen, ChevronRight, Command, FolderOpen, LayoutDashboard, Menu, Presentation, Radar, RefreshCcw, Search, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, BookOpen, ChevronRight, Command, FolderOpen, LayoutDashboard, Menu, Radar, RefreshCcw, Search, X } from "lucide-react";
 import OliveMark, { Wordmark } from "@/components/brand/OliveMark";
 import { Aurora, Shimmer } from "@/components/motion";
+import ThemeToggle from "./ThemeToggle";
 import type { View } from "./shared";
 
 const navItems: { id: View; label: string; icon: ReactNode }[] = [
@@ -33,14 +34,10 @@ export function Sidebar({ view, open, pipelineCount, onNavigate, onClose }: { vi
         {item.id === "pipeline" && <small title={`${pipelineCount} opportunities`}>{pipelineCount}</small>}
       </button>;
     })}</nav>
-    <div className="sidebar-spacer" />
-    <div className="sidebar-foot">
-      <Link className="sidebar-link" href="/proposals"><Presentation size={16} /> Proposal studio <ArrowRight size={14} /></Link>
-    </div>
   </aside>;
 }
 
-export function Topbar({ view, title, running, onMenu, onSearch, onActivity }: { view: View; title: string; running: boolean; onMenu: () => void; onSearch: () => void; onActivity: () => void }) {
+export function Topbar({ view, title, onMenu, onSearch }: { view: View; title: string; onMenu: () => void; onSearch: () => void }) {
   return <header className="topbar">
     <div className="topbar-left">
       <button className="mobile-only icon-button" onClick={onMenu} aria-label="Open menu"><Menu size={18} /></button>
@@ -48,7 +45,7 @@ export function Topbar({ view, title, running, onMenu, onSearch, onActivity }: {
     </div>
     <div className="topbar-right">
       <button className="search-pill" onClick={onSearch} aria-label="Search opportunities"><Command size={15} /><span>Search opportunities</span><kbd>⌘K</kbd></button>
-      <button className="icon-button bell" onClick={onActivity} aria-label="Activity"><Bell size={18} />{running && <span className="bell-dot" />}</button>
+      <ThemeToggle />
     </div>
   </header>;
 }

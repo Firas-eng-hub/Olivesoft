@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "note": "OliveSoft facts and default commitments used by every tender deck (workflow 19, tender outline). Empty values (null or []) appear in decks as yellow [FIELDS] to fill in. Fill real values only; set defaultsToReview to false once the default commitments below are approved. Run node n8n/scripts/proposal_content_prospect.js after any change.",
+  "defaultsToReview": true,
+  "company": {
+    "headcount": null,
+    "yearsOfActivity": null,
+    "certifications": [],
+    "expertise": []
+  },
+  "contact": {
+    "name": null,
+    "role": null,
+    "email": null,
+    "phone": null
+  },
+  "priceDocument": null,
+  "serviceHours": null,
+  "penalties": null,
+  "serviceLevels": [
+    { "level": "Bloquant", "definition": "Service indisponible ou fonction critique bloquée, sans contournement", "responseTime": null, "resolutionTime": null },
+    { "level": "Majeur", "definition": "Fonction importante dégradée, contournement possible", "responseTime": null, "resolutionTime": null },
+    { "level": "Mineur", "definition": "Gêne limitée, sans impact sur la continuité du service", "responseTime": null, "resolutionTime": null }
+  ],
+  "governance": [
+    { "name": "Comité de pilotage", "frequency": "trimestriel", "content": "arbitrages, feuille de route et bilan des engagements" },
+    { "name": "Comité de suivi", "frequency": "mensuel", "content": "rapport d’activité, indicateurs et priorisation des demandes" },
+    { "name": "Point opérationnel", "frequency": "hebdomadaire", "content": "incidents, demandes en cours et mises en production" }
+  ],
+  "indicators": {
+    "fr": ["disponibilité du service", "respect des délais de prise en charge et de résolution", "avancement des demandes"],
+    "en": ["service availability", "response and resolution times met", "progress of requests"]
+  },
+  "quality": {
+    "plan": { "fr": "Plan d’assurance qualité au démarrage : revues de code, tests automatisés, recette formalisée.", "en": "Quality assurance plan delivered at kick-off: code reviews, automated tests and formal acceptance." },
+    "gdpr": { "fr": "Données personnelles traitées en sous-traitant (article 28 du RGPD), accès au strict besoin.", "en": "Personal data processed as a processor under GDPR article 28, with access limited to what is needed." },
+    "security": { "fr": "Accès nominatifs, moindre privilège, journalisation et correctifs de sécurité planifiés.", "en": "Named accounts, least privilege, logged actions and scheduled security patches." },
+    "reversibility": { "fr": "Documentation à jour, plan de réversibilité et transfert de compétences en fin de marché.", "en": "Up-to-date documentation, a reversibility plan and knowledge transfer at the end of the contract." }
+  },
+  "teamRoles": {
+    "fr": ["Directeur de projet", "Chef de projet", "Ingénieur data", "Développeur"],
+    "en": ["Project director", "Project manager", "Data engineer", "Developer"]
+  }
+}

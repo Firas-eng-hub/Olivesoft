@@ -54,6 +54,9 @@ function proposal(value: unknown): LeadProposal | null {
     pptxId: uuid(row.pptx_artifact_id),
     pdfId: uuid(row.pdf_artifact_id),
     updatedAt: date(row.updated_at),
+    fieldsToComplete: (Array.isArray(row.fields_to_complete) ? row.fields_to_complete : []).slice(0, 200).map(object)
+      .filter((f) => typeof f.field === "string" && f.field.length <= 120)
+      .map((f) => ({ slide: Number.isInteger(f.slide) ? (f.slide as number) : null, field: String(f.field), expected: string(f.expected).slice(0, 300) })),
   };
 }
 

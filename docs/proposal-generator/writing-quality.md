@@ -40,7 +40,7 @@ which was also too long, so the item was dropped. Response cells were limited to
 ## Changes
 
 - The final pass cuts over-long text with `agentShorten` (sentence end, then clause break, then last whole word; it never adds words, so cited numbers stay valid) before it falls back or drops the item.
-- Response cells take 90 characters (`AGENT_SECTIONS.responses.chars`). `renderer/agents-fit.test.js` passes at that limit. Risk cells stay at 42 because 50 already overflows the risk table.
+- Response cells stay at 60 characters (`AGENT_SECTIONS.responses.chars`). A 90-character limit passed the filler-word fit test but overflowed live (CNRS run, 2026-11-03): with three rows of real French text and long labels, 66 characters already overflow. `renderer/agents-fit.test.js` now also renders three realistic rows at the limit. Risk cells stay at 42 because 50 already overflows the risk table.
 - Agent D receives `limits` per section and builds the argument from 3 win themes (buyer need, OliveSoft answer, proof). Each narrative section has its own job, and a vendor is named only when the offer names it.
 - Agent E receives `offerJargon` and rules for French register, titles and counts, plus a before/after example.
 - First-pass feedback now also covers anglicisms outside the offer, duplicate titles, title counts and repetition between sections. In the final pass, anglicisms become `STYLE_REVIEW` and a wrong count falls back to the default title.
@@ -62,5 +62,12 @@ select jsonb_agg(jsonb_build_object('id', r.id,
                 from jsonb_array_elements(r.result->'sources') s)))) from r;
 ```
 
-The live after-measurement is still pending: regenerate the Musée de l'Armée proposal once workflow 19 is
-imported, then score the new run against this baseline.
+## After the changes (live, 2026-11-03)
+
+Run `f24e304d` (CNRS Délégation Paris-Centre, workflow 19 imported the same day) scores **78/100**: nothing dropped,
+4 items shortened, a risk slide with "Deux risques" over 2 rows, no anglicisms, no duplicate or generic titles,
+repetition 0.13. What it still loses: 2 of 6 responses pending (the knowledge base has no MCO/TMA reference, raised as
+open questions) and buyerFocus 0.4 (the executive cites OliveSoft projects rather than the buyer's goals).
+
+Its first render failed with `TEXT_OVERFLOW` because responses were then allowed 90 characters; they are back to 60
+and the content was regenerated. The Musée de l'Armée proposal has not been regenerated yet.

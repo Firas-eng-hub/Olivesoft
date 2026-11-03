@@ -5,6 +5,7 @@ import { Check, Download, FileText, RotateCcw } from "lucide-react";
 import type { Lead } from "@/lib/types";
 import OliveMark from "@/components/brand/OliveMark";
 import CanvaActions from "./CanvaActions";
+import FieldsToComplete from "./FieldsToComplete";
 import { proposalStageLabels, proposalStageOrder, proposalStatus, shortDate } from "./shared";
 
 function StageRail({ stage, failed }: { stage: string; failed: boolean }) {
@@ -74,6 +75,7 @@ export default function LiveProposalPanel({ lead, password, onDownload, onRetry,
       </div>
     </div>
     {ready && <CanvaActions leadId={lead.id} password={password} variant={variant} onSynced={reloadFiles} />}
+    {ready && <FieldsToComplete fields={p?.fieldsToComplete ?? []} organization={lead.organization} />}
   </div>;
 }
 

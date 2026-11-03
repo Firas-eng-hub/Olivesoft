@@ -83,9 +83,9 @@ function Hero() {
         <h1 id="hero-title" className="heading-1 lp-hero-title">
           {headline.map((line, lineIndex) => <span key={lineIndex} className="lp-hero-line">{line.map((text, position) => {
             const delay = 0.1 + word++ * 0.06;
-            // Left to right tone from #FFFFFF to #9B9B9B along each line.
-            const shade = Math.round(255 - (255 - 155) * (line.length > 1 ? position / (line.length - 1) : 0));
-            return <span key={text} className="lp-word-mask"><motion.span className="lp-word" style={{ color: `rgb(${shade},${shade},${shade})` }} initial={{ y: "110%" }} animate={{ y: "0%" }} transition={{ duration: 0.9, delay, ease }}>{text}</motion.span></span>;
+            // Left to right tone from the text color to the muted color along each line.
+            const mix = Math.round(100 * (line.length > 1 ? position / (line.length - 1) : 0));
+            return <span key={text} className="lp-word-mask"><motion.span className="lp-word" style={{ color: `color-mix(in srgb, var(--lp-muted) ${mix}%, var(--lp-text))` }} initial={{ y: "110%" }} animate={{ y: "0%" }} transition={{ duration: 0.9, delay, ease }}>{text}</motion.span></span>;
           })}{lineIndex === 0 && <br />}</span>)}
         </h1>
         <motion.p className="body-3 lp-hero-sub" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.7, ease }}>

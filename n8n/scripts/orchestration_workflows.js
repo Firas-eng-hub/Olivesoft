@@ -93,9 +93,23 @@ const patch19 = w => K.withErrorWorkflow(w);
 // n8n expressions have no URL constructor (new URL(...) throws 'URL is not a constructor'), so the origin is cut from the
 // resume URL ('https://host/webhook-waiting/<id>?signature=...') with plain string handling.
 const CONTENT_URL = "={{ $execution.resumeUrl.split('/webhook-waiting/')[0] + '/webhook/olivesoft/v1/proposals/content' }}";
+// Tender outline (template 2.1.0): the renderer gets the short running header written with the content, and the
+// list of [fields] to fill in is kept in the delivery QA, which the dashboard shows and offers as a_completer.md.
+const DELIVERY_EDITS = [
+  ['Design input', 'proposal:{id:p.id,title:c.request.title,', 'proposal:{id:p.id,title:c.request.title,...($json.result.headerTitle?{headerTitle:$json.result.headerTitle}:{}),'],
+  ['Design input', 'contentWarnings:$json.result.warnings,', 'contentWarnings:$json.result.warnings,fieldsToComplete:$json.result.fieldsToComplete??[],'],
+  ['Validate rendered artifact', "contentWarnings:$('Design input').first().json.contentWarnings}", "contentWarnings:$('Design input').first().json.contentWarnings,fieldsToComplete:$('Design input').first().json.fieldsToComplete??[]}"],
+];
 function patch22(w) {
   K.internalEntry(w, { validate: 'Validate request', build: INTERNAL_BODY(['operation', 'proposalId', 'idempotencyKey', 'artifactId']), position: [0, 260] });
   find(w, 'Run existing content').parameters.url = CONTENT_URL;
+  for (const [name, from, to] of DELIVERY_EDITS) {
+    const n = find(w, name);
+    if (!n.parameters.jsCode.includes(to)) {
+      if (!n.parameters.jsCode.includes(from)) throw Error(`22: ${name} has no "${from}"`);
+      n.parameters.jsCode = n.parameters.jsCode.replace(from, to);
+    }
+  }
   return K.withErrorWorkflow(w);
 }
 

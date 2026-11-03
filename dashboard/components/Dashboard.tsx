@@ -359,7 +359,7 @@ export default function Dashboard() {
     <Sidebar view={view} open={mobileNav} pipelineCount={leads.length} onNavigate={navigate} onClose={() => setMobileNav(false)} />
     {mobileNav && <button className="mobile-scrim" onClick={() => setMobileNav(false)} aria-label="Close menu" />}
     <div className="main-area">
-      <Topbar view={view} title={title} running={jobs.some((job) => job.state === "running")} onMenu={() => setMobileNav(true)} onSearch={() => { navigate("pipeline"); setFocusSearch(true); }} onActivity={() => navigate("activity")} />
+      <Topbar view={view} title={title} onMenu={() => setMobileNav(true)} onSearch={() => { navigate("pipeline"); setFocusSearch(true); }} />
       <main className="content">
         {view === "overview" && <OverviewView leads={leads} live={live} avgFit={avgFit} matchedCount={matchedCount} readyCount={readyCount}
           trendPeriod={trendPeriod} currentYear={currentYear} trendSeries={trendSeries} trendTotal={trendTotal} trendDelta={trendDelta}
