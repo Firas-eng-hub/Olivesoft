@@ -45,6 +45,7 @@ export default function ProposalReviewPanel({ proposalId, generationStamp, gener
     finally { setBusy(false); }
   }
   const [tab, setTab] = useState<"slides" | "compliance" | "email">("slides");
+  const coverage = (["Covered", "Partially Covered", "Requires User Input", "Missing"] as const).map(status => [status === "Requires User Input" ? "need your input" : status.toLowerCase(), report?.matrix.filter(row => row.status === status).length ?? 0] as const);
   const tabs = [["slides", "Edit slides"], ["compliance", "Compliance"], ["email", "Email draft"]] as const;
   return <section aria-label="Email, compliance and revisions">
     <div className="proposal-row"><h3>Review and refine</h3><button type="button" disabled={busy} onClick={() => void work(refresh)}>Refresh compliance and email only</button></div>
@@ -52,11 +53,15 @@ export default function ProposalReviewPanel({ proposalId, generationStamp, gener
     {report && <>
       <div className="proposal-tabs" role="tablist" aria-label="Review sections">{tabs.map(([id, label]) => <button type="button" role="tab" key={id} id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} onClick={() => setTab(id)}>{label}{id === "compliance" && report.issues.length > 0 ? ` (${report.issues.length})` : ""}</button>)}</div>
       {tab === "compliance" && <div role="tabpanel" id="panel-compliance" aria-labelledby="tab-compliance">
+        <div className="coverage" role="img" aria-label={coverage.map(([label, n]) => `${n} ${label}`).join(", ")}>
+          <div className="coverage-bar">{coverage.map(([label, n], i) => n > 0 && <span key={label} data-kind={i} style={{ flexGrow: n }} />)}</div>
+          <ul>{coverage.map(([label, n], i) => <li key={label} data-kind={i}><strong>{n}</strong> {label}</li>)}</ul>
+        </div>
         <p>Every extracted requirement is listed below. Coverage needs a human assessment of bidder evidence; source extraction can miss requirements.</p>
         <div style={{ overflowX: "auto" }}><table><caption>Requirements compliance matrix</caption><thead><tr><th scope="col">Requirement</th><th scope="col">Status</th><th scope="col">Slides and source</th></tr></thead><tbody>
           {report.matrix.map(row => <tr key={row.requirementId}><th scope="row">{row.requirementId}: {row.text}<small>{row.mandatory === true ? "Mandatory" : row.mandatory === null ? "Mandatory status unknown" : "Optional"}</small></th><td>{row.status}<p>{row.note}</p></td><td>{row.slideIds.map(id => <div key={id}><button type="button" className="proposal-link" onClick={() => { setTab("slides"); setTimeout(() => document.getElementById(`review-${id}`)?.scrollIntoView({ block: "center" }), 0); }}>{id}</button></div>)}{row.sourceIds.map(id => { const source = report.sources.find(s => s.id === id); return <details key={id}><summary>{id}{source?.lineStart ? ` · lines ${source.lineStart}–${source.lineEnd}` : ""}</summary><p>{source?.excerpt ?? "Source unavailable"}</p></details>; })}</td></tr>)}
         </tbody></table></div>
-        <details open><summary>Content gaps and consistency issues ({report.issues.length})</summary><ul>{report.issues.map((issue, i) => <li key={i}>{issue.note} {issue.slideIds.join(", ")}</li>)}</ul></details>
+        <details><summary>Content gaps and consistency issues ({report.issues.length})</summary><ul>{report.issues.map((issue, i) => <li key={i}>{issue.note} {issue.slideIds.join(", ")}</li>)}</ul></details>
       </div>}
       {tab === "email" && <div role="tabpanel" id="panel-email" aria-labelledby="tab-email">
         <label>Subject<input readOnly value={report.email.subject} /></label><label>Email text<textarea readOnly rows={12} value={report.email.text} /></label>
