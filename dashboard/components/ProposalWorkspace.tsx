@@ -5,7 +5,6 @@ import ProposalReviewPanel from "./ProposalReviewPanel";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Proposal, ProposalRequest } from "../../n8n/contracts/proposals";
 import OliveMark from "./brand/OliveMark";
-import { Aurora } from "./motion";
 
 type Generation = {
   artifactId?: string; pdfArtifactId?: string; jobId: string; state: "running" | "failed" | "ready"; stage: string; attempts: number;
@@ -70,8 +69,7 @@ export default function ProposalWorkspace({ configured }: { configured: boolean 
     catch { setError("Could not sign out. Please try again."); } finally { setBusy(false); }
   }
   return <main className="proposal-workspace">
-    <Aurora />
-    <header className="studio-header"><Link href="/workspace">← Intelligence workspace</Link><Link href="/" className="studio-brand" aria-label="OliveSoft home"><OliveMark size={22} /><span>OliveSoft <em>/ Proposal studio</em></span></Link>
+    <header className="studio-header"><Link href="/" className="studio-brand" aria-label="OliveSoft home"><OliveMark size={22} /><span>OliveSoft <em>Proposal studio</em></span></Link><nav aria-label="Back"><Link href="/workspace">← Intelligence workspace</Link></nav>
       {authenticated && <button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button>}</header>
     {error && <p className="proposal-error" role="alert">{error}</p>}
     {!configured ? <section className="proposal-panel" role="status"><h2>Proposal generation unavailable</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Accept opportunity and generate</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel proposal-narrow"><h2>Team access</h2><p>Enter the OliveSoft team password to create and follow proposals.</p><form onSubmit={signIn}><label>Team password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <ConnectedWorkspace />}
@@ -172,7 +170,7 @@ function ConnectedWorkspace() {
         {(offset > 0 || items.length >= 20) && <div className="proposal-row"><button type="button" disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button><span>Page {offset / 20 + 1}</span><button type="button" disabled={busy || items.length < 20} onClick={() => setOffset(offset + 20)}>Next</button></div>}
       </aside>
       <div className="studio-main">
-      {(creating || !selected) ? <section className="proposal-panel"><h1>Create a proposal</h1><p>Name it, add the client and upload the RFP. Qualifications and prices stay open for your review.</p>
+      {(creating || !selected) ? <section className="proposal-panel proposal-create"><h1>Create a proposal</h1><p>Name it, add the client and upload the RFP. Qualifications and prices stay open for your review.</p>
         <form onSubmit={submit}>
           <fieldset disabled={busy || Boolean(pending.current)}>
             <label>Proposal title<input required maxLength={120} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></label>
@@ -192,27 +190,32 @@ function ConnectedWorkspace() {
             {pending.current && <button type="button" className="proposal-secondary" disabled={busy} onClick={() => { pending.current = null; setNotice("Started a new request. The previous draft remains in history if it was saved."); }}>Start a separate request</button>}
           </div>
         </form>
-      </section> : <section className="proposal-panel" aria-busy={!detail}>
+      </section> : <section className="proposal-detail" aria-busy={!detail}>
         <div className="proposal-row"><h1>{p?.request.title ?? "Loading proposal…"}</h1><button type="button" disabled={busy} onClick={() => void action(async () => { await refresh(selected); })}>Refresh status</button></div>
+        {!p && <div className="proposal-skeleton" aria-hidden="true"><span /><span /><span /></div>}
         {p && <>
           <p className="proposal-meta">{p.request.clientName} · {p.request.language === "fr" ? "French" : "English"} · {p.request.desiredSlideCount} slides</p>
           <ol className="proposal-steps" aria-label="Progress">{steps.map((name, i) => <li key={name} data-state={i < step ? "done" : i === step ? "current" : "todo"} aria-current={i === step ? "step" : undefined}><span>{i < step ? "✓" : i + 1}</span>{name}</li>)}</ol>
           <p className="proposal-status" aria-live="polite">RFP: <strong>{p.rfpIngestion?.status ?? "awaiting upload"}</strong> · Generation: <strong>{g ? `${g.state} / ${g.stage}` : "not started"}</strong></p>
           {g?.error && <p role="alert">{failureText(g)} Retry only when available below.</p>}
           <div className="proposal-next">
-            {!analyzed && <form onSubmit={e => { e.preventDefault(); if (validFile(file)) void action(async () => { await upload(p.id, file); await refresh(p.id); }); }}><h2>Next: upload the RFP</h2><label>Resume RFP upload<input type="file" accept=".txt,text/plain" required onChange={e => setFile(e.target.files?.[0] ?? null)} /></label><button disabled={busy}>Upload and analyze</button><small>Retry the original file. Use a new proposal for a different RFP.</small></form>}
-            {!g && analyzed && <><h2>Next: accept and generate</h2><p>The RFP is analyzed. Check the warnings below, then start generation.</p><button type="button" disabled={busy} onClick={() => void action(() => generate(p.id))}>Accept opportunity and generate</button></>}
-            {g?.state === "running" && <><h2>Generating your proposal</h2><p>This page updates on its own. You can leave it open.</p></>}
-            {g?.retryAllowed && <><h2>Generation did not finish</h2><button type="button" disabled={busy} onClick={() => void action(() => generate(p.id, true, g.idempotencyKey))}>Retry failed or expired generation</button></>}
-            {g?.state === "ready" && <><h2>Your files are ready</h2><p>Your PPTX and PDF are ready to download.</p><div className="proposal-actions">{p.artifacts.filter(a => (a.kind === "pptx" && a.id === g.artifactId) || (a.kind === "pdf" && a.id === g.pdfArtifactId)).map(a => <button type="button" key={a.id} disabled={busy} onClick={() => void action(() => download(p.id, a.id, a.kind as "pptx" | "pdf"))}>Download {a.kind.toUpperCase()} ({Math.ceil(a.sizeBytes / 1024)} KiB)</button>)}</div><small>Prefer Canva? Upload the downloaded PPTX as a new Canva design, then review fonts and layouts.</small></>}
+            {!analyzed && <form onSubmit={e => { e.preventDefault(); if (validFile(file)) void action(async () => { await upload(p.id, file); await refresh(p.id); }); }}><div><h2>Upload the RFP to continue</h2><small>Retry the original file. Use a new proposal for a different RFP.</small></div><label>Resume RFP upload<input type="file" accept=".txt,text/plain" required onChange={e => setFile(e.target.files?.[0] ?? null)} /></label><button disabled={busy}>Upload and analyze</button></form>}
+            {!g && analyzed && <><div><h2>RFP analyzed. Ready to generate</h2><p>{warnings.length ? `${warnings.length} item${warnings.length === 1 ? "" : "s"} need your input, listed on the right.` : "No open items."} Generation starts only when you accept.</p></div><button type="button" disabled={busy} onClick={() => void action(() => generate(p.id))}>Accept opportunity and generate</button></>}
+            {g?.state === "running" && <div><h2>Generating your proposal</h2><p>This page updates on its own. You can leave it open.</p></div>}
+            {g?.retryAllowed && <><div><h2>Generation did not finish</h2><p>Retry runs only when you ask.</p></div><button type="button" disabled={busy} onClick={() => void action(() => generate(p.id, true, g.idempotencyKey))}>Retry failed or expired generation</button></>}
+            {g?.state === "ready" && <><div><h2>Your files are ready</h2><p>Your PPTX and PDF are ready to download. Prefer Canva? Upload the PPTX as a new design, then review fonts and layouts.</p></div><div className="proposal-actions">{p.artifacts.filter(a => (a.kind === "pptx" && a.id === g.artifactId) || (a.kind === "pdf" && a.id === g.pdfArtifactId)).map(a => <button type="button" key={a.id} disabled={busy} onClick={() => void action(() => download(p.id, a.id, a.kind as "pptx" | "pdf"))}>Download {a.kind.toUpperCase()} ({Math.ceil(a.sizeBytes / 1024)} KiB)</button>)}</div></>}
           </div>
-          {warnings.length > 0 && <details open><summary>Warnings and missing information ({warnings.length})</summary><ul>{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul></details>}
-          <ProposalReviewPanel key={p.id} proposalId={p.id} generationStamp={g?.updatedAt ?? "none"} generationRunning={g?.state === "running"} onSaved={async () => { await refresh(p.id); }} />
-          {(g || warnings.length > 0) && <details><summary>Technical details</summary>
-            {g && <><p>Attempt {g.attempts} of 3 · Last update {new Date(g.updatedAt).toLocaleString()}</p><ol>{g.trace.map((step, i) => <li key={`${step.at}-${i}`}>{step.stage}{step.failedStage ? ` (${step.failedStage})` : ""} — {new Date(step.at).toLocaleTimeString()}</li>)}</ol></>}
-            {g?.qa && <details><summary>Saved validation report</summary><pre>{JSON.stringify(g.qa, null, 2)}</pre></details>}
-          </details>}
-          <button type="button" className="proposal-secondary" disabled={busy} onClick={() => { setForm({ ...p.request, title: `${p.request.title.slice(0,100)} — revision` }); pending.current = null; setCreating(true); setNotice("Fields copied for a new proposal. Choose the RFP file, save and analyze, then accept to generate; the current files remain in history."); }}>Prepare a new version</button>
+          <div className="proposal-body">
+            <ProposalReviewPanel key={p.id} proposalId={p.id} generationStamp={g?.updatedAt ?? "none"} generationRunning={g?.state === "running"} onSaved={async () => { await refresh(p.id); }} />
+            <aside className="proposal-rail" aria-label="Open items">
+              {warnings.length > 0 ? <section><h2>Needs your input ({warnings.length})</h2><ul>{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul></section> : <section><h2>Needs your input</h2><p className="proposal-empty">Nothing open right now.</p></section>}
+              {(g || warnings.length > 0) && <details><summary>Technical details</summary>
+                {g && <><p>Attempt {g.attempts} of 3 · Last update {new Date(g.updatedAt).toLocaleString()}</p><ol>{g.trace.map((step, i) => <li key={`${step.at}-${i}`}>{step.stage}{step.failedStage ? ` (${step.failedStage})` : ""} — {new Date(step.at).toLocaleTimeString()}</li>)}</ol></>}
+                {g?.qa && <details><summary>Saved validation report</summary><pre>{JSON.stringify(g.qa, null, 2)}</pre></details>}
+              </details>}
+              <button type="button" className="proposal-secondary" disabled={busy} onClick={() => { setForm({ ...p.request, title: `${p.request.title.slice(0,100)} — revision` }); pending.current = null; setCreating(true); setNotice("Fields copied for a new proposal. Choose the RFP file, save and analyze, then accept to generate; the current files remain in history."); }}>Prepare a new version</button>
+            </aside>
+          </div>
         </>}
       </section>}
       </div>
