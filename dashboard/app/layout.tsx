@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Geist, Outfit } from "next/font/google";
+import { themeBootScript } from "@/components/workspace/ThemeToggle";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
@@ -20,11 +21,12 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/olivesoft-symbol.svg", type: "image/svg+xml" }] },
 };
 
-export const viewport: Viewport = { themeColor: "#050b14", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#050b14", colorScheme: "dark light" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${body.variable} ${display.variable} ${geist.variable}`}>
+    <html lang="en" data-theme="dark" className={`${body.variable} ${display.variable} ${geist.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeBootScript }} /></head>
       <body>{children}</body>
     </html>
   );
