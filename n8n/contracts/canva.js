@@ -57,6 +57,22 @@ function canvaUrl(value) {
   return { protocol: 'https:', hostname: m[1].toLowerCase(), port: '', username: '', password: '', hash: '', pathname: m[2] ?? '', href: value };
 }
 
+// Canva reports design times as Unix seconds. Anything else is treated as unknown.
+function canvaTimestamp(value) {
+  return Number.isSafeInteger(value) && value >= 0 && value < 4102444800 ? value : null;
+}
+
+// Did the design change in Canva after the last import or sync? `baseline` is the design's own
+// updated_at recorded then. Without a baseline nothing can be claimed, so changed is false.
+function canvaRemoteChange(body, expectedDesignId, baseline) {
+  const d = body?.design;
+  if (!d || typeof expectedDesignId !== 'string' || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');
+  const remote = canvaTimestamp(d.updated_at);
+  if (remote === null) throw Error('CANVA_INVALID_RESULT');
+  const known = canvaTimestamp(baseline) !== null;
+  return { remoteUpdatedAt: remote, known, changed: known && remote > baseline };
+}
+
 function canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOString()) {
   const d = body?.design;
   if (!d || typeof expectedDesignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(expectedDesignId) || d.id !== expectedDesignId) throw Error('CANVA_DESIGN_MISMATCH');
@@ -65,7 +81,7 @@ function canvaVerifiedDesign(body, expectedDesignId, now = new Date().toISOStrin
   if (url.protocol !== 'https:' || url.hostname !== 'www.canva.com' || url.port || url.username || url.password || url.hash ||
       !/^\/(?:api\/)?design\//.test(url.pathname)) throw Error('CANVA_INVALID_EDIT_URL');
   if (!Number.isFinite(Date.parse(now))) throw Error('CANVA_INVALID_TIME');
-  return { designId: d.id, editUrl: url.href, verifiedAt: now,
+  return { designId: d.id, editUrl: url.href, verifiedAt: now, remoteUpdatedAt: canvaTimestamp(d.updated_at),
     warnings: ['Canva import may change fonts, layout and editability. Review representative pages against the PPTX.',
       'Canva edit links are temporary and account-specific. Refresh with Get design before reuse.'] };
 }
@@ -145,4 +161,4 @@ function canvaRetryDecision({ operation, status, attempt, retryAfterSeconds = 2 
   return { state: 'failed', retry: false };
 }
 
-if (typeof module !== 'undefined') module.exports = { canvaAvailability, canvaRequest, canvaImportResult, canvaVerifiedDesign, canvaExportRequest, canvaExportResult, canvaSha256, canvaCheckedFile, canvaRetryDecision };
+if (typeof module !== 'undefined') module.exports = { canvaAvailability, canvaRequest, canvaImportResult, canvaVerifiedDesign, canvaTimestamp, canvaRemoteChange, canvaExportRequest, canvaExportResult, canvaSha256, canvaCheckedFile, canvaRetryDecision };

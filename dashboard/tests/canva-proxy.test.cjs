@@ -4,12 +4,12 @@ const filename=path.resolve(__dirname,'../lib/canva-proxy.ts'),compiled=new Modu
 compiled._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
 const {canvaProxy,canvaStatus}=compiled.exports;
 const c={origin:'https://n8n.example.test',apiKey:'synthetic-server-key'},pid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const ready={state:'ready',designCurrent:true,editUrl:'https://www.canva.com/design/DAF1/edit',editUrlVerifiedAt:'2026-11-02T10:00:00Z',lastSyncedAt:null,errorCode:null,current:{revision:1,source:'generated'}};
+const ready={state:'ready',remoteChanged:false,remoteKnown:true,designCurrent:true,editUrl:'https://www.canva.com/design/DAF1/edit',editUrlVerifiedAt:'2026-11-02T10:00:00Z',lastSyncedAt:null,errorCode:null,current:{revision:1,source:'generated'}};
 const unexpected=()=>{throw Error('must not fetch');};
 
 test('fails closed before any upstream call when unconfigured or malformed',async()=>{
  assert.equal((await canvaProxy({operation:'get',proposalId:pid},null,unexpected)).status,503);
- for(const command of [{operation:'delete',proposalId:pid},{operation:'get',proposalId:'../x'},{operation:'open',proposalId:pid},{operation:'sync',proposalId:pid,idempotencyKey:'short'},{operation:'get',proposalId:pid,idempotencyKey:'not-for-get-1'}])
+ for(const command of [{operation:'delete',proposalId:pid},{operation:'get',proposalId:'../x'},{operation:'open',proposalId:pid},{operation:'sync',proposalId:pid,idempotencyKey:'short'},{operation:'get',proposalId:pid,idempotencyKey:'not-for-get-1'},{operation:'check',proposalId:pid,idempotencyKey:'not-for-check-1'}])
   assert.equal((await canvaProxy(command,c,unexpected)).status,400);
 });
 test('posts to the production canva webhook with the server key and workspace bearer only',async()=>{
@@ -39,4 +39,13 @@ test('n8n codes pass through sanitized; unexpected upstream answers become one g
   const response=await canvaProxy({operation:'get',proposalId:pid},c,fetcher);
   assert.equal(response.status,502);assert.deepEqual(await response.json(),{code:'CANVA_UNAVAILABLE'});
  }
+});
+test('check passes the remote-change flag through and needs no idempotency key', async () => {
+ const seen=[];
+ const run=body=>canvaProxy({operation:'check',proposalId:pid},c,async(url,init)=>{seen.push(JSON.parse(init.body));return Response.json({...ready,...body});});
+ assert.equal((await (await run({remoteChanged:true})).json()).remoteChanged,true);
+ assert.equal((await (await run({remoteChanged:'yes'})).json()).remoteChanged,false,'only a real boolean counts');
+ assert.equal((await (await run({})).json()).remoteChanged,false);
+ assert.equal((await (await run({remoteKnown:'yes'})).json()).remoteKnown,false,'only a real boolean counts');
+ assert.deepEqual(seen[0],{operation:'check',proposalId:pid});
 });

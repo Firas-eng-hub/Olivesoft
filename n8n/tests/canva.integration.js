@@ -19,7 +19,7 @@ function sql(q,params=[]){const r=raw(q,params);if(r.status)throw Error(r.stderr
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const storage=new Map(),calls=[];
 let canva;
-function resetCanva(o={}){canva={importStatus:o.importStatus??200,exportStatus:o.exportStatus??200,designs:o.designs??['DAF-design-1'],statusPolls:0,exportPolls:{}};calls.length=0;}
+function resetCanva(o={}){canva={importStatus:o.importStatus??200,exportStatus:o.exportStatus??200,designs:o.designs??['DAF-design-1'],updatedAt:o.updatedAt??1000,statusPolls:0,exportPolls:{}};calls.length=0;}
 
 function fixture(){
  const request={schemaVersion:1,title:'Bilingual service portal',clientName:'Synthetic Buyer',bidderName:'OliveSoft',language:'en',desiredSlideCount:10,templateVersion:'olivesoft-corporate@1.0.0',instructions:'',rfpArtifactId:null};
@@ -51,7 +51,7 @@ function http(name,n,item,expr){
  if(name==='Import status'){assert.ok(url.endsWith('/imports/imp-job-1'));
   return ++canva.statusPolls<2?{json:{statusCode:200,body:{job:{id:'imp-job-1',status:'in_progress'}}}}
    :{json:{statusCode:200,body:{job:{id:'imp-job-1',status:'success',result:{designs:canva.designs.map(id=>({id}))}}}}};}
- if(name==='Get design'){const id=url.split('/designs/')[1];return {json:{statusCode:200,body:{design:{id,urls:{edit_url:`https://www.canva.com/design/${id}/edit`}}}}};}
+ if(['Get design','Read design before export','Read design for check'].includes(name)){const id=url.split('/designs/')[1];return {json:{statusCode:200,body:{design:{id,updated_at:canva.updatedAt,urls:{edit_url:`https://www.canva.com/design/${id}/edit`}}}}};}
  const exp=name.match(/^Export (PPTX|PDF)$/);
  if(exp){const body=JSON.parse(expr(n.parameters.jsonBody));assert.equal(body.format.type,exp[1].toLowerCase());assert.equal(body.design_id,canva.designs[0]);
   return canva.exportStatus===200?{json:{statusCode:200,body:{job:{id:'exp-'+exp[1].toLowerCase(),status:'in_progress'}}}}:{json:{statusCode:canva.exportStatus,body:{}}};}
@@ -112,9 +112,30 @@ const delivery=id=>sql("SELECT to_jsonb(d) FROM proposal_private.delivery_runs d
  resetCanva();r=await execute({operation:'open',proposalId:p.id,idempotencyKey:'open-key-0002'});
  assert.equal(r.status,200);assert.deepEqual(calls,[],'A fresh current design needs no Canva call');
 
+ // Change detection: the import recorded Canva's own updated_at; only a later value counts as a change.
+ const baseline=id=>sql("SELECT to_jsonb(remote_updated_at) FROM proposal_private.canva_designs WHERE proposal_id=$1::uuid",[id]);
+ assert.equal(baseline(p.id),1000,'Import recorded the baseline');
+ resetCanva({updatedAt:1000});r=await execute({operation:'check',proposalId:p.id});
+ assert.equal(r.status,200);assert.equal(r.body.remoteChanged,false);assert.deepEqual(calls,['Read design for check'],'A check is one read of the design');
+ resetCanva({updatedAt:1500});r=await execute({operation:'check',proposalId:p.id});
+ assert.equal(r.body.remoteChanged,true,'An edit in Canva is detected');assert.equal(r.body.designCurrent,true);
+ assert.equal(baseline(p.id),1000,'A check never moves the baseline');
+ resetCanva({updatedAt:900});r=await execute({operation:'check',proposalId:p.id});
+ assert.equal(r.body.remoteChanged,false,'An older value is not a change');
+ assert.equal((await execute({operation:'check',proposalId:p.id,idempotencyKey:'not-allowed-1'})).status,400);
+ assert.equal(r.body.remoteKnown,true,'A recorded baseline makes the answer meaningful');
+ raw("UPDATE proposal_private.canva_designs SET remote_updated_at=NULL WHERE proposal_id=$1::uuid",[p.id]);
+ resetCanva({updatedAt:5000});r=await execute({operation:'check',proposalId:p.id});
+ assert.equal(r.body.remoteChanged,false);assert.equal(r.body.remoteKnown,false,'A design opened before change tracking is unknown, not up to date');
+ raw("UPDATE proposal_private.canva_designs SET remote_updated_at=1000 WHERE proposal_id=$1::uuid",[p.id]);
+
  // Sync: both exports become revision 2 and the delivery serves them; the generated files stay as history.
- r=await execute({operation:'sync',proposalId:p.id,idempotencyKey:'sync-key-0001'});
+ resetCanva({updatedAt:1500});r=await execute({operation:'sync',proposalId:p.id,idempotencyKey:'sync-key-0001'});
  assert.equal(r.status,202);
+ assert.equal(baseline(p.id),1500,'Sync recorded the design time read before the export');
+ resetCanva({updatedAt:1500});r=await execute({operation:'check',proposalId:p.id});
+ assert.equal(r.body.remoteChanged,false,'After the sync the preview is up to date');
+ resetCanva({updatedAt:1500});
  s=state(p.id);assert.equal(s.state,'ready');assert.deepEqual(s.current,{revision:2,source:'canva'});assert.ok(s.lastSyncedAt);
  const d=delivery(p.id);assert.equal(d.state,'ready');assert.notEqual(d.artifact_id,p.pptxId);assert.notEqual(d.pdf_artifact_id,p.pdfId);
  const pdfPath=`${ws}/${p.id}/2/${d.pdf_artifact_id}`;assert.equal(storage.get(pdfPath).toString(),'%PDF-1.7 edited in Canva');
@@ -134,6 +155,8 @@ const delivery=id=>sql("SELECT to_jsonb(d) FROM proposal_private.delivery_runs d
  const q=fixture();resetCanva({designs:['DAF-a','DAF-b']});
  await execute({operation:'open',proposalId:q.id,idempotencyKey:'open-key-0003'});
  s=state(q.id);assert.equal(s.state,'failed');assert.equal(s.errorCode,'CANVA_IMPORT_SPLIT');assert.equal(s.editUrl,null);
+ resetCanva();r=await execute({operation:'check',proposalId:q.id});
+ assert.equal(r.status,200);assert.equal(r.body.remoteChanged,undefined,'A failed import has nothing to compare');assert.deepEqual(calls,[],'No Canva call without a current design');
  const u=fixture();resetCanva({importStatus:0});
  await execute({operation:'open',proposalId:u.id,idempotencyKey:'open-key-0004'});
  assert.equal(state(u.id).errorCode,'CANVA_OUTCOME_UNKNOWN');
@@ -141,5 +164,5 @@ const delivery=id=>sql("SELECT to_jsonb(d) FROM proposal_private.delivery_runs d
  assert.ok(calls.includes('Canva import'),'Explicit retry imports again instead of polling an unknown job');
  assert.equal(state(u.id).state,'ready');
  for(const id of [p.id,q.id,u.id])assert.equal(delivery(id).state,'ready','Canva never changes delivery readiness');
- console.log('28_canva integration passed: open, refresh skip, sync to revision 2, replay, revoked token, split import, unknown POST');
+ console.log('28_canva integration passed: open, refresh skip, change check, sync to revision 2, replay, revoked token, split import, unknown POST');
 })().catch(e=>{console.error(e);process.exit(1);});

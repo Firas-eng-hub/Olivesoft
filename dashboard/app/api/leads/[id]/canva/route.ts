@@ -26,7 +26,9 @@ async function handle(request: Request, id: string, operation: CanvaCommand["ope
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(request, (await params).id, "get", new URL(request.url).searchParams.get("variant"));
+  const query = new URL(request.url).searchParams;
+  // ?check=1 asks n8n to compare Canva's last change with the last import or sync (one read of the design).
+  return handle(request, (await params).id, query.get("check") === "1" ? "check" : "get", query.get("variant"));
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

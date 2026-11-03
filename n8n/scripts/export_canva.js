@@ -32,15 +32,16 @@ code('Validate request',`
 const authorization=String($json.headers?.authorization??''),b=$json.body,uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail=(http_status,code)=>[{json:{valid:false,http_status,body:{code}}}];
 if(!/^Bearer [A-Za-z0-9._~-]{20,8192}$/.test(authorization))return fail(401,'UNAUTHORIZED');
-if(!b||!['get','open','sync'].includes(b.operation)||!uuid.test(b.proposalId??''))return fail(400,'INVALID_REQUEST');
-const keys=b.operation==='get'?['operation','proposalId']:['idempotencyKey','operation','proposalId'];
-if(Object.keys(b).sort().join()!==keys.join()||(b.operation!=='get'&&!/^[A-Za-z0-9_-]{8,120}$/.test(b.idempotencyKey??'')))return fail(400,'INVALID_REQUEST');
+if(!b||!['get','check','open','sync'].includes(b.operation)||!uuid.test(b.proposalId??''))return fail(400,'INVALID_REQUEST');
+const read=['get','check'].includes(b?.operation),keys=read?['operation','proposalId']:['idempotencyKey','operation','proposalId'];
+if(Object.keys(b).sort().join()!==keys.join()||(!read&&!/^[A-Za-z0-9_-]{8,120}$/.test(b.idempotencyKey??'')))return fail(400,'INVALID_REQUEST');
 return [{json:{valid:true,authorization,request:b}}];`);
 gate('Request valid?','={{ $json.valid }}');
 for(const name of ['Workspace identity','Validate verified identity']){const n=structuredClone(foundation.nodes.find(n=>n.name===name));if(name==='Validate verified identity')n.parameters.jsCode=n.parameters.jsCode.replace("const command=$('Validate request').first().json.command;","const command={operation:'canva',input:{}};");n.id=createHash('sha256').update('canva:'+name).digest('hex').slice(0,32);nodes.push(n);}
 gate('Identity verified?','={{ $json.valid }}');
 sql('Claim canva','SELECT public.canva_api($1::uuid,$2::uuid,$3::text,$4::jsonb) AS response;',"={{ [$json.actor,$('Validate request').first().json.request.proposalId,$('Validate request').first().json.request.operation,JSON.stringify({idempotencyKey:$('Validate request').first().json.request.idempotencyKey??null})] }}");
 code('Claim result',"return [{json:$json.response??{http_status:503,body:{code:'PERSISTENCE_UNAVAILABLE'}}}];");
+gate('Check requested?','={{ $json.check === true }}');
 gate('Run claimed?','={{ $json.proceed === true }}');
 code('Format result',`
 const r=$json.response??$json;
@@ -52,6 +53,13 @@ const accepted=structuredClone(respond);accepted.name='Respond accepted';accepte
 gate('Export mode?',"={{ $('Claim result').first().json.mode === 'export' }}");
 gate('Refresh mode?',"={{ $('Claim result').first().json.mode === 'refresh' }}");
 gate('Poll mode?',"={{ $('Claim result').first().json.mode === 'poll' }}");
+
+// Check: read-only. Compare Canva's updated_at for the current design with the baseline recorded at the last import or sync.
+canvaHttp('Read design for check','GET',"={{ 'https://api.canva.com/rest/v1/designs/' + $('Claim result').first().json.design_id }}");
+code('Compare design',canva+`
+const c=$('Claim result').first().json,body={...c.body};
+try{if($json.statusCode===200){const r=canvaRemoteChange($json.body,c.design_id,Number.isSafeInteger(c.remote_updated_at)?c.remote_updated_at:null);return [{json:{http_status:200,body:{...body,remoteChanged:r.changed,remoteKnown:r.known}}}];}}catch{}
+return [{json:{http_status:200,body:{...body,remoteChanged:false,remoteKnown:false,remoteCheck:'unavailable'}}}];`);
 
 // Import: the current private PPTX, digest-checked, as raw bytes. Never a public or signed URL handed to Canva.
 storage('Sign private PPTX',`={{ '${STORAGE}/object/sign/olivesoft-proposal-private/' + ${claim('artifact.path')} }}`,{sendBody:true,specifyBody:'json',jsonBody:'={{ JSON.stringify({expiresIn:60}) }}'},'json');
@@ -98,12 +106,18 @@ return [{json:/^[A-Za-z0-9_-]{1,128}$/.test(id??'')?{ok:true,designId:id}:{ok:fa
 gate('Design known?','={{ $json.ok }}');
 canvaHttp('Get design','GET',"={{ 'https://api.canva.com/rest/v1/designs/' + $('Design target').first().json.designId }}");
 code('Verify design',canva+FAILURE+`
-try{if($json.statusCode===200){const d=canvaVerifiedDesign($json.body,$('Design target').first().json.designId);return [{json:{ok:true,designId:d.designId,editUrl:d.editUrl}}];}}catch{}
+try{if($json.statusCode===200){const d=canvaVerifiedDesign($json.body,$('Design target').first().json.designId);return [{json:{ok:true,designId:d.designId,editUrl:d.editUrl,remoteUpdatedAt:$('Claim result').first().json.mode==='refresh'?undefined:(d.remoteUpdatedAt??undefined)}}];}}catch{}
 return [{json:{ok:false,code:failure('design',$json.statusCode)}}];`);
 gate('Design verified?','={{ $json.ok }}');
-api('Record open','opened','designId:$json.designId,editUrl:$json.editUrl');
+api('Record open','opened','designId:$json.designId,editUrl:$json.editUrl,remoteUpdatedAt:$json.remoteUpdatedAt');
 
-// Sync: export the whole design as PPTX then PDF, check each file, store it privately, then repoint.
+// Sync: read the design's updated_at first (the new baseline), then export the whole design as PPTX then PDF,
+// check each file, store it privately, then repoint.
+canvaHttp('Read design before export','GET',"={{ 'https://api.canva.com/rest/v1/designs/' + $('Claim result').first().json.design_id }}");
+code('Export baseline',canva+FAILURE+`
+try{if($json.statusCode===200){const r=canvaRemoteChange($json.body,$('Claim result').first().json.design_id,null);return [{json:{ok:true,remoteUpdatedAt:r.remoteUpdatedAt}}];}}catch{}
+return [{json:{ok:false,code:failure('design',$json.statusCode)}}];`);
+gate('Baseline known?','={{ $json.ok }}');
 for(const kind of ['pptx','pdf']){
  const K=kind.toUpperCase();
  canvaHttp(`Export ${K}`,'POST','https://api.canva.com/rest/v1/exports',{sendBody:true,specifyBody:'json',jsonBody:`={{ JSON.stringify({design_id:${claim('design_id')},format:{type:'${kind}'} }) }}`});
@@ -144,17 +158,18 @@ gate('Canva PPTX stored?','={{ [200,201].includes($json.statusCode) }}');
 code('Restore PDF bytes',"const a=$('Prepare sync upload').first();return [{json:a.json,binary:a.binary}];");
 storage('Store Canva PDF',`={{ '${STORAGE}/object/olivesoft-proposal-private/' + $json.pdfPath }}`,{sendHeaders:true,headerParameters:{parameters:[{name:'Content-Type',value:'application/pdf'}]},sendBody:true,contentType:'binaryData',inputDataFieldName:'pdf'},'json');
 gate('Canva PDF stored?','={{ [200,201].includes($json.statusCode) }}');
-sql('Record sync',`SELECT public.canva_api($1::uuid,$2::uuid,'synced',$3::jsonb) AS response;`,`={{ [${claim('owner_id')},${claim('proposal_id')},JSON.stringify({${lease},...$('Prepare sync upload').first().json.metadata})] }}`);
+sql('Record sync',`SELECT public.canva_api($1::uuid,$2::uuid,'synced',$3::jsonb) AS response;`,`={{ [${claim('owner_id')},${claim('proposal_id')},JSON.stringify({${lease},remoteUpdatedAt:$('Export baseline').first().json.remoteUpdatedAt,...$('Prepare sync upload').first().json.metadata})] }}`);
 
 // Every failure releases the lease with a sanitized code; the delivered PPTX/PDF are never touched.
 api('Record failure','fail',"code:/^CANVA_[A-Z_]+$/.test($json.code??'')?$json.code:'CANVA_FAILED'");
 
-chain('POST proposal canva','Validate request','Request valid?','Workspace identity','Validate verified identity','Identity verified?','Claim canva','Claim result','Run claimed?');
+chain('POST proposal canva','Validate request','Request valid?','Workspace identity','Validate verified identity','Identity verified?','Claim canva','Claim result','Check requested?');
+link('Check requested?','Read design for check');link('Check requested?','Run claimed?',1);chain('Read design for check','Compare design','Format result');
 link('Format result','Respond');
 link('Request valid?','Format result',1);link('Identity verified?','Format result',1);link('Run claimed?','Format result',1);
 // Respond passes its item through, so the 202 is always sent before any Canva call.
 chain('Run claimed?','Respond accepted','Export mode?');
-link('Export mode?','Export PPTX');link('Export mode?','Refresh mode?',1);
+link('Export mode?','Read design before export');chain('Read design before export','Export baseline','Baseline known?','Export PPTX');link('Export mode?','Refresh mode?',1);
 link('Refresh mode?','Design target');link('Refresh mode?','Poll mode?',1);
 link('Poll mode?','Polling job');link('Poll mode?','Sign private PPTX',1);
 chain('Sign private PPTX','Download private PPTX','Prepare import','Import prepared?','Canva import','Import started','Import accepted?','Record job','Polling job','Job recorded?','Import wait','Import status','Import progress','Import pending?','Import wait');
@@ -164,7 +179,7 @@ for(const K of ['PPTX','PDF'])chain(`Export ${K}`,`${K} export started`,`${K} ex
 for(const K of ['PPTX','PDF']){link(`${K} export pending?`,`${K} export ready?`,1);chain(`${K} export ready?`,`Download Canva ${K}`,`Check Canva ${K}`,`Canva ${K} valid?`);}
 link('Canva PPTX valid?','Export PDF');link('Canva PDF valid?','Prepare sync upload');
 chain('Prepare sync upload','Store Canva PPTX','Canva PPTX stored?','Restore PDF bytes','Store Canva PDF','Canva PDF stored?','Record sync');
-for(const name of ['Import prepared?','Import accepted?','Job recorded?','Import done?','Design known?','Design verified?','PPTX export accepted?','PDF export accepted?','PPTX export ready?','PDF export ready?','Canva PPTX valid?','Canva PDF valid?'])link(name,'Record failure',1);
+for(const name of ['Import prepared?','Import accepted?','Job recorded?','Import done?','Design known?','Design verified?','Baseline known?','PPTX export accepted?','PDF export accepted?','PPTX export ready?','PDF export ready?','Canva PPTX valid?','Canva PDF valid?'])link(name,'Record failure',1);
 for(const name of ['Canva PPTX stored?','Canva PDF stored?'])link(name,'Storage failure',1);
 code('Storage failure',"return [{json:{code:'CANVA_STORAGE_FAILED'}}];");link('Storage failure','Record failure');
 
