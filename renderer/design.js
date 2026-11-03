@@ -40,6 +40,8 @@ export function brandAssets(t) {
  return {logoApproved,onLight:logoApproved?load(t.brand.logo.onLight,'logo-on-light.png'):null,
    onDark:logoApproved?load(t.brand.logo.onDark,'logo-on-dark.png'):null,gradient:file('./assets/accent-gradient.png')};
 }
+/** Cover and closing slides carry a larger logo when the template defines a frame for it (2.0.1+). */
+export const brandLogoFrame=(frames,family)=>(family==='cover'&&frames.coverLogo)||(family==='closing'&&frames.closingLogo)||frames.bidderLogo;
 export function fitLogo(frame,aspect,align='right') {
  let w=frame.w,h=w/aspect;
  if(h>frame.h){h=frame.h;w=h*aspect;}
@@ -122,7 +124,8 @@ export function prepareDesign(input) {
   citations:spec.slides.map(s=>({slideId:s.id,family:s.family,sourceIds:[...s.content.sourceIds]})),
   repairPolicy:{maximumAttemptsPerElement:2,appliedAttempts:repairs.some(r=>r.attempt===2)?2:1,contentEdits:false},repairs,diagnostics,
   rubric:{target:4,scale:[0,5],scores:null,reason:'No rendered-slide inspection.'},
-  warnings:[...spec.warnings,...(brand?brand.logoApproved?[]:['NO_APPROVED_LOGOS']:['PROVISIONAL_BRAND','NO_APPROVED_LOGOS']),'RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
+  // The template's approved brand logo is the bidder logo, so the per-proposal bidder omission no longer applies.
+  warnings:[...spec.warnings.filter(w=>!(brand?.logoApproved && /:LOGO_OMITTED:bidder:/.test(w))),...(brand?brand.logoApproved?[]:['NO_APPROVED_LOGOS']:['PROVISIONAL_BRAND','NO_APPROVED_LOGOS']),'RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
  report.status=diagnostics.some(d=>d.severity==='failure')?'failed':'structural-only';
  return {spec,report};
 }
@@ -208,7 +211,7 @@ export async function renderDesign(input) {
   }
   if(brand) {
    const logo=dark?brand.onDark:brand.onLight;
-   if(brand.logoApproved)slide.addImage({data:png(logo.bytes),...fitLogo(v.frames.bidderLogo,logo.aspect),objectName:'bidder-logo',altText:`${input.proposal.bidderName} logo`});
+   if(brand.logoApproved)slide.addImage({data:png(logo.bytes),...fitLogo(brandLogoFrame(v.frames,s.family),logo.aspect),objectName:'bidder-logo',altText:`${input.proposal.bidderName} logo`});
    const notes=[s.content.speakerNotes,
     ...spec.sources.filter(ref=>s.content.sourceIds.includes(ref.id)).map(ref=>`Source ${ref.id}: ${ref.section??''} ${ref.url??ref.documentId??''}`.trim()),
     s.content.requirementIds.length?`Requirements: ${s.content.requirementIds.join(', ')}`:null].filter(Boolean);

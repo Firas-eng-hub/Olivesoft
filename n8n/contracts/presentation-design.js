@@ -33,6 +33,15 @@ function validateDesignTemplate(t) {
  }
  for(const logo of ['bidderLogo','clientLogo'])for(const region of ['header','title','content','annotation','heroTitle','heroContent','footer'])designAssert(!designOverlaps(v.frames[logo],v.frames[region]),'LOGO_FRAME_COLLISION');
  designAssert(!designOverlaps(v.frames.bidderLogo,v.frames.clientLogo),'LOGO_FRAME_COLLISION');
+ // Optional larger brand-logo frames (2.0.1+) only need to clear what the cover and closing slides actually draw.
+ const closing=t.layouts?.find(l=>l.family==='closing');
+ const used={coverLogo:['header','heroTitle','heroContent','footer'].map(k=>v.frames[k]).concat([v.motif?.region]),
+   closingLogo:['header','title','footer'].map(k=>v.frames[k]).concat((closing?.slots??[]).map(r=>({x:v.frames.content.x+r.x*v.frames.content.w,y:v.frames.content.y+r.y*v.frames.content.h,w:r.w*v.frames.content.w,h:r.h*v.frames.content.h})))};
+ for(const key of ['coverLogo','closingLogo'])if(v.frames[key]) {
+  const r=v.frames[key];designRect(r,t.format.width,t.format.height);
+  designAssert(r.x>=v.spacing.margin && r.x+r.w<=t.format.width-v.spacing.margin+.00001 && r.y>=v.spacing.margin && r.y+r.h<=t.format.height-v.spacing.margin+.00001,'DESIGN_MARGINS');
+  for(const region of used[key])designAssert(region && !designOverlaps(r,region),'LOGO_FRAME_COLLISION');
+ }
  for(const name of ['light','dark']) {
   const s=v.surfaces[name];designAssert(s && ['background','foreground','secondary','card'].every(k=>Object.hasOwn(v.colors,s[k])),'INVALID_SURFACE');
   for(const bg of [s.background,s.card])for(const fg of [s.foreground,s.secondary])designAssert(designContrast(v.colors[fg],v.colors[bg])>=v.contrast.normal,'ESSENTIAL_CONTRAST');

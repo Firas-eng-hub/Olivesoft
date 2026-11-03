@@ -47,6 +47,14 @@ test('palette contrasts, font minima, margins and frame geometry fail closed',()
  }
  reject(i=>{i.bidderBrand={role:'bidder',profileId:i.profiles.bidder.id,status:'provisional',colors:{ink:'#FFFFFF'}};},/ESSENTIAL_CONTRAST/);
 });
+test('the larger cover and closing logo frames of 2.0.1 clear what those slides draw',()=>{
+ const t=load('olivesoft-corporate','2.0.1');validate(t);
+ assert.ok(t.tokens.frames.coverLogo.h>2*t.tokens.frames.bidderLogo.h && t.tokens.frames.closingLogo.h>2*t.tokens.frames.bidderLogo.h);
+ for(const [mutate,code] of [[t=>t.tokens.frames.coverLogo.y=1.2,/LOGO_FRAME_COLLISION/],[t=>t.tokens.frames.coverLogo.x=7,/LOGO_FRAME_COLLISION/],
+   [t=>t.tokens.frames.closingLogo.x=8,/LOGO_FRAME_COLLISION/],[t=>t.tokens.frames.closingLogo.y=1.5,/LOGO_FRAME_COLLISION/],[t=>t.tokens.frames.closingLogo.w=4,/DESIGN_MARGINS/]]) {
+  const broken=structuredClone(t);mutate(broken);assert.throws(()=>validate(broken),code);
+ }
+});
 test('approved synthetic logos select correct variants, preserve aspect ratio and clear space',()=>{
  const i=input(),t=template(),sha='a'.repeat(64),p=i.profiles.bidder;
  p.sources=[{id:'logo-src',role:'bidder'}];p.assets=[{id:'synthetic-logo',kind:'logo',sourceId:'logo-src',rights:'Synthetic test fixture only',verified:true,approvedForUse:true,approvedVariants:['on-light','on-dark'],width:400,height:100,contentSha256:sha}];
