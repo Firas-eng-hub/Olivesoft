@@ -36,6 +36,9 @@
     "migrations/029_knowledge_client_tool_types.sql",
     "migrations/030_private_application_access.sql",
     "migrations/031_tender_upload_intents.sql",
-    "migrations/032_canva_designs.sql"
+    "migrations/032_canva_designs.sql",
+    "migrations/033_canva_remote_changes.sql",
+    "migrations/034_template_v2_0_1.sql",
+    "migrations/035_template_v2_1_0.sql"
   ]
 }

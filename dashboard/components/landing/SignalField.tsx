@@ -124,9 +124,9 @@ export default function SignalField({ mode, targetRef, className = "" }: { mode:
     };
 
     const draw = () => {
-      // Partial clear leaves short motion trails on the black page.
+      // Partial clear in the page color leaves short motion trails.
       ctx.globalAlpha = 1;
-      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.fillStyle = document.documentElement.dataset.theme === "light" ? "rgba(255,255,255,0.28)" : "rgba(0,0,0,0.28)";
       ctx.fillRect(0, 0, width, height);
       for (let b = 0; b < 9; b++) {
         ctx.beginPath();

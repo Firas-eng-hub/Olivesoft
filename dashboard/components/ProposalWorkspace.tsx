@@ -14,7 +14,7 @@ type Generation = {
   qa: { status: string; warnings?: string[]; contentWarnings?: string[]; [key: string]: unknown } | null;
 };
 type Detail = { proposal: Proposal; generation: Generation | null };
-const initial: ProposalRequest = { schemaVersion: 1, title: "", clientName: "", bidderName: "OliveSoft", language: "en", desiredSlideCount: 12, templateVersion: "olivesoft-corporate@1.0.0", instructions: "", rfpArtifactId: null };
+const initial: ProposalRequest = { schemaVersion: 1, title: "", clientName: "", bidderName: "OliveSoft", language: "en", desiredSlideCount: 12, templateVersion: "olivesoft-corporate@2.1.0", instructions: "", rfpArtifactId: null };
 const messages: Record<string, string> = {
   NOT_CONFIGURED: "Proposal generation is temporarily unavailable. Please try again later.",
   UNAUTHORIZED: "Your session has expired. Sign out and sign in again.",
@@ -183,7 +183,7 @@ function ConnectedWorkspace() {
                 <label>Bidder<input required maxLength={120} value={form.bidderName} onChange={e => setForm({ ...form, bidderName: e.target.value })} /></label>
                 <label>Language<select value={form.language} onChange={e => setForm({ ...form, language: e.target.value as "en" | "fr" })}><option value="en">English</option><option value="fr">French</option></select></label>
                 <label>Desired slide count<input type="number" min={1} max={60} required value={form.desiredSlideCount} onChange={e => setForm({ ...form, desiredSlideCount: Number(e.target.value) })} /><small>A target: mandatory requirements may add slides.</small></label>
-                <label>Template<select value={form.templateVersion} onChange={e => setForm({ ...form, templateVersion: e.target.value })}><option value="olivesoft-corporate@1.0.0">OliveSoft corporate</option></select></label>
+                <label>Template<select value={form.templateVersion} onChange={e => setForm({ ...form, templateVersion: e.target.value })}><option value="olivesoft-corporate@2.1.0">Tender answer, full structure</option><option value="olivesoft-corporate@2.0.1">OliveSoft brand, with logo</option><option value="olivesoft-corporate@1.0.0">OliveSoft corporate (legacy)</option></select></label>
               </div>
             </details>
           </fieldset>

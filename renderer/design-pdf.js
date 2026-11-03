@@ -2,7 +2,7 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { readFile } from 'node:fs/promises';
-import { templateFor, brandAssets, fitLogo } from './design.js';
+import { templateFor, brandAssets, fitLogo, brandLogoFrame } from './design.js';
 const color=hex=>{const v=hex.replace('#','');return rgb(...[0,2,4].map(i=>parseInt(v.slice(i,i+2),16)/255));};
 export async function renderDesignPdf(spec) {
  const template=templateFor(spec.template),brand=brandAssets(template),v=spec.tokens,accent=v.chrome.accent??{};
@@ -17,7 +17,7 @@ export async function renderDesignPdf(spec) {
  pdf.setTitle(spec.slides[0]?.content.title??'Proposal');pdf.setAuthor('OliveSoft');pdf.setCreator('OliveSoft proposal renderer');pdf.setProducer('OliveSoft');
  function lines(text,font,size,maxWidth){
   const result=[];
-  for(const paragraph of text.split('\n')){let line='';for(const word of paragraph.split(/\s+/).filter(Boolean)){const next=line?line+' '+word:word;if(line&&font.widthOfTextAtSize(next,size)>maxWidth){result.push(line);line=word;}else line=next;}result.push(line);}
+  for(const paragraph of text.split('\n')){let line='';for(const word of paragraph.split(/[ \t\r]+/).filter(Boolean)){const next=line?line+' '+word:word;if(line&&font.widthOfTextAtSize(next,size)>maxWidth){result.push(line);line=word;}else line=next;}result.push(line);}
   return result;
  }
  for(const slide of spec.slides){
@@ -27,7 +27,16 @@ export async function renderDesignPdf(spec) {
   const text=(value,frame,size,fill,weight=false,padding=0)=>{
    const font=weight?bold:regular,wrapped=lines(value,font,size,frame.w*72-2*padding),lineHeight=size*v.type.lineHeight;
    if(wrapped.length*lineHeight>frame.h*72-2*padding+1)throw Error('PDF_TEXT_OVERFLOW');
-   wrapped.forEach((line,i)=>{if(line)page.drawText(line,{x:frame.x*72+padding,y:height-frame.y*72-padding-size-i*lineHeight,size,font,color:color(fill)});});
+   // A field broken over two lines stays marked: track whether each character sits inside [ ].
+   let open=false;
+   wrapped.forEach((line,i)=>{let x=frame.x*72+padding;const y=height-frame.y*72-padding-size-i*lineHeight;
+    const parts=[];let cur='',inside=open;
+    for(const ch of line){if(ch==='['&&!inside){if(cur)parts.push([cur,false]);cur='[';inside=true;}
+     else if(ch===']'&&inside){parts.push([cur+']',true]);cur='';inside=false;}else cur+=ch;}
+    if(cur)parts.push([cur,inside]);open=inside;
+    for(const [part,mark] of parts){const w=font.widthOfTextAtSize(part,size);
+     if(mark)page.drawRectangle({x,y:y-size*.22,width:w,height:size*1.12,color:rgb(1,1,0)});
+     page.drawText(part,{x,y,size,font,color:color(mark?'#1F2A3C':fill)});x+=w;}});
   };
   if(brand && dark)page.drawImage(images.gradient,{x:0,y:0,width:.14*72,height});
   if(brand && !dark){
@@ -40,9 +49,9 @@ export async function renderDesignPdf(spec) {
    else if(e.kind==='text')text(e.renderText??e.text,f,e.fontSize,brand && e.id==='title' && !dark?v.colors['navy.royal']:e.color,e.weight===700);
    else if(e.kind==='connector')page.drawLine({start:{x:e.start.x*72,y:height-e.start.y*72},end:{x:e.end.x*72,y:height-e.end.y*72},thickness:1.5,color:color(e.color)});
    else if(e.kind==='table'){
-    const rows=e.renderRows??[e.columns,...e.rows],w=f.w/rows[0].length,h=f.h/rows.length;
+    const rows=e.renderRows??[e.columns,...e.rows],widths=e.widths??rows[0].map(()=>1/rows[0].length),h=f.h/rows.length;
     rows.forEach((row,r)=>row.forEach((value,c)=>{
-     const cell={x:f.x+c*w,y:f.y+r*h,w,h};
+     const cell={x:f.x+f.w*widths.slice(0,c).reduce((a,b)=>a+b,0),y:f.y+r*h,w:f.w*widths[c],h};
      box(cell,r===0?e.headerFill:brand && r%2===0?accent.tableStripe:v.colors.white,brand?accent.cardBorder:v.colors.paper);
      text(value,cell,e.fontSize,r===0?e.headerColor:e.color,r===0 && !!brand,e.padding*72);
     }));
@@ -61,7 +70,7 @@ export async function renderDesignPdf(spec) {
    else throw Error('UNSUPPORTED_PDF_ELEMENT');
   }
   if(brand?.logoApproved){
-   const logo=dark?brand.onDark:brand.onLight,r=fitLogo(v.frames.bidderLogo,logo.aspect);
+   const logo=dark?brand.onDark:brand.onLight,r=fitLogo(brandLogoFrame(v.frames,slide.family),logo.aspect);
    page.drawImage(dark?images.onDark:images.onLight,{x:r.x*72,y:height-(r.y+r.h)*72,width:r.w*72,height:r.h*72});
   }
  }

@@ -18,6 +18,7 @@ while IFS= read -r migration; do
 done < <(node scripts/migration-manifest.mjs --paths)
 q < db/tests/030_access_assertions.sql
 q < db/tests/031_upload_assertions.sql
+q < db/tests/035_template_assertions.sql
 # Measure a real synthetic data dump/restore, separately from schema replay.
 started=$(date +%s)
 q -c "INSERT INTO public.leads(title,source,raw_payload,extracted,relevance_score,status) VALUES('Recovery sentinel','manual','{}','{}',0,'detected');"

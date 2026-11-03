@@ -5,6 +5,7 @@ import { Check, Download, FileText, RotateCcw } from "lucide-react";
 import type { Lead } from "@/lib/types";
 import OliveMark from "@/components/brand/OliveMark";
 import CanvaActions from "./CanvaActions";
+import FieldsToComplete from "./FieldsToComplete";
 import { proposalStageLabels, proposalStageOrder, proposalStatus, shortDate } from "./shared";
 
 function StageRail({ stage, failed }: { stage: string; failed: boolean }) {
@@ -16,6 +17,15 @@ function StageRail({ stage, failed }: { stage: string; failed: boolean }) {
       return <li key={step} className={state}><span className="stage-rail-dot">{state === "done" ? <Check size={11} /> : null}</span><span className="stage-rail-label">{proposalStageLabels[step]}</span></li>;
     })}
   </ol>;
+}
+
+/** Visible progress for anything that takes more than a moment: spinner, plain words and a moving bar. */
+export function Loader({ title, detail }: { title: string; detail?: string }) {
+  return <div className="loader" role="status" aria-live="polite">
+    <span className="loader-spinner" aria-hidden="true" />
+    <div><strong>{title}</strong>{detail && <small>{detail}</small>}</div>
+    <span className="loader-bar" aria-hidden="true"><i /></span>
+  </div>;
 }
 
 /** Real generated proposal (accept flow) or automatic draft (fit above 70%): inline PDF preview, downloads, status, retry. */
@@ -37,13 +47,16 @@ export default function LiveProposalPanel({ lead, password, onDownload, onRetry,
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
   }, [lead.id, ready, p?.pdfId, password, draft, filesVersion]);
   const kicker = p?.state === "failed" ? "Generation failed" : draft ? "Automatic draft" : "Generating";
+  const loading = ready ? !preview.error : p?.state !== "failed";
+  const loadingTitle = ready ? "Loading the preview…" : draft ? "Preparing the draft…" : "Generating the proposal…";
+  const loadingDetail = ready ? "Fetching the PDF from secure storage. This takes a few seconds." : "This usually takes under a minute. It keeps running if you leave this page.";
   return <div className="panel proposal-preview">
     {ready && preview.url
       ? <iframe className="proposal-pdf" title={`Proposal for ${lead.organization}`} src={preview.url} />
       : <div className={`preview-slide${!ready && p?.state !== "failed" ? " working" : ""}`}>
         <div className="preview-top"><OliveMark size={20} /><span>OliveSoft / Proposal</span></div>
         <div className="preview-body">
-          <span className="eyebrow">{ready ? (preview.error ? "Preview unavailable" : "Loading preview") : kicker}</span>
+          {loading ? <Loader title={loadingTitle} detail={loadingDetail} /> : <span className="eyebrow">{ready ? "Preview unavailable" : kicker}</span>}
           <h3>{lead.organization}</h3>
           <p>{lead.title}</p>
           {!ready && p && <StageRail stage={p.stage} failed={p.state === "failed"} />}
@@ -62,6 +75,7 @@ export default function LiveProposalPanel({ lead, password, onDownload, onRetry,
       </div>
     </div>
     {ready && <CanvaActions leadId={lead.id} password={password} variant={variant} onSynced={reloadFiles} />}
+    {ready && <FieldsToComplete fields={p?.fieldsToComplete ?? []} organization={lead.organization} />}
   </div>;
 }
 

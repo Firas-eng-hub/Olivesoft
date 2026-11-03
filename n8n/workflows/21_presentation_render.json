@@ -1,5 +1,6 @@
 {
   "name": "21_presentation_render",
+  "active": false,
   "nodes": [
     {
       "id": "receive",
@@ -100,17 +101,15 @@
       ]
     }
   },
-  "active": false,
-  "pinData": {},
   "settings": {
-    "saveExecutionProgress": false,
-    "saveManualExecutions": false,
+    "executionOrder": "v1",
+    "timezone": "UTC",
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
-    "timezone": "UTC",
-    "executionOrder": "v1",
-    "availableInMCP": true
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
+  "pinData": {},
   "nodeGroups": [
     {
       "id": "842fe550-d872-9712-6e05-7cf992961f3b",

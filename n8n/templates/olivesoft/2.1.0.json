@@ -1,0 +1,890 @@
+{
+  "schemaVersion": 1,
+  "id": "olivesoft-corporate",
+  "version": "2.1.0",
+  "name": "OliveSoft corporate proposal master",
+  "provisionalBrand": false,
+  "approval": {
+    "status": "approved",
+    "approvedBy": "Dhiya Eddine El Gabsi (OliveSoft team)",
+    "approvedOn": "2026-10-19",
+    "note": "Logo, colours and Raleway taken from https://www.olivesoft.fr/en (checked 2026-10-19); reuse approved by the OliveSoft team. Visual sign-off on rendered slides required before n8n switches to this version. 2.1.0 (2026-11-03) adds the tender outline layouts with the same brand."
+  },
+  "format": {
+    "id": "16:9",
+    "width": 13.333,
+    "height": 7.5,
+    "unit": "inch"
+  },
+  "tokens": {
+    "colors": {
+      "navy.deep": "#070D20",
+      "navy.royal": "#1A365D",
+      "teal.primary": "#12B5AB",
+      "mint.secondary": "#43E1B6",
+      "paper": "#F5F8FA",
+      "white": "#FFFFFF",
+      "ink": "#1F2A3C",
+      "gray.muted": "#5B6576"
+    },
+    "fonts": {
+      "heading": "Raleway",
+      "body": "Raleway",
+      "fallbacks": [
+        "Arial"
+      ],
+      "maxFamilies": 2
+    },
+    "type": {
+      "title": 30,
+      "cover": 42,
+      "section": 40,
+      "body": 18,
+      "table": 16,
+      "caption": 12,
+      "minimumBody": 16,
+      "minimumCaption": 12,
+      "lineHeight": 1.18,
+      "weights": [
+        400,
+        700
+      ]
+    },
+    "spacing": {
+      "margin": 0.55,
+      "gutter": 0.3,
+      "baseline": 0.1,
+      "padding": 0.12
+    },
+    "frames": {
+      "header": {
+        "x": 0.55,
+        "y": 0.55,
+        "w": 7.35,
+        "h": 0.28
+      },
+      "title": {
+        "x": 0.55,
+        "y": 0.98,
+        "w": 10.2,
+        "h": 1.04
+      },
+      "content": {
+        "x": 0.55,
+        "y": 2.35,
+        "w": 12.233,
+        "h": 3.95
+      },
+      "annotation": {
+        "x": 0.55,
+        "y": 2.05,
+        "w": 12.233,
+        "h": 0.25
+      },
+      "heroTitle": {
+        "x": 0.55,
+        "y": 1.6,
+        "w": 10.5,
+        "h": 2.1
+      },
+      "heroContent": {
+        "x": 0.55,
+        "y": 3.95,
+        "w": 10.5,
+        "h": 2.25
+      },
+      "footer": {
+        "x": 0.55,
+        "y": 6.62,
+        "w": 12.233,
+        "h": 0.25
+      },
+      "bidderLogo": {
+        "x": 11,
+        "y": 0.55,
+        "w": 1.78,
+        "h": 0.36
+      },
+      "clientLogo": {
+        "x": 8.9,
+        "y": 0.55,
+        "w": 1.78,
+        "h": 0.36
+      },
+      "coverLogo": {
+        "x": 9,
+        "y": 0.55,
+        "w": 3.783,
+        "h": 0.8
+      },
+      "closingLogo": {
+        "x": 9.3,
+        "y": 2.45,
+        "w": 3.483,
+        "h": 0.83
+      }
+    },
+    "surfaces": {
+      "light": {
+        "background": "paper",
+        "foreground": "ink",
+        "secondary": "gray.muted",
+        "card": "white"
+      },
+      "dark": {
+        "background": "navy.deep",
+        "foreground": "white",
+        "secondary": "white",
+        "card": "navy.royal"
+      }
+    },
+    "contrast": {
+      "normal": 4.5,
+      "large": 3
+    },
+    "density": {
+      "standardWords": 65,
+      "standardItems": 5,
+      "denseWords": 150,
+      "maxTitleWords": 15,
+      "remedy": "Split or simplify content; never silently truncate or shrink fonts."
+    },
+    "logo": {
+      "fit": "contain",
+      "preserveAspectRatio": true,
+      "clearSpace": 0.1,
+      "minimumWidth": 0.7,
+      "minimumHeight": 0.18,
+      "recolor": false,
+      "crop": false,
+      "stretch": false,
+      "roles": [
+        "bidder",
+        "client"
+      ],
+      "variants": {
+        "light": "on-light",
+        "dark": "on-dark"
+      },
+      "unapproved": "omit-with-warning"
+    },
+    "motif": {
+      "kind": "data-flow",
+      "layouts": [
+        "cover",
+        "divider"
+      ],
+      "region": {
+        "x": 11.6,
+        "y": 2.2,
+        "w": 0.6,
+        "h": 3.6
+      },
+      "gradient": [
+        "teal.primary",
+        "mint.secondary"
+      ],
+      "maxAnchors": 1,
+      "behindText": false,
+      "shadow": "none"
+    },
+    "chrome": {
+      "header": "proposal-title",
+      "footer": "bidder-name / client-name / page-number",
+      "align": "left",
+      "titleCase": "sentence",
+      "paragraphCase": "preserve",
+      "textFit": "reject-overflow",
+      "editable": true,
+      "accent": {
+        "titleBar": "mint.secondary",
+        "cardStripe": "mint.secondary",
+        "cardBorder": "#DDE5EE",
+        "tableStripe": "#F1F6F9",
+        "footerRule": "#DDE5EE"
+      }
+    },
+    "diagrams": {
+      "shape": "rectangle",
+      "connector": "orthogonal",
+      "lineColor": "teal.primary",
+      "labelColor": "ink",
+      "editable": true
+    },
+    "charts": {
+      "seriesColors": [
+        "navy.royal",
+        "teal.primary",
+        "mint.secondary"
+      ],
+      "labelColor": "ink",
+      "editable": true,
+      "requireSource": true,
+      "inventMissingData": false
+    }
+  },
+  "layouts": [
+    {
+      "id": "cover-v1",
+      "family": "cover",
+      "composition": "hero",
+      "surface": "dark",
+      "bodyRange": [
+        1,
+        3
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0.05,
+          "w": 0.85,
+          "h": 0.25
+        },
+        {
+          "x": 0,
+          "y": 0.38,
+          "w": 0.85,
+          "h": 0.25
+        },
+        {
+          "x": 0,
+          "y": 0.71,
+          "w": 0.85,
+          "h": 0.25
+        }
+      ]
+    },
+    {
+      "id": "executive-v1",
+      "family": "executive",
+      "composition": "thesis-cards",
+      "surface": "light",
+      "bodyRange": [
+        4,
+        4
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 0.25
+        },
+        {
+          "x": 0,
+          "y": 0.38,
+          "w": 0.31,
+          "h": 0.62
+        },
+        {
+          "x": 0.345,
+          "y": 0.38,
+          "w": 0.31,
+          "h": 0.62
+        },
+        {
+          "x": 0.69,
+          "y": 0.38,
+          "w": 0.31,
+          "h": 0.62
+        }
+      ]
+    },
+    {
+      "id": "context-v1",
+      "family": "context",
+      "composition": "before-impact",
+      "surface": "light",
+      "bodyRange": [
+        1,
+        2
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.58,
+          "h": 1
+        },
+        {
+          "x": 0.65,
+          "y": 0,
+          "w": 0.35,
+          "h": 1
+        }
+      ]
+    },
+    {
+      "id": "solution-v1",
+      "family": "solution",
+      "composition": "pillars",
+      "surface": "light",
+      "bodyRange": [
+        2,
+        4
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0.5175,
+          "y": 0,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0,
+          "y": 0.5175,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0.5175,
+          "y": 0.5175,
+          "w": 0.4825,
+          "h": 0.4825
+        }
+      ]
+    },
+    {
+      "id": "architecture-v1",
+      "family": "architecture",
+      "composition": "layers",
+      "surface": "light",
+      "bodyRange": [
+        2,
+        6
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.4825,
+          "h": 0.31
+        },
+        {
+          "x": 0.5175,
+          "y": 0,
+          "w": 0.4825,
+          "h": 0.31
+        },
+        {
+          "x": 0,
+          "y": 0.345,
+          "w": 0.4825,
+          "h": 0.31
+        },
+        {
+          "x": 0.5175,
+          "y": 0.345,
+          "w": 0.4825,
+          "h": 0.31
+        },
+        {
+          "x": 0,
+          "y": 0.69,
+          "w": 0.4825,
+          "h": 0.31
+        },
+        {
+          "x": 0.5175,
+          "y": 0.69,
+          "w": 0.4825,
+          "h": 0.31
+        }
+      ],
+      "diagram": {
+        "editable": true,
+        "maxEdges": 10,
+        "conceptualLabel": "Conceptual architecture — subject to validation"
+      }
+    },
+    {
+      "id": "methodology-v1",
+      "family": "methodology",
+      "composition": "steps",
+      "surface": "light",
+      "bodyRange": [
+        3,
+        6
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.31,
+          "h": 0.4825
+        },
+        {
+          "x": 0.345,
+          "y": 0,
+          "w": 0.31,
+          "h": 0.4825
+        },
+        {
+          "x": 0.69,
+          "y": 0,
+          "w": 0.31,
+          "h": 0.4825
+        },
+        {
+          "x": 0,
+          "y": 0.5175,
+          "w": 0.31,
+          "h": 0.4825
+        },
+        {
+          "x": 0.345,
+          "y": 0.5175,
+          "w": 0.31,
+          "h": 0.4825
+        },
+        {
+          "x": 0.69,
+          "y": 0.5175,
+          "w": 0.31,
+          "h": 0.4825
+        }
+      ],
+      "diagram": {
+        "editable": true,
+        "maxEdges": 5,
+        "conceptualLabel": "Proposed process — subject to agreement"
+      }
+    },
+    {
+      "id": "timeline-v1",
+      "family": "timeline",
+      "composition": "roadmap",
+      "surface": "light",
+      "bodyRange": [
+        2,
+        5
+      ],
+      "slots": [
+        {
+          "x": 0.12,
+          "y": 0,
+          "w": 0.88,
+          "h": 0.16
+        },
+        {
+          "x": 0.12,
+          "y": 0.205,
+          "w": 0.88,
+          "h": 0.16
+        },
+        {
+          "x": 0.12,
+          "y": 0.41,
+          "w": 0.88,
+          "h": 0.16
+        },
+        {
+          "x": 0.12,
+          "y": 0.615,
+          "w": 0.88,
+          "h": 0.16
+        },
+        {
+          "x": 0.12,
+          "y": 0.82,
+          "w": 0.88,
+          "h": 0.16
+        }
+      ],
+      "timeline": {
+        "requireStatus": true,
+        "statuses": [
+          "estimated",
+          "committed",
+          "undated"
+        ]
+      }
+    },
+    {
+      "id": "deliverables-v1",
+      "family": "deliverables",
+      "composition": "matrix",
+      "surface": "light",
+      "bodyRange": [
+        4,
+        20
+      ],
+      "slots": [],
+      "columns": [
+        "Phase",
+        "Duration",
+        "Milestone",
+        "Deliverables"
+      ],
+      "columnsFr": [
+        "Phase",
+        "Durée",
+        "Jalon",
+        "Livrables"
+      ],
+      "widths": [
+        0.24,
+        0.14,
+        0.27,
+        0.35
+      ]
+    },
+    {
+      "id": "benefits-v1",
+      "family": "benefits",
+      "composition": "kpis",
+      "surface": "light",
+      "bodyRange": [
+        1,
+        4
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0.5175,
+          "y": 0,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0,
+          "y": 0.5175,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0.5175,
+          "y": 0.5175,
+          "w": 0.4825,
+          "h": 0.4825
+        }
+      ],
+      "chart": {
+        "editable": true,
+        "types": [
+          "bar"
+        ],
+        "zeroBaseline": true,
+        "maxPoints": 4
+      }
+    },
+    {
+      "id": "risk-v1",
+      "family": "risk",
+      "composition": "risk-table",
+      "surface": "light",
+      "bodyRange": [
+        5,
+        20
+      ],
+      "slots": [],
+      "columns": [
+        "Risk",
+        "Likelihood",
+        "Impact",
+        "Mitigation",
+        "Owner"
+      ],
+      "columnsFr": [
+        "Risque",
+        "Probabilité",
+        "Impact",
+        "Mesure d’atténuation",
+        "Responsable"
+      ],
+      "widths": [
+        0.3,
+        0.13,
+        0.11,
+        0.31,
+        0.15
+      ]
+    },
+    {
+      "id": "governance-v1",
+      "family": "governance",
+      "composition": "role-grid",
+      "surface": "light",
+      "bodyRange": [
+        2,
+        4
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0.5175,
+          "y": 0,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0,
+          "y": 0.5175,
+          "w": 0.4825,
+          "h": 0.4825
+        },
+        {
+          "x": 0.5175,
+          "y": 0.5175,
+          "w": 0.4825,
+          "h": 0.4825
+        }
+      ]
+    },
+    {
+      "id": "reference-v1",
+      "family": "reference",
+      "composition": "reference",
+      "surface": "light",
+      "bodyRange": [
+        1,
+        3
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.3,
+          "h": 1
+        },
+        {
+          "x": 0.37,
+          "y": 0,
+          "w": 0.63,
+          "h": 0.46
+        },
+        {
+          "x": 0.37,
+          "y": 0.54,
+          "w": 0.63,
+          "h": 0.46
+        }
+      ],
+      "reference": {
+        "permissionRequired": true
+      }
+    },
+    {
+      "id": "divider-v1",
+      "family": "divider",
+      "composition": "divider",
+      "surface": "dark",
+      "bodyRange": [
+        0,
+        1
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0.65,
+          "w": 0.85,
+          "h": 0.25
+        }
+      ]
+    },
+    {
+      "id": "closing-v1",
+      "family": "closing",
+      "composition": "action",
+      "surface": "light",
+      "bodyRange": [
+        1,
+        5
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.68,
+          "h": 0.2
+        },
+        {
+          "x": 0,
+          "y": 0.27,
+          "w": 0.215,
+          "h": 0.5
+        },
+        {
+          "x": 0.2325,
+          "y": 0.27,
+          "w": 0.215,
+          "h": 0.5
+        },
+        {
+          "x": 0.465,
+          "y": 0.27,
+          "w": 0.215,
+          "h": 0.5
+        },
+        {
+          "x": 0,
+          "y": 0.84,
+          "w": 0.68,
+          "h": 0.16
+        }
+      ]
+    },
+    {
+      "id": "appendix-v1",
+      "family": "appendix",
+      "composition": "appendix",
+      "surface": "light",
+      "bodyRange": [
+        1,
+        18
+      ],
+      "slots": [],
+      "columns": [
+        "Requirement",
+        "Response / commitment",
+        "Evidence",
+        "Status"
+      ],
+      "columnsFr": [
+        "Exigence",
+        "Réponse / engagement",
+        "Preuve",
+        "Statut"
+      ],
+      "widths": [
+        0.24,
+        0.36,
+        0.22,
+        0.18
+      ]
+    },
+    {
+      "id": "appendix-service",
+      "family": "appendix",
+      "composition": "service-levels",
+      "surface": "light",
+      "bodyRange": [
+        4,
+        16
+      ],
+      "slots": [],
+      "columns": [
+        "Severity",
+        "Definition",
+        "Response time",
+        "Resolution time"
+      ],
+      "columnsFr": [
+        "Criticité",
+        "Définition",
+        "Prise en charge",
+        "Résolution"
+      ],
+      "widths": [
+        0.16,
+        0.42,
+        0.21,
+        0.21
+      ]
+    },
+    {
+      "id": "appendix-team",
+      "family": "appendix",
+      "composition": "team-table",
+      "surface": "light",
+      "bodyRange": [
+        4,
+        20
+      ],
+      "slots": [],
+      "columns": [
+        "Role",
+        "Profile",
+        "Experience",
+        "Availability"
+      ],
+      "columnsFr": [
+        "Rôle",
+        "Profil",
+        "Expérience",
+        "Disponibilité"
+      ],
+      "widths": [
+        0.24,
+        0.36,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "id": "appendix-refs",
+      "family": "appendix",
+      "composition": "reference-table",
+      "surface": "light",
+      "bodyRange": [
+        4,
+        12
+      ],
+      "slots": [],
+      "columns": [
+        "Client",
+        "Context",
+        "Delivery",
+        "Result"
+      ],
+      "columnsFr": [
+        "Client",
+        "Contexte",
+        "Réalisation",
+        "Résultat"
+      ],
+      "widths": [
+        0.2,
+        0.28,
+        0.32,
+        0.2
+      ]
+    }
+  ],
+  "brand": {
+    "source": "https://www.olivesoft.fr/en",
+    "logo": {
+      "onLight": {
+        "asset": "renderer/assets/logo-on-light.png",
+        "sha256": "d645cd2725d84dd7a989c4bf08de2461520fe293e4b39c3568eeff6acccc2ce7",
+        "aspect": 4.2328
+      },
+      "onDark": {
+        "asset": "renderer/assets/logo-on-dark.png",
+        "sha256": "666bb8c8ffe3a2a8aab412f5813a958f96623610636fb062ba0069d9a50faadf",
+        "aspect": 4.2328
+      },
+      "source": "https://www.olivesoft.fr/sites/default/files/olivesoft-logo_0.svg",
+      "gradient": [
+        "#00DDDC",
+        "#73E49A"
+      ],
+      "approvedForUse": true,
+      "approval": {
+        "registryAssetId": "olivesoft-home-logo-2026-10-15",
+        "sourceSha256": "fa87557e048187c4544b6785506bedf5b60cac26b43ea3416cc3d6a1c62a27cf",
+        "status": "approved",
+        "approvedBy": "Dhiya Eddine El Gabsi",
+        "approvedOn": "2026-11-03",
+        "evidence": "Verbal agreement from OliveSoft given to Dhiya Eddine El Gabsi; recorded 2026-11-03 (no written record)."
+      }
+    },
+    "fontLicense": "SIL Open Font License 1.1 (renderer/fonts/OFL-Raleway.txt)"
+  }
+}

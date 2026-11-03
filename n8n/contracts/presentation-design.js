@@ -33,6 +33,15 @@ function validateDesignTemplate(t) {
  }
  for(const logo of ['bidderLogo','clientLogo'])for(const region of ['header','title','content','annotation','heroTitle','heroContent','footer'])designAssert(!designOverlaps(v.frames[logo],v.frames[region]),'LOGO_FRAME_COLLISION');
  designAssert(!designOverlaps(v.frames.bidderLogo,v.frames.clientLogo),'LOGO_FRAME_COLLISION');
+ // Optional larger brand-logo frames (2.0.1+) only need to clear what the cover and closing slides actually draw.
+ const closing=t.layouts?.find(l=>l.id==='closing-v1');
+ const used={coverLogo:['header','heroTitle','heroContent','footer'].map(k=>v.frames[k]).concat([v.motif?.region]),
+   closingLogo:['header','title','footer'].map(k=>v.frames[k]).concat((closing?.slots??[]).map(r=>({x:v.frames.content.x+r.x*v.frames.content.w,y:v.frames.content.y+r.y*v.frames.content.h,w:r.w*v.frames.content.w,h:r.h*v.frames.content.h})))};
+ for(const key of ['coverLogo','closingLogo'])if(v.frames[key]) {
+  const r=v.frames[key];designRect(r,t.format.width,t.format.height);
+  designAssert(r.x>=v.spacing.margin && r.x+r.w<=t.format.width-v.spacing.margin+.00001 && r.y>=v.spacing.margin && r.y+r.h<=t.format.height-v.spacing.margin+.00001,'DESIGN_MARGINS');
+  for(const region of used[key])designAssert(region && !designOverlaps(r,region),'LOGO_FRAME_COLLISION');
+ }
  for(const name of ['light','dark']) {
   const s=v.surfaces[name];designAssert(s && ['background','foreground','secondary','card'].every(k=>Object.hasOwn(v.colors,s[k])),'INVALID_SURFACE');
   for(const bg of [s.background,s.card])for(const fg of [s.foreground,s.secondary])designAssert(designContrast(v.colors[fg],v.colors[bg])>=v.contrast.normal,'ESSENTIAL_CONTRAST');
@@ -42,14 +51,16 @@ function validateDesignTemplate(t) {
  designAssert(v.chrome.textFit==='reject-overflow' && v.chrome.editable===true && v.motif.behindText===false && v.motif.maxAnchors===1 && v.motif.shadow==='none' && v.diagrams.editable===true && v.charts.editable===true && v.charts.inventMissingData===false,'INVALID_EDITABILITY_POLICY');
  designRect(v.motif.region,t.format.width,t.format.height);
  designAssert(v.motif.region.x>=v.frames.heroTitle.x+v.frames.heroTitle.w && v.motif.region.x>=v.frames.heroContent.x+v.frames.heroContent.w,'MOTIF_BEHIND_TEXT');
- designAssert(Array.isArray(t.layouts) && t.layouts.length===DESIGN_FAMILIES.length && new Set(t.layouts.map(l=>l.family)).size===DESIGN_FAMILIES.length && new Set(t.layouts.map(l=>l.id)).size===t.layouts.length,'INVALID_LAYOUT_REGISTRY');
+ // One base layout per family ("<family>-v1"); 2.1.0+ may add named variants ("appendix-team") that a slide selects.
+ designAssert(Array.isArray(t.layouts) && DESIGN_FAMILIES.every(f=>t.layouts.filter(l=>l.id===f+'-v1').length===1) && new Set(t.layouts.map(l=>l.id)).size===t.layouts.length,'INVALID_LAYOUT_REGISTRY');
  for(const l of t.layouts) {
-  designAssert(DESIGN_FAMILIES.includes(l.family) && l.id===l.family+'-v1' && ['light','dark'].includes(l.surface),'INVALID_LAYOUT');
+  designAssert(DESIGN_FAMILIES.includes(l.family) && (l.id===l.family+'-v1' || new RegExp('^'+l.family+'-[a-z][a-z0-9]{1,23}$').test(l.id)) && ['light','dark'].includes(l.surface),'INVALID_LAYOUT');
   designAssert(Array.isArray(l.bodyRange) && l.bodyRange.length===2 && l.bodyRange.every(Number.isInteger) && l.bodyRange[0]>=0 && l.bodyRange[0]<=l.bodyRange[1] && l.bodyRange[1]<=24,'INVALID_LAYOUT_CAPACITY');
   designAssert(Array.isArray(l.slots) && (l.columns || l.slots.length>=l.bodyRange[1]),'INVALID_LAYOUT_SLOTS');
   for(const r of l.slots)designRect(r,1,1);
   for(let i=0;i<l.slots.length;i++)for(let j=i+1;j<l.slots.length;j++)designAssert(!designOverlaps(l.slots[i],l.slots[j]),'LAYOUT_SLOT_COLLISION');
-  if(l.columns)designAssert(l.columns.length>=3 && l.columns.length<=4 && l.columns.every(c=>typeof c==='string') && l.columnsFr.length===l.columns.length,'INVALID_TABLE_COLUMNS');
+  if(l.columns)designAssert(l.columns.length>=3 && l.columns.length<=5 && l.columns.every(c=>typeof c==='string') && l.columnsFr.length===l.columns.length,'INVALID_TABLE_COLUMNS');
+  if(l.widths)designAssert(Array.isArray(l.widths) && l.widths.length===l.columns?.length && l.widths.every(w=>Number.isFinite(w) && w>=.1) && Math.abs(l.widths.reduce((a,b)=>a+b,0)-1)<.001,'INVALID_TABLE_WIDTHS');
  }
  return t;
 }
@@ -85,6 +96,7 @@ function resolvePresentationDesign(template, input) {
  const {profiles,proposal}=input;
  designAssert(proposal && typeof proposal.id==='string' && proposal.id.length<=160 && ['en','fr'].includes(proposal.language),'INVALID_PROPOSAL_DESIGN');
  designText(proposal.title,160);
+ if(proposal.headerTitle!==undefined)designText(proposal.headerTitle,90);
  for(const role of ['bidder','client']) {
   const p=profiles?.[role];designAssert(p?.role===role && typeof p.id==='string' && p.id.length>0 && p.name===proposal[role+'Name'],'BRAND_IDENTITY_CONFLICT');
   designText(p.name,100);
@@ -105,18 +117,23 @@ function resolvePresentationDesign(template, input) {
   // Semantic purpose first; generic Phase 4 prose remains generic, never reinterpreted as a chart/table.
   let family=DESIGN_FAMILIES.includes(s.purpose)?s.purpose:({summary:s.body.length===4?'executive':s.body.length<=2?'context':'appendix',response:'appendix',approach:s.structure?.type==='diagram'?'methodology':s.body.length<=2?'context':'appendix',next:'closing'})[s.purpose];
   designAssert(family,'UNSUPPORTED_SLIDE_PURPOSE');
-  const l=t.layouts.find(x=>x.family===family),local=[];
+  designAssert(s.layout===undefined || (typeof s.layout==='string' && t.layouts.some(x=>x.id===s.layout && x.family===family)),'UNKNOWN_LAYOUT');
+  designAssert(s.annotation===undefined || (typeof s.annotation==='string' && s.annotation.trim() && s.annotation.length<=160),'INVALID_ANNOTATION');
+  const l=t.layouts.find(x=>x.id===(s.layout??family+'-v1')),local=[];
   designAssert(s.body.length>=l.bodyRange[0] && s.body.length<=l.bodyRange[1],'LAYOUT_CAPACITY_SPLIT_REQUIRED');
   const dense=['appendix','deliverables','risk'].includes(family);
   const words=s.body.join(' ').trim().split(/\s+/).filter(Boolean).length;
   designAssert(words<=(dense?v.density.denseWords:v.density.standardWords),'CONTENT_DENSITY_SPLIT_REQUIRED');
   if(dense || s.body.length>v.density.standardItems)local.push('DENSITY_REVIEW:structured-or-dense-layout');
   if(s.title.split(/\s+/).length>v.density.maxTitleWords || s.title===s.title.toUpperCase())local.push('TITLE_REVIEW:sentence-case-takeaway-required');
-  const hero=['cover','divider'].includes(family),surface=v.surfaces[l.surface],frame=hero?v.frames.heroContent:v.frames.content;
+  const hero=['cover','divider'].includes(family),surface=v.surfaces[l.surface],note=!!s.annotation && !hero;
+  // An annotation line sits at the top of the content area, so a two-line title never runs into it.
+  const frame=hero?v.frames.heroContent:note?{...v.frames.content,y:v.frames.content.y+.32,h:v.frames.content.h-.32}:v.frames.content;
   const absolute=r=>({x:frame.x+r.x*frame.w,y:frame.y+r.y*frame.h,w:r.w*frame.w,h:r.h*frame.h});
   const elements=[];
   const text=(id,text,rect,size,color,extra={})=>elements.push({id,kind:'text',text,frame:rect,fontFace:v.fonts.body,fontSize:size,color,editable:true,align:'left',lineHeight:v.type.lineHeight,fit:'reject-overflow',...extra});
-  text('header',proposal.title,v.frames.header,v.type.caption,v.colors[surface.secondary]);
+  text('header',proposal.headerTitle??proposal.title,v.frames.header,v.type.caption,v.colors[surface.secondary]);
+  if(note)text('annotation',s.annotation,{...v.frames.content,h:.25},v.type.caption,v.colors[surface.secondary]);
   text('title',s.title,hero?v.frames.heroTitle:v.frames.title,family==='cover'?v.type.cover:family==='divider'?v.type.section:v.type.title,v.colors[surface.foreground],{fontFace:v.fonts.heading,weight:700});
   text('footer',`${profiles.bidder.name} / ${profiles.client.name} / ${index+1}`,v.frames.footer,v.type.caption,v.colors[surface.secondary]);
   let bindings=[];
@@ -124,7 +141,7 @@ function resolvePresentationDesign(template, input) {
    designAssert(s.structure?.type==='table' && s.body.length%l.columns.length===0,'TABLE_REQUIRES_COMPLETE_ROWS');
    const columns=proposal.language==='fr'?l.columnsFr:l.columns;
    designAssert(frame.h/(s.body.length/columns.length+1)-2*v.spacing.padding>=v.type.table/72*v.type.lineHeight,'TABLE_ROW_HEIGHT_SPLIT_REQUIRED');
-   elements.push({id:'table',kind:'table',frame,columns,rows:Array.from({length:s.body.length/columns.length},(_,row)=>s.body.slice(row*columns.length,(row+1)*columns.length)),bodyIndices:s.body.map((_,i)=>i),fontFace:v.fonts.body,fontSize:v.type.table,headerFill:v.colors['navy.royal'],headerColor:v.colors.white,color:v.colors[surface.foreground],editable:true,padding:v.spacing.padding});
+   elements.push({id:'table',kind:'table',frame,columns,...(l.widths?{widths:l.widths}:{}),rows:Array.from({length:s.body.length/columns.length},(_,row)=>s.body.slice(row*columns.length,(row+1)*columns.length)),bodyIndices:s.body.map((_,i)=>i),fontFace:v.fonts.body,fontSize:v.type.table,headerFill:v.colors['navy.royal'],headerColor:v.colors.white,color:v.colors[surface.foreground],editable:true,padding:v.spacing.padding});
    bindings=s.body.map((_,i)=>i);
   } else {
    if(family==='appendix') {

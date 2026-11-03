@@ -1,0 +1,51 @@
+{
+ "note": "Projection of live content run 7e72f645 (2026-11-02, cited-agent-writing-v2): slide text, evidence ids, source roles and the degradation warning. Buyer name anonymized; offerTerms lists the anglicisms the offer itself uses.",
+ "client": "EPA / Musée Exemple",
+ "language": "fr",
+ "offerTerms": ["marketing automation"],
+ "result": {
+  "warnings": ["WRITING_DEGRADED:solution:KEPT_3_OF_4,methodology:KEPT_5_OF_6,responses[0].response:TOO_LONG,responses[1].response:TOO_LONG,responses[2].response:TOO_LONG,responses[3].response:TOO_LONG,responses[4].response:TOO_LONG,responses[5].response:TOO_LONG,responses[6].response:TOO_LONG,references[0]:TOO_LONG,references[1]:TOO_LONG,references:KEPT_1_OF_3,risks[0].risk:TOO_LONG,risks[0].mitigation:TOO_LONG,risks[1].mitigation:TOO_LONG,risks[2].mitigation:TOO_LONG,risks:SKIPPED,closing[1]:TOO_LONG,closing[2]:TOO_LONG,closing:KEPT_1_OF_3"],
+  "sources": [
+   {"id": "src-1", "role": "rfp"}, {"id": "src-2", "role": "rfp"}, {"id": "src-3", "role": "rfp"}, {"id": "src-4", "role": "rfp"},
+   {"id": "src-5", "role": "rfp"}, {"id": "src-6", "role": "rfp"}, {"id": "src-7", "role": "rfp"}, {"id": "src-8", "role": "rfp"},
+   {"id": "kb:p07-multi-brand-marketing-automation-en-v1", "role": "bidder"}, {"id": "kb:p02-unified-crm-and-customer-360-en-v1", "role": "bidder"},
+   {"id": "kb:stk-05-crm-and-salesforce-en-v1", "role": "bidder"}, {"id": "kb:p11-stock-and-customer-service-on-salesforce-en-v1", "role": "bidder"},
+   {"id": "kb:stk-02-data-platform-and-cloud-en-v1", "role": "bidder"}, {"id": "kb:stk-03-business-intelligence-and-analytics-en-v1", "role": "bidder"},
+   {"id": "prospect:5", "role": "prospect"}, {"id": "prospect:6", "role": "prospect"}
+  ],
+  "slides": [
+   {"purpose": "cover", "title": "Services de développement CRM pour le Musée Exemple", "body": ["Fourniture, mise en œuvre et maintenance d'une solution CRM", "OliveSoft · EPA / Musée Exemple", "Remise des offres : 2026-12-04"], "sourceIds": [], "evidence": []},
+   {"purpose": "executive", "title": "Une plateforme CRM unifiée pour le musée", "body": [
+     "OliveSoft associe données client unifiées, intégration CRM Salesforce et marketing automation mesurable.",
+     "Customer 360 : ERP, e-commerce, marketing et support consolidés dans un entrepôt synchronisé avec Sales Cloud.",
+     "Marketing automation : segmentation partagée, flux d'audience automatisés et parcours Journey Builder.",
+     "Expertise Salesforce : Sales Cloud, Service Cloud et Marketing Cloud connectés aux systèmes du musée."],
+    "sourceIds": ["kb:p02-unified-crm-and-customer-360-en-v1", "kb:p07-multi-brand-marketing-automation-en-v1", "kb:stk-05-crm-and-salesforce-en-v1"],
+    "evidence": [{"bodyIndex": 0, "sourceIds": ["kb:p02-unified-crm-and-customer-360-en-v1", "kb:p07-multi-brand-marketing-automation-en-v1", "kb:stk-05-crm-and-salesforce-en-v1"]}, {"bodyIndex": 1, "sourceIds": ["kb:p02-unified-crm-and-customer-360-en-v1"]}, {"bodyIndex": 2, "sourceIds": ["kb:p07-multi-brand-marketing-automation-en-v1"]}, {"bodyIndex": 3, "sourceIds": ["kb:stk-05-crm-and-salesforce-en-v1"]}]},
+   {"purpose": "context", "title": "Le marché attend un CRM complet et mesurable", "body": ["Le marché exige une solution CRM couvrant marketing automation, centralisation des données, segmentation, analyse des ventes, routage d'emails et analyse des performances des campagnes."], "sourceIds": ["src-1"], "evidence": [{"bodyIndex": 0, "sourceIds": ["src-1"]}]},
+   {"purpose": "solution", "title": "Quatre briques pour couvrir le besoin CRM", "body": [
+     "CRM et Salesforce : configuration et intégration de Sales Cloud, Service Cloud et Marketing Cloud.",
+     "Data Platform et Cloud : entrepôts cloud et pipelines pour centraliser et enrichir les données clients.",
+     "Business Intelligence et Analytics : modélisation des données et tableaux de bord KPI gouvernés."],
+    "sourceIds": ["kb:stk-05-crm-and-salesforce-en-v1", "kb:stk-02-data-platform-and-cloud-en-v1", "kb:stk-03-business-intelligence-and-analytics-en-v1"],
+    "evidence": [{"bodyIndex": 0, "sourceIds": ["kb:stk-05-crm-and-salesforce-en-v1"]}, {"bodyIndex": 1, "sourceIds": ["kb:stk-02-data-platform-and-cloud-en-v1"]}, {"bodyIndex": 2, "sourceIds": ["kb:stk-03-business-intelligence-and-analytics-en-v1"]}]},
+   {"purpose": "methodology", "title": "Une démarche en six étapes, du cadrage à la maintenance", "body": [
+     "Cadrage des besoins métiers, des sources de données et des intégrations.",
+     "Conception de la cible CRM, de la segmentation et des parcours clients.",
+     "Mise en œuvre de l'entrepôt de données et des flux de synchronisation.",
+     "Configuration de la solution CRM et des automatisations marketing.",
+     "Déploiement des tableaux de bord et du reporting de performances."], "sourceIds": [], "evidence": []},
+   {"purpose": "timeline", "title": "Cinq phases pour livrer puis maintenir le CRM", "body": [
+     "Cadrage et spécifications : valider périmètre, données et KPI.",
+     "Socle data et intégrations : centraliser et synchroniser les sources.",
+     "CRM et marketing automation : segmentation, parcours et routage.",
+     "Analytics et reporting : tableaux de bord et analyses de performance.",
+     "Mise en service et maintien opérationnel : maintenance évolutive."], "sourceIds": [], "evidence": []},
+   {"purpose": "appendix", "title": "Notre réponse aux exigences du marché", "body": ["Fourniture et maintenance CRM", "Réponse détaillée à préparer par OliveSoft.", "À confirmer", "Marketing automation avancé", "Réponse détaillée à préparer par OliveSoft.", "À confirmer", "Centralisation des données", "Réponse détaillée à préparer par OliveSoft.", "À confirmer"], "sourceIds": ["src-2", "src-3", "src-4"], "evidence": []},
+   {"purpose": "appendix", "title": "Notre réponse aux exigences du marché", "body": ["Segmentation", "Réponse détaillée à préparer par OliveSoft.", "À confirmer", "Analyse des ventes", "Réponse détaillée à préparer par OliveSoft.", "À confirmer", "Routage d'emails", "Réponse détaillée à préparer par OliveSoft.", "À confirmer"], "sourceIds": ["src-5", "src-6", "src-7"], "evidence": []},
+   {"purpose": "appendix", "title": "Notre réponse aux exigences du marché", "body": ["Performance des campagnes", "Réponse détaillée à préparer par OliveSoft.", "À confirmer"], "sourceIds": ["src-8"], "evidence": []},
+   {"purpose": "benefits", "title": "Des projets CRM et data déjà livrés", "body": ["Salesforce Service Cloud pour un distributeur d'articles de sport : tickets et synchro ERP, résolution en baisse de 28%."], "sourceIds": ["kb:p11-stock-and-customer-service-on-salesforce-en-v1"], "evidence": [{"bodyIndex": 0, "sourceIds": ["kb:p11-stock-and-customer-service-on-salesforce-en-v1"]}]},
+   {"purpose": "closing", "title": "Prochaines étapes proposées au musée", "body": ["Planifier un atelier de cadrage pour confirmer le périmètre, les données et les intégrations."], "sourceIds": [], "evidence": []}
+  ]
+ }
+}

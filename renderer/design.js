@@ -40,17 +40,35 @@ export function brandAssets(t) {
  return {logoApproved,onLight:logoApproved?load(t.brand.logo.onLight,'logo-on-light.png'):null,
    onDark:logoApproved?load(t.brand.logo.onDark,'logo-on-dark.png'):null,gradient:file('./assets/accent-gradient.png')};
 }
+/** Cover and closing slides carry a larger logo when the template defines a frame for it (2.0.1+). */
+export const brandLogoFrame=(frames,family)=>(family==='cover'&&frames.coverLogo)||(family==='closing'&&frames.closingLogo)||frames.bidderLogo;
 export function fitLogo(frame,aspect,align='right') {
  let w=frame.w,h=w/aspect;
  if(h>frame.h){h=frame.h;w=h*aspect;}
  return {x:align==='right'?frame.x+frame.w-w:frame.x,y:frame.y+(frame.h-h)/2,w,h};
+}
+// French punctuation keeps a non-breaking space before : ; ? ! » and after «.
+// Only punctuation followed by a space or the end counts, so "10:30" and "https://" stay as they are.
+export const frenchTypography=t=>t.replace(/([^\s:;?!])[ \u00A0]?([:;?!»])(?=\s|$)/g,'$1\u00A0$2').replace(/«[ \u00A0]?/g,'«\u00A0');
+// Fields the team must fill in ("[DURÉE]") are highlighted in yellow in both exports.
+// Measured line breaks may fall inside a field, so a field keeps its highlight across lines.
+export const FIELD=/(\[[^\[\]]{2,80}\])/;
+export function textRuns(text,options={}) {
+ if(!FIELD.test(text))return text;
+ const runs=[];
+ for(const part of text.split(FIELD).filter(p=>p!=='')){
+  const mark=FIELD.test(part)?{highlight:'FFFF00',color:'1F2A3C'}:{},lines=part.split('\n');
+  lines.forEach((line,i)=>{if(i>0&&runs.length)runs[runs.length-1].options.breakLine=true;if(line)runs.push({text:line,options:{...options,...mark}});});
+ }
+ return runs;
 }
 function wrap(text,font,size,width) {
  const measure=s=>font.layout(s).glyphs.reduce((n,g)=>n+g.advanceWidth,0)/font.unitsPerEm*size/72;
  const lines=[];
  for(const paragraph of text.split('\n')) {
   let line='';
-  for(const word of paragraph.split(/\s+/)) {
+  // Break on ordinary spaces only: a non-breaking space joins its two sides.
+  for(const word of paragraph.split(/[ \t\r]+/)) {
    if(measure(word)>width)throw Error('UNBREAKABLE_TEXT_OVERFLOW');
    if(line && measure(line+' '+word)>width){lines.push(line);line=word;}else line+=(line?' ':'')+word;
   }
@@ -68,7 +86,7 @@ export function prepareDesign(input) {
   const ids=slide.content.sourceIds;
   if(ids.some(id=>/^prospect:\d+$/.test(id)) && !['executive','context'].includes(slide.family))throw Error('PROSPECT_SOURCE_SCOPE');
  }
- const diagnostics=[],repairs=[];
+ const diagnostics=[],repairs=[],typo=input.proposal?.language==='fr'?frenchTypography:t=>t;
  const add=(s,e,severity,code,fix)=>diagnostics.push({slideId:s.id,elementId:e?.id??null,severity,code,recommendedFix:fix});
  const fit=(s,e,text,frame,size,padding=0)=>{
   const font=e.weight===700?bold:regular;
@@ -106,9 +124,10 @@ export function prepareDesign(input) {
    if(e.kind==='text') {
     const card=s.elements.find(c=>c.kind==='shape' && c.frame.x<=e.frame.x && c.frame.y<=e.frame.y && c.frame.x+c.frame.w>=e.frame.x+e.frame.w-.001 && c.frame.y+c.frame.h>=e.frame.y+e.frame.h-.001);
     if(designContrast(e.color,card?.fill??s.background)<spec.tokens.contrast.normal)add(s,e,'failure','ESSENTIAL_CONTRAST','Select an accessible foreground/background pair.');
-    e.renderText=fit(s,e,e.text,e.frame,e.fontSize);
+    e.renderText=fit(s,e,typo(e.text),e.frame,e.fontSize);
    } else if(e.kind==='table') {
-    e.renderRows=[e.columns,...e.rows].map(row=>row.map(value=>fit(s,e,value,{w:e.frame.w/e.columns.length,h:e.frame.h/(e.rows.length+1)},e.fontSize,e.padding)));
+    const widths=e.widths??e.columns.map(()=>1/e.columns.length);
+    e.renderRows=[e.columns,...e.rows].map(row=>row.map((value,c)=>fit(s,e,typo(value),{w:e.frame.w*widths[c],h:e.frame.h/(e.rows.length+1)},e.fontSize,e.padding)));
    } else if(e.kind==='chart') {
     add(s,e,'warning','CHART_LABEL_RENDER_REVIEW','Review labels and numeric scales in PowerPoint.');
    }
@@ -122,7 +141,8 @@ export function prepareDesign(input) {
   citations:spec.slides.map(s=>({slideId:s.id,family:s.family,sourceIds:[...s.content.sourceIds]})),
   repairPolicy:{maximumAttemptsPerElement:2,appliedAttempts:repairs.some(r=>r.attempt===2)?2:1,contentEdits:false},repairs,diagnostics,
   rubric:{target:4,scale:[0,5],scores:null,reason:'No rendered-slide inspection.'},
-  warnings:[...spec.warnings,...(brand?brand.logoApproved?[]:['NO_APPROVED_LOGOS']:['PROVISIONAL_BRAND','NO_APPROVED_LOGOS']),'RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
+  // The template's approved brand logo is the bidder logo, so the per-proposal bidder omission no longer applies.
+  warnings:[...spec.warnings.filter(w=>!(brand?.logoApproved && /:LOGO_OMITTED:bidder:/.test(w))),...(brand?brand.logoApproved?[]:['NO_APPROVED_LOGOS']:['PROVISIONAL_BRAND','NO_APPROVED_LOGOS']),'RENDERED_VISUAL_QA_REQUIRED','RECIPIENT_FONT_SUBSTITUTION_UNVERIFIED']};
  report.status=diagnostics.some(d=>d.severity==='failure')?'failed':'structural-only';
  return {spec,report};
 }
@@ -190,14 +210,14 @@ export async function renderDesign(input) {
    const f=e.frame;
    if(e.kind==='text') {
     const heading=brand && e.id==='title';
-    slide.addText(e.renderText,{...f,fontFace:e.fontFace,fontSize:e.fontSize,bold:e.weight===700,color:hex(heading && !dark?v.colors['navy.royal']:e.color),margin:0,align:'left',valign:'top',breakLine:false,lineSpacingMultiple:v.type.lineHeight,objectName:e.id});
+    slide.addText(textRuns(e.renderText),{...f,fontFace:e.fontFace,fontSize:e.fontSize,bold:e.weight===700,color:hex(heading && !dark?v.colors['navy.royal']:e.color),margin:0,align:'left',valign:'top',breakLine:false,lineSpacingMultiple:v.type.lineHeight,objectName:e.id});
    }
    else if(e.kind==='shape') {
     slide.addShape(pptx.ShapeType.rect,{...f,line:brand?{color:hex(accent.cardBorder),width:.75}:{color:hex(e.fill),transparency:100},fill:{color:hex(e.fill)},objectName:e.id});
     if(brand)slide.addShape(pptx.ShapeType.rect,{x:f.x,y:f.y,w:f.w,h:.05,line:{color:hex(v.colors[accent.cardStripe]),transparency:100},fill:{color:hex(v.colors[accent.cardStripe])},objectName:e.id+'-stripe'});
    }
    else if(e.kind==='connector')slide.addShape(pptx.ShapeType.line,{x:Math.min(e.start.x,e.end.x),y:Math.min(e.start.y,e.end.y),w:Math.abs(e.end.x-e.start.x),h:Math.abs(e.end.y-e.start.y),flipH:e.end.x<e.start.x,flipV:e.end.y<e.start.y,line:{color:hex(e.color),width:1.5,beginArrowType:'none',endArrowType:'triangle'},objectName:e.id});
-   else if(e.kind==='table')slide.addTable(e.renderRows.map((r,i)=>r.map(text=>({text,options:{fill:hex(i===0?e.headerFill:brand && i%2===0?accent.tableStripe:v.colors.white),color:hex(i===0?e.headerColor:e.color),bold:i===0}}))),{...f,colW:Array(e.columns.length).fill(f.w/e.columns.length),rowH:f.h/e.renderRows.length,fontFace:e.fontFace,fontSize:e.fontSize,margin:e.padding*72,border:{type:'solid',pt:.5,color:hex(brand?accent.cardBorder:v.colors.paper)},autoPage:false,verbose:false});
+   else if(e.kind==='table')slide.addTable(e.renderRows.map((r,i)=>r.map(text=>({text:textRuns(text),options:{fill:hex(i===0?e.headerFill:brand && i%2===0?accent.tableStripe:v.colors.white),color:hex(i===0?e.headerColor:e.color),bold:i===0}}))),{...f,colW:(e.widths??e.columns.map(()=>1/e.columns.length)).map(w=>f.w*w),rowH:f.h/e.renderRows.length,fontFace:e.fontFace,fontSize:e.fontSize,margin:e.padding*72,border:{type:'solid',pt:.5,color:hex(brand?accent.cardBorder:v.colors.paper)},autoPage:false,verbose:false});
    else if(e.kind==='chart')slide.addChart(pptx.ChartType.bar,[{name:e.unit,labels:e.points.map(p=>p.label),values:e.points.map(p=>p.value)}],{...f,fontFace:e.fontFace,fontSize:14,dataLabelFontFace:e.fontFace,dataLabelFontSize:14,dataLabelColor:hex(e.labelColor),catAxisLabelColor:hex(e.labelColor),valAxisLabelColor:hex(e.labelColor),catAxisLabelFontFace:e.fontFace,catAxisLabelFontSize:e.fontSize,valAxisLabelFontFace:e.fontFace,valAxisLabelFontSize:14,valAxisMinVal:0,showLegend:false,showValue:true,chartColors:e.seriesColors.map(hex),showTitle:false});
    else if(e.kind==='decoration') {
     // v2 replaces the dot motif with the logo's gradient as a slim vertical accent.
@@ -208,7 +228,7 @@ export async function renderDesign(input) {
   }
   if(brand) {
    const logo=dark?brand.onDark:brand.onLight;
-   if(brand.logoApproved)slide.addImage({data:png(logo.bytes),...fitLogo(v.frames.bidderLogo,logo.aspect),objectName:'bidder-logo',altText:`${input.proposal.bidderName} logo`});
+   if(brand.logoApproved)slide.addImage({data:png(logo.bytes),...fitLogo(brandLogoFrame(v.frames,s.family),logo.aspect),objectName:'bidder-logo',altText:`${input.proposal.bidderName} logo`});
    const notes=[s.content.speakerNotes,
     ...spec.sources.filter(ref=>s.content.sourceIds.includes(ref.id)).map(ref=>`Source ${ref.id}: ${ref.section??''} ${ref.url??ref.documentId??''}`.trim()),
     s.content.requirementIds.length?`Requirements: ${s.content.requirementIds.join(', ')}`:null].filter(Boolean);
