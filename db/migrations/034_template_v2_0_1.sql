@@ -15,9 +15,17 @@ BEGIN
   patched:=replace(patched,
    $q$'templateVersion','olivesoft-corporate@2.0.0'$q$,
    $q$'templateVersion','olivesoft-corporate@2.0.1'$q$);
-  IF patched=def THEN RAISE EXCEPTION '034: nothing to patch in %', f.oid::regprocedure; END IF;
-  EXECUTE patched;
+  -- Overloads that delegate (no literal version) are left as they are; the checks below assert the result.
+  IF patched<>def THEN EXECUTE patched; END IF;
  END LOOP;
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='public' AND p.proname='proposal_delivery_begin' AND pg_get_functiondef(p.oid) LIKE '%olivesoft-corporate@2.0.1%') THEN
+  RAISE EXCEPTION '034: delivery does not accept 2.0.1';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='public' AND p.proname='proposal_seed_from_lead' AND pg_get_functiondef(p.oid) LIKE $q$%'templateVersion','olivesoft-corporate@2.0.1'%$q$) THEN
+  RAISE EXCEPTION '034: lead seeds do not default to 2.0.1';
+ END IF;
  IF EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND p.prokind='f' AND pg_get_functiondef(p.oid) LIKE $q$%'templateVersion','olivesoft-corporate@2.0.0'%$q$) THEN
   RAISE EXCEPTION '034: a seed still defaults to 2.0.0';
