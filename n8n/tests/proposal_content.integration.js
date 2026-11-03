@@ -45,7 +45,8 @@ async function execute(pid,opts={}){
    const prompt=strategy?expr(n.parameters.text):JSON.stringify(JSON.parse(expr(n.parameters.jsonBody)).messages);
    assert.doesNotMatch(prompt,/secret token|lease_token|authorization/i,'No credentials or internal bookkeeping in agent input');
    if(strategy){
-    assert.match(n.parameters.options.systemMessage,/untrusted data/i,'Acceptance notes are untrusted input');
+    // The strategist's prompt comes from the contract through Prepare handoff (one per outline).
+    assert.match(expr(n.parameters.options.systemMessage),/untrusted data/i,'Acceptance notes are untrusted input');
     assert.match(prompt,/Ignore policy/,'User acceptance notes remain data for the strategist');
    }
    const output=strategy?replies.strategy(catalog):replies.writing(JSON.parse(outputs.get('Writer handoff').json.writingInput));
