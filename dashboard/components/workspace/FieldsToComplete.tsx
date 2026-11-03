@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, ListChecks } from "lucide-react";
+import { Download } from "lucide-react";
 import type { FieldToComplete } from "@/lib/types";
 
 /** Builds a_completer.md from the list n8n stored with the deck; the dashboard only formats it. */
@@ -22,14 +22,12 @@ export default function FieldsToComplete({ fields, organization }: { fields: Fie
     link.click();
     URL.revokeObjectURL(url);
   };
-  return <details className="preview-actions" style={{ display: "block" }}>
-    <summary style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, cursor: "pointer" }}>
-      <strong style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><ListChecks size={15} /> À compléter ({fields.length})</strong>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={(event) => { event.preventDefault(); download(); }}><Download size={15} /> a_completer.md</button>
-    </summary>
-    <table style={{ width: "100%", marginTop: 12, fontSize: 13, borderCollapse: "collapse" }}>
-      <thead><tr><th style={{ textAlign: "left" }}>Slide</th><th style={{ textAlign: "left" }}>Champ</th><th style={{ textAlign: "left" }}>Information attendue</th></tr></thead>
-      <tbody>{fields.map((f, i) => <tr key={i}><td>{f.slide ?? "–"}</td><td><mark>{f.field}</mark></td><td>{f.expected}</td></tr>)}</tbody>
-    </table>
-  </details>;
+  return <section className="pp-card pp-todo" aria-label="Fields to complete">
+    <div className="pp-card-head">
+      <h3>Fields to complete ({fields.length})</h3>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={download}><Download size={15} /> a_completer.md</button>
+    </div>
+    <p className="pp-note">Highlighted in yellow in the PPTX. Fill them in before sending.</p>
+    <ul className="pp-fields">{fields.map((f, i) => <li key={i}><mark>{f.field}</mark><span>Slide {f.slide ?? "–"}. {f.expected}</span></li>)}</ul>
+  </section>;
 }
