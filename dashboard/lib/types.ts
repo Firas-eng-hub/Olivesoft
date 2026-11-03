@@ -49,6 +49,14 @@ export interface LeadProposal {
   pptxId: string | null;
   pdfId: string | null;
   updatedAt: string | null;
+  /** [Fields] a ready tender deck still needs (delivery QA), with the slide and the information expected. */
+  fieldsToComplete?: FieldToComplete[];
+}
+
+export interface FieldToComplete {
+  slide: number | null;
+  field: string;
+  expected: string;
 }
 
 /** One verbatim excerpt from a page a research tool returned (workflow 02). */
