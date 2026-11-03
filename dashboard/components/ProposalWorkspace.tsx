@@ -71,11 +71,10 @@ export default function ProposalWorkspace({ configured }: { configured: boolean 
   }
   return <main className="proposal-workspace">
     <Aurora />
-    <header className="studio-header"><Link href="/workspace">← Intelligence workspace</Link><Link href="/" className="studio-brand" aria-label="OliveSoft home"><OliveMark size={22} /><span>OliveSoft <em>/ Proposal studio</em></span></Link></header>
-    <div className="studio-hero"><span className="kicker"><span className="pulse-dot" />Proposal studio</span><h1>From RFP to editable proposal<span className="accent-dot">.</span></h1>
-    <p>Create a private proposal, follow its saved progress and download the PowerPoint for review.</p></div>
+    <header className="studio-header"><Link href="/workspace">← Intelligence workspace</Link><Link href="/" className="studio-brand" aria-label="OliveSoft home"><OliveMark size={22} /><span>OliveSoft <em>/ Proposal studio</em></span></Link>
+      {authenticated && <button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button>}</header>
     {error && <p className="proposal-error" role="alert">{error}</p>}
-    {!configured ? <section className="proposal-panel" role="status"><h2>Proposal generation unavailable</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Accept opportunity and generate</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel"><h2>Team access</h2><p>Enter the OliveSoft team password to create and follow proposals.</p><form onSubmit={signIn}><label>Team password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <><button className="proposal-secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button><ConnectedWorkspace /></>}
+    {!configured ? <section className="proposal-panel" role="status"><h2>Proposal generation unavailable</h2><p>Proposal generation is currently unavailable. Please contact your workspace administrator.</p><button disabled>Accept opportunity and generate</button></section> : checking ? <p role="status">Checking your session…</p> : !authenticated ? <section className="proposal-panel proposal-narrow"><h2>Team access</h2><p>Enter the OliveSoft team password to create and follow proposals.</p><form onSubmit={signIn}><label>Team password<input type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} /></label><button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section> : <ConnectedWorkspace />}
   </main>;
 }
 
@@ -89,6 +88,7 @@ function ConnectedWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [creating, setCreating] = useState(true);
   const pending = useRef<{ key: string; request: ProposalRequest; file: File } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const selection = useRef(selected);
@@ -142,7 +142,7 @@ function ConnectedWorkspace() {
       if (!pending.current) pending.current = { key: crypto.randomUUID(), request: { ...form }, file: file! };
       const draft = pending.current;
       const p: Proposal = await jsonResponse(await api("/api/proposals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ operation: "create", input: { idempotencyKey: draft.key, request: draft.request } }) }));
-      selection.current = p.id; setSelected(p.id); setDetail({ proposal: p, generation: null });
+      selection.current = p.id; setSelected(p.id); setCreating(false); setDetail({ proposal: p, generation: null });
       await history(); await upload(p.id, draft.file); await refresh(p.id);
       pending.current = null;
       setNotice("RFP analyzed. Review this opportunity, then accept it below to start generation.");
@@ -157,43 +157,62 @@ function ConnectedWorkspace() {
   }
   const p = detail?.proposal, g = detail?.generation;
   const warnings = [...(p?.rfpIngestion?.analysis?.warnings ?? []), ...(p?.rfpIngestion?.analysis?.unknowns ?? []), ...(g?.qa?.warnings ?? []), ...(g?.qa?.contentWarnings ?? [])];
+  const analyzed = p?.rfpIngestion?.status === "analyzed";
+  const step = !p ? 0 : g?.state === "ready" ? 3 : g ? 2 : analyzed ? 1 : 0;
+  const steps = ["Upload RFP", "Accept", "Generate", "Review and download"];
   return <>
     {error && <p className="proposal-error" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-    <div className="proposal-columns">
-      <section className="proposal-panel"><h2>Create a proposal</h2><p>Add the proposal details and upload the RFP. Qualifications and prices are left for your review.</p>
+    <div className="studio-layout">
+      <aside className="studio-side" aria-label="Your proposals">
+        <button type="button" className="studio-new" disabled={busy} onClick={() => { setCreating(true); setError(""); setNotice(""); }}>+ New proposal</button>
+        <div className="proposal-row"><h2>Your proposals</h2><button type="button" className="proposal-icon" aria-label="Refresh history" disabled={busy} onClick={() => void action(history)}>↻</button></div>
+        <ul className="proposal-history">{items.map(item => <li key={item.id}><button type="button" disabled={busy} aria-pressed={!creating && selected === item.id} onClick={() => { setDetail(null); setSelected(item.id); setCreating(false); setError(""); setNotice(""); }}><strong>{item.request.title}</strong><small>{item.request.clientName} · {new Date(item.createdAt).toLocaleDateString()}</small></button></li>)}</ul>
+        {!items.length && <p className="proposal-empty">No proposals yet. Create your first one.</p>}
+        {(offset > 0 || items.length >= 20) && <div className="proposal-row"><button type="button" disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button><span>Page {offset / 20 + 1}</span><button type="button" disabled={busy || items.length < 20} onClick={() => setOffset(offset + 20)}>Next</button></div>}
+      </aside>
+      <div className="studio-main">
+      {(creating || !selected) ? <section className="proposal-panel"><h1>Create a proposal</h1><p>Name it, add the client and upload the RFP. Qualifications and prices stay open for your review.</p>
         <form onSubmit={submit}>
           <fieldset disabled={busy || Boolean(pending.current)}>
             <label>Proposal title<input required maxLength={120} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></label>
             <label>Target client<input required maxLength={120} value={form.clientName} onChange={e => setForm({ ...form, clientName: e.target.value })} /></label>
-            <label>Bidder<input required maxLength={120} value={form.bidderName} onChange={e => setForm({ ...form, bidderName: e.target.value })} /></label>
-            <label>Language<select value={form.language} onChange={e => setForm({ ...form, language: e.target.value as "en" | "fr" })}><option value="en">English</option><option value="fr">French</option></select></label>
-            <label>Desired slide count<input type="number" min={1} max={60} required value={form.desiredSlideCount} onChange={e => setForm({ ...form, desiredSlideCount: Number(e.target.value) })} /></label><small>A target: mandatory requirements may add slides.</small>
-            <label>Template<select value={form.templateVersion} onChange={e => setForm({ ...form, templateVersion: e.target.value })}><option value="olivesoft-corporate@1.0.0">OliveSoft corporate</option></select></label>
             <label>RFP document (.txt, UTF-8, max 256 KiB)<input type="file" accept=".txt,text/plain" required onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+            <details><summary>More options</summary>
+              <div className="proposal-grid">
+                <label>Bidder<input required maxLength={120} value={form.bidderName} onChange={e => setForm({ ...form, bidderName: e.target.value })} /></label>
+                <label>Language<select value={form.language} onChange={e => setForm({ ...form, language: e.target.value as "en" | "fr" })}><option value="en">English</option><option value="fr">French</option></select></label>
+                <label>Desired slide count<input type="number" min={1} max={60} required value={form.desiredSlideCount} onChange={e => setForm({ ...form, desiredSlideCount: Number(e.target.value) })} /><small>A target: mandatory requirements may add slides.</small></label>
+                <label>Template<select value={form.templateVersion} onChange={e => setForm({ ...form, templateVersion: e.target.value })}><option value="olivesoft-corporate@1.0.0">OliveSoft corporate</option></select></label>
+              </div>
+            </details>
           </fieldset>
-          <button type="submit" disabled={busy}>{busy ? "Submitting…" : pending.current ? "Resume same request" : "Save and analyze RFP"}</button>
-          {pending.current && <button type="button" className="proposal-secondary" disabled={busy} onClick={() => { pending.current = null; setNotice("Started a new request. The previous draft remains in history if it was saved."); }}>Start a separate request</button>}
+          <div className="proposal-actions">
+            <button type="submit" disabled={busy}>{busy ? "Submitting…" : pending.current ? "Resume same request" : "Save and analyze RFP"}</button>
+            {pending.current && <button type="button" className="proposal-secondary" disabled={busy} onClick={() => { pending.current = null; setNotice("Started a new request. The previous draft remains in history if it was saved."); }}>Start a separate request</button>}
+          </div>
         </form>
-      </section>
-      <div><section className="proposal-panel"><div className="proposal-row"><h2>Proposal history</h2><button disabled={busy} onClick={() => void action(history)}>Refresh history</button></div>
-        <ul className="proposal-history">{items.map(item => <li key={item.id}><button disabled={busy} aria-pressed={selected === item.id} onClick={() => { setDetail(null); setSelected(item.id); setError(""); setNotice(""); }}><strong>{item.request.title}</strong><small>{item.request.clientName} · {new Date(item.createdAt).toLocaleString()}</small></button></li>)}</ul>
-        {!items.length && <p>No proposals on this page. Sign in to see your saved work.</p>}
-        <div className="proposal-row"><button disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button><span>Page {offset / 20 + 1}</span><button disabled={busy || items.length < 20} onClick={() => setOffset(offset + 20)}>Next</button></div>
-      </section>
-      {selected && <section className="proposal-panel" aria-busy={!detail}><div className="proposal-row"><h2>{p?.request.title ?? "Loading proposal…"}</h2><button disabled={busy} onClick={() => void action(async () => { await refresh(selected); })}>Refresh status</button></div>
-        {p && <><p aria-live="polite">RFP: <strong>{p.rfpIngestion?.status ?? "awaiting upload"}</strong> · Generation: <strong>{g ? `${g.state} / ${g.stage}` : "not started"}</strong></p>
-          {g && <><p>Attempt {g.attempts} of 3 · Last update {new Date(g.updatedAt).toLocaleString()}</p><ol>{g.trace.map((step, i) => <li key={`${step.at}-${i}`}>{step.stage}{step.failedStage ? ` (${step.failedStage})` : ""} — {new Date(step.at).toLocaleTimeString()}</li>)}</ol></>}
+      </section> : <section className="proposal-panel" aria-busy={!detail}>
+        <div className="proposal-row"><h1>{p?.request.title ?? "Loading proposal…"}</h1><button type="button" disabled={busy} onClick={() => void action(async () => { await refresh(selected); })}>Refresh status</button></div>
+        {p && <>
+          <p className="proposal-meta">{p.request.clientName} · {p.request.language === "fr" ? "French" : "English"} · {p.request.desiredSlideCount} slides</p>
+          <ol className="proposal-steps" aria-label="Progress">{steps.map((name, i) => <li key={name} data-state={i < step ? "done" : i === step ? "current" : "todo"} aria-current={i === step ? "step" : undefined}><span>{i < step ? "✓" : i + 1}</span>{name}</li>)}</ol>
+          <p className="proposal-status" aria-live="polite">RFP: <strong>{p.rfpIngestion?.status ?? "awaiting upload"}</strong> · Generation: <strong>{g ? `${g.state} / ${g.stage}` : "not started"}</strong></p>
           {g?.error && <p role="alert">{failureText(g)} Retry only when available below.</p>}
-          {p.rfpIngestion?.status !== "analyzed" && <form onSubmit={e => { e.preventDefault(); if (validFile(file)) void action(async () => { await upload(p.id, file); await refresh(p.id); }); }}><label>Resume RFP upload<input type="file" accept=".txt,text/plain" required onChange={e => setFile(e.target.files?.[0] ?? null)} /></label><button disabled={busy}>Upload and analyze</button><small>Retry the original file. Use a new proposal for a different RFP.</small></form>}
-          {!g && p.rfpIngestion?.status === "analyzed" && <button disabled={busy} onClick={() => void action(() => generate(p.id))}>Accept opportunity and generate</button>}
-          {g?.retryAllowed && <button disabled={busy} onClick={() => void action(() => generate(p.id, true, g.idempotencyKey))}>Retry failed or expired generation</button>}
-          {g?.state === "ready" && <><p>Your PPTX and PDF are ready to download.</p>{p.artifacts.filter(a => (a.kind === "pptx" && a.id === g.artifactId) || (a.kind === "pdf" && a.id === g.pdfArtifactId)).map(a => <button key={a.id} disabled={busy} onClick={() => void action(() => download(p.id, a.id, a.kind as "pptx" | "pdf"))}>Download {a.kind.toUpperCase()} ({Math.ceil(a.sizeBytes / 1024)} KiB)</button>)}</>}
-          <ProposalReviewPanel key={p.id} proposalId={p.id} generationStamp={g?.updatedAt ?? "none"} generationRunning={g?.state === "running"} onSaved={async () => { await refresh(p.id); }} />
-          {g?.qa && <details><summary>Saved validation report</summary><pre>{JSON.stringify(g.qa, null, 2)}</pre></details>}
-          {g?.state === "ready" && <p>Prefer Canva? Upload the downloaded PPTX as a new Canva design, then review fonts and layouts.</p>}
+          <div className="proposal-next">
+            {!analyzed && <form onSubmit={e => { e.preventDefault(); if (validFile(file)) void action(async () => { await upload(p.id, file); await refresh(p.id); }); }}><h2>Next: upload the RFP</h2><label>Resume RFP upload<input type="file" accept=".txt,text/plain" required onChange={e => setFile(e.target.files?.[0] ?? null)} /></label><button disabled={busy}>Upload and analyze</button><small>Retry the original file. Use a new proposal for a different RFP.</small></form>}
+            {!g && analyzed && <><h2>Next: accept and generate</h2><p>The RFP is analyzed. Check the warnings below, then start generation.</p><button type="button" disabled={busy} onClick={() => void action(() => generate(p.id))}>Accept opportunity and generate</button></>}
+            {g?.state === "running" && <><h2>Generating your proposal</h2><p>This page updates on its own. You can leave it open.</p></>}
+            {g?.retryAllowed && <><h2>Generation did not finish</h2><button type="button" disabled={busy} onClick={() => void action(() => generate(p.id, true, g.idempotencyKey))}>Retry failed or expired generation</button></>}
+            {g?.state === "ready" && <><h2>Your files are ready</h2><p>Your PPTX and PDF are ready to download.</p><div className="proposal-actions">{p.artifacts.filter(a => (a.kind === "pptx" && a.id === g.artifactId) || (a.kind === "pdf" && a.id === g.pdfArtifactId)).map(a => <button type="button" key={a.id} disabled={busy} onClick={() => void action(() => download(p.id, a.id, a.kind as "pptx" | "pdf"))}>Download {a.kind.toUpperCase()} ({Math.ceil(a.sizeBytes / 1024)} KiB)</button>)}</div><small>Prefer Canva? Upload the downloaded PPTX as a new Canva design, then review fonts and layouts.</small></>}
+          </div>
           {warnings.length > 0 && <details open><summary>Warnings and missing information ({warnings.length})</summary><ul>{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul></details>}
-          <button className="proposal-secondary" disabled={busy} onClick={() => { setForm({ ...p.request, title: `${p.request.title.slice(0,100)} — revision` }); pending.current = null; setNotice("Fields copied for a new proposal. Choose the RFP file, save and analyze, then accept to generate; the current files remain in history."); }}>Prepare a new version</button>
+          <ProposalReviewPanel key={p.id} proposalId={p.id} generationStamp={g?.updatedAt ?? "none"} generationRunning={g?.state === "running"} onSaved={async () => { await refresh(p.id); }} />
+          {(g || warnings.length > 0) && <details><summary>Technical details</summary>
+            {g && <><p>Attempt {g.attempts} of 3 · Last update {new Date(g.updatedAt).toLocaleString()}</p><ol>{g.trace.map((step, i) => <li key={`${step.at}-${i}`}>{step.stage}{step.failedStage ? ` (${step.failedStage})` : ""} — {new Date(step.at).toLocaleTimeString()}</li>)}</ol></>}
+            {g?.qa && <details><summary>Saved validation report</summary><pre>{JSON.stringify(g.qa, null, 2)}</pre></details>}
+          </details>}
+          <button type="button" className="proposal-secondary" disabled={busy} onClick={() => { setForm({ ...p.request, title: `${p.request.title.slice(0,100)} — revision` }); pending.current = null; setCreating(true); setNotice("Fields copied for a new proposal. Choose the RFP file, save and analyze, then accept to generate; the current files remain in history."); }}>Prepare a new version</button>
         </>}
       </section>}
       </div>
