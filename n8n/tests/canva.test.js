@@ -85,8 +85,23 @@ test('import-free SHA-256 matches node:crypto and files need their signature', (
   for (const [bytes, kind] of [[pdf, 'pptx'], [pptx, 'pdf'], [Buffer.from('<html>'), 'pdf'], [Buffer.alloc(0), 'pdf']])
     assert.throws(() => c.canvaCheckedFile(bytes, kind), /INVALID_FILE/);
 });
-test('adapter can run as import-free n8n Code source with only standard globals', () => {
-  const context = vm.createContext({ Buffer, URL });
+test('adapter runs in n8n Code-node globals: Buffer and TextEncoder, but no URL or URLSearchParams', () => {
+  const context = vm.createContext({ Buffer, TextEncoder });
   vm.runInContext(fs.readFileSync(require.resolve('../contracts/canva'), 'utf8'), context);
+  assert.equal(vm.runInContext('typeof URL', context), 'undefined');
   assert.equal(vm.runInContext('canvaAvailability().state', context), 'unconfigured');
+  // The live failure: Canva's real edit link, validated where URL does not exist.
+  const edit = 'https://www.canva.com/api/design/eyJhbGciOiJkaXIifQ..odNT2Wc2Zv1fivab.abcDEF123_-xyz.XMM3pnd9kW_Qlyt7_zAcnw/edit';
+  context.body = { design: { id: 'DAHZ3BfBA-k', urls: { edit_url: edit, view_url: edit } } };
+  assert.equal(vm.runInContext("canvaVerifiedDesign(body, 'DAHZ3BfBA-k').editUrl", context), edit);
+  context.exported = { job: { id: 'exp-1', status: 'success', urls: ['https://export-download.canva.com/x/file.pdf?X-Amz-Signature=1'] } };
+  assert.equal(vm.runInContext('canvaExportResult(exported).state', context), 'downloadable');
+});
+test('link checks accept Canva links with dots and queries and reject ports, credentials, fragments and look-alikes', () => {
+  const read = url => ({ design: { id: 'd1', urls: { edit_url: url } } });
+  for (const ok of ['https://www.canva.com/api/design/a..b.c/edit', 'https://www.canva.com/design/d1/edit?x=1&y=2', 'https://WWW.CANVA.COM/design/d1/edit'])
+    assert.equal(c.canvaVerifiedDesign(read(ok), 'd1').editUrl, ok);
+  for (const bad of ['https://www.canva.com:444/design/d1', 'https://www.canva.com\\@evil.test/design/d1', 'https://www.canva.com/design/d1 /edit',
+    'https://www.canva.com/design/d1\n', 'https://www.canva.com/design/d1#frag', 'https://www.canva.com', '//www.canva.com/design/d1', 'https://www.canva.com.evil.test/design/d1', 'ftp://www.canva.com/design/d1', 12, null])
+    assert.throws(() => c.canvaVerifiedDesign(read(bad), 'd1'), /INVALID_EDIT_URL/, String(bad));
 });

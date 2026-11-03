@@ -79,7 +79,8 @@ async function execute(body,opts={}){
   if(n.type.endsWith('.code')){
    const helpers={prepareBinaryData:async(bytes,fileName,mimeType)=>({data:Buffer.from(bytes).toString('base64'),fileName,mimeType}),
     getBinaryDataBuffer:async(i,key)=>Buffer.from(input.binary[key].data,'base64')};
-   item=(await new AsyncFunction('$json','$input','$','$runIndex',n.parameters.jsCode).call({helpers},input.json,{first:()=>input,all:()=>[input]},$,runIndex))[0];
+   // n8n Code nodes have no URL/URLSearchParams (probed live): shadow them so a Node-only global cannot hide a failure.
+   item=(await new AsyncFunction('$json','$input','$','$runIndex','URL','URLSearchParams',n.parameters.jsCode).call({helpers},input.json,{first:()=>input,all:()=>[input]},$,runIndex,undefined,undefined))[0];
   }else if(n.type.endsWith('.if'))branch=expr(n.parameters.conditions.conditions[0].leftValue)?0:1;
   else if(n.type.endsWith('.postgres')){const r=raw(n.parameters.query,expr(n.parameters.options.queryReplacement));if(r.status)throw Error(`${name}: ${r.stderr}`);item={json:{response:JSON.parse(r.stdout.trim())}};}
   else if(n.type.endsWith('.httpRequest'))item=http(name,n,input,expr);

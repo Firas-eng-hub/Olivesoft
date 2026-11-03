@@ -1,6 +1,8 @@
 # Canva round-trip (Phase 8 / execution plan Step 11)
 
-**Status (2026-11-02):** built and tested locally, **not live**. The OAuth2 credential is connected and was checked with one read-only call. Migration 032 is not applied, workflow `28_canva` is not published, and `OLIVESOFT_N8N_CANVA` is unset, so the dashboard hides the Canva controls. Scenarios D and E below are still open.
+**Status (2026-11-03):** live. Migration 032 is applied, workflow `28_canva` (`5WSlRtSK5wFjkBoF`) is published with the OAuth2 credential `canva`, and the dashboard shows the controls. The first real import (2026-11-03 12:01 UTC) created the design in Canva but the workflow then failed with `CANVA_REQUEST_FAILED`: n8n Code nodes have **no `URL` constructor** (`URL is not defined`, probed live), which the edit-link check used. Fixed by `canvaUrl()` in the contract and patched into the live workflow (ten Code nodes, same text as the repo export). A regression test now runs the contract and every Code node with `URL` and `URLSearchParams` hidden. **Scenario D (edit, close the window, changes appear) and Scenario E (revoked credential) still need a live run.**
+
+**Window behaviour:** *Modifier dans Canva* opens a separate pop-up window inside the click (so the browser allows it), shows a holding page while the deck is imported, then loads the design in Canva's editor. Canva cannot be embedded in a frame, so a window is the closest to "inside the app". Closing that window starts the sync automatically; *Synchroniser depuis Canva* stays for a manual sync. A blocked pop-up falls back to a link.
 
 ## What it does
 
