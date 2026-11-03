@@ -18,6 +18,12 @@
       "version": "2.0.1",
       "path": "olivesoft/2.0.1.json",
       "sha256": "e61298bc40f9e1d84cf641fc047141ba8845dbcec5e47457d4806cea62e1a1c3"
+    },
+    {
+      "id": "olivesoft-corporate",
+      "version": "2.1.0",
+      "path": "olivesoft/2.1.0.json",
+      "sha256": "6005c9fd32047e8f783092eb59271c5a616daa51bdb07fc832a71b27e454d0a7"
     }
   ]
 }
