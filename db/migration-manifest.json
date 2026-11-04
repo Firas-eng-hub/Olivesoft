@@ -39,6 +39,7 @@
     "migrations/032_canva_designs.sql",
     "migrations/033_canva_remote_changes.sql",
     "migrations/034_template_v2_0_1.sql",
-    "migrations/035_template_v2_1_0.sql"
+    "migrations/035_template_v2_1_0.sql",
+    "migrations/036_lockdown_anon_authenticated.sql"
   ]
 }
