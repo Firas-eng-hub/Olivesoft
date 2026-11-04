@@ -1,107 +1,204 @@
 # OliveSoft
 
-**Full documentation:** [current system and every feature](docs/current-system.md) · [documentation index](docs/README.md). Updated 2026-11-04 after pulling `origin/main` (`9b1ea2e`) and checking actual UI callers plus the connected n8n inventory. The guide distinguishes wired features, published workflows, dated live results, prepared work and unresolved checks.
+**From public tender to evidence-backed proposal.**
 
-**Current gaps observed:** the file picker calls the prepared private-upload workflow 27, which was not returned by the visible live inventory; published content workflow 19 lacks the newer local template 2.1.0 outline. Do not infer complete production support from the current frontend controls. See the guide for scope and evidence.
+OliveSoft helps bid teams discover IT opportunities, research buyers, match requirements against internal knowledge, and prepare editable PowerPoint and PDF proposals for review.
 
-OliveSoft finds public tenders, researches buyers, matches requirements against internal CVs/projects/capabilities, and prepares evidence-backed PowerPoint and PDF proposals. A Next.js dashboard displays persisted results; business decisions and orchestration live in n8n and PostgreSQL. The renderer creates editable native PPTX content and PDF files.
+[Open the application](https://olivesoft-lime.vercel.app/) · [Full documentation](docs/current-system.md) · [Documentation index](docs/README.md)
 
-For the Phase 2 submission, [docs/SUBMISSION.md](docs/SUBMISSION.md) maps every required item to its file. Start with the [architecture and pipeline diagrams](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md), [frontend guide](docs/frontend.md), and [test report with local evidence](docs/test-report.md). Existing production observations are dated historical records, not a fresh deployment verification.
+## Project context
 
-## Try the live application (for evaluators)
+OliveSoft is built by team **Intgrale IT** for the OliveSoft challenge of **CSTAM 3.0** (reference `CSTAM-OliveSoft`: Automated RFP Intelligence and Commercial Proposal Generation System), mentored by Khalil Masmoudi and Bilel Djemel. The final-phase technical report and demonstration video are delivered separately from this repository.
 
-| | |
+## Explore the application
+
+| Area | What you can do |
 | --- | --- |
-| **Home (feature tour)** | https://olivesoft-lime.vercel.app/ |
-| **Dashboard** | https://olivesoft-lime.vercel.app/workspace |
-| **Proposal workspace** | https://olivesoft-lime.vercel.app/proposals |
-| **Password** | `azerty123` (team access; type it when the page asks for it) |
+| [Home](https://olivesoft-lime.vercel.app/) | Explore the product tour and illustrative scoring simulator |
+| [Team workspace](https://olivesoft-lime.vercel.app/workspace) | Review opportunities, pipeline, research, knowledge, proposals and activity |
+| [Proposal studio](https://olivesoft-lime.vercel.app/proposals) | Create a proposal, analyze a TXT RFP, generate files and review supported slide revisions |
 
-This is the deployed application, connected to the live n8n workflows, database and vector store. The knowledge base is synthetic (55 documents); the tenders are real public notices detected by the daily scan.
+The workspace and studio use shared team access. Request the current password from the team. The application requires configured services and does not fall back to seeded demo records when they are unavailable.
 
-**A quick tour (about 5 minutes)**
+**Accepting an opportunity starts real proposal generation.** Email content is a draft only; the application does not send proposals or submit bids.
 
-The home page presents every feature; **Open workspace** leads to the dashboard and its password prompt.
+## Features
 
-1. **Opportunities**: the notices detected from TED, BOAMP, Find a Tender and HAICOP, with their fit score. A notice that is incomplete is held for review with its reason.
-2. **Pipeline**: only leads with a fit above 70%. Open the Austrian motorway operator (ASFINAG, 80%): the **research** tab shows the sector, revenue range, projects and partners, each with its source; the requirement matrix shows, for every requirement, supported, partial, unsupported or unknown with the evidence quote.
-3. **Knowledge**: the five document families (CVs, projects, stacks, clients, tools).
-4. **Proposals**: ready decks (for example Austria and the Netherlands) with preview and PPTX/PDF download. The proposal workspace link above also lets you review and edit the slides.
-5. **Add opportunity**: add a tender by hand or from a PDF/DOCX/TXT file.
+### Discover and qualify opportunities
 
-Please note:
-- **Accepting an opportunity starts a real generation** (language-model calls, one to three minutes) and creates a proposal for that lead.
-- Nothing is ever sent by e-mail; the e-mail text in the review panel is only a draft.
-- If the page shows "unavailable" or a retry state, wait a minute and retry; the backend runs on hosted services.
-- The password is a shared demonstration password for evaluators.
+- Collect public notices from **TED**, **BOAMP**, **Find a Tender** and **HAICOP**, covering configured sources in France, England and Tunisia.
+- Keep incomplete notices for human review, preserve source links, and deduplicate repeated intake.
+- Add opportunities manually and inspect requirement-level evidence before deciding to pursue them.
+- Automatically include eligible matches with fit **strictly above 70%** in the pipeline; add lower-scoring opportunities explicitly when needed.
 
-## Current behavior
+Fit measures evidence coverage, not the probability of winning. Mandatory requirements count twice; supported contributes 1, partial 0.5, and unsupported or unknown 0. Mandatory gaps remain visible even when the overall score is high.
 
-The dashboard requires a configured backend and shared team access. Missing configuration or connection failure shows an unavailable/retry state; there is no seeded demo fallback. The main workspace uses a team-password header; the separate proposal workspace uses a shared-password HttpOnly session cookie. Per-user accounts are not enabled.
+### Research buyers and reuse internal knowledge
 
-Scheduled discovery queues complete relevant notices and holds incomplete ones for review. Eligible matches with fit strictly above 70% enter the pipeline automatically; users may add lower-scoring opportunities manually. For a matched lead above 70% that has not been accepted, the job runner queues one automatic first draft (a proposal of kind `draft`, never more than one per lead); the guards were verified live, but a first automatic draft has not been seen end to end yet because both qualifying leads were accepted before the feature existed. Explicit acceptance starts the accepted proposal (idempotent: a second accept returns the running or ready proposal), and ready private artifacts can be previewed/downloaded. Research is done by an agent with Tavily search and extract tools; every kept fact carries a verbatim cited excerpt. The retired dashboard generation endpoint returns 410; the legacy workflow 06 was deactivated on 2026-10-20. Tender files (PDF, DOCX or TXT; private direct-upload transport prepared in workflow 27, existing extraction at `POST /tenders/file`) can be added as opportunities and scanned PDFs are refused with `OCR_REQUIRED`; the proposal-side RFP upload accepts UTF-8 TXT only.
+- Review buyer sector, sourced revenue/budget ranges, projects, partners and needs, with citations and explicit unknowns.
+- Refresh research through an explicit queued action.
+- Upload and browse **CVs, project references, expertise/stacks, client portfolios and tools**.
+- Search indexed knowledge and inspect saved **supported, partial, unsupported or unknown** judgments with evidence quotes.
 
-| Source | Current use |
+### Prepare and review proposals
+
+- Accept an opportunity with comments, priorities and exclusions to start its proposal.
+- Follow saved generation progress, retry eligible failures, preview PDF and download private **PPTX/PDF** artifacts.
+- Use the separate proposal studio for TXT RFP analysis, proposal history, a compliance report, an email draft and supported selected-slide edits.
+- Open ready proposals in **Canva**, detect newer edits and explicitly sync exports back as a new private revision when the integration is enabled.
+- Use light or dark appearance, responsive navigation and keyboard/reduced-motion support.
+
+The code also supports one automatic first draft for an eligible unaccepted lead above 70%, a fuller tender outline in template 2.1.0, and a fields-to-complete checklist. Their production evidence limits are listed below.
+
+## How it works
+
+```text
+Official notices or manual intake
+  → cited buyer research
+  → internal knowledge retrieval and requirement matching
+  → pipeline qualification and human acceptance
+  → cited proposal content
+  → editable PPTX and PDF
+  → human review, optional Canva editing and manual submission
+```
+
+| Component | Responsibility |
 | --- | --- |
-| TED | Scheduled French-buyer IT notices (main CPV 72/48); separate interactive discovery |
-| BOAMP | French notices, excluding JOUE duplicates in the adapter |
-| Find a Tender | England OCDS feed adapter |
-| HAICOP | Tunisia notices/detail pages with French/Arabic matching |
-| Tavily / SerpApi | Interactive discovery/search and fallback; not scheduled country collection |
-| Manual | Explicit JSON opportunity intake, PDF/DOCX/TXT tender files, TXT proposal RFP upload, and a manual simulated feed (workflow 26, test leads only) |
+| Next.js 16 / React 19 dashboard | Display persisted results and submit explicit actions |
+| n8n on Azure | Collection, extraction, research, matching and generation orchestration |
+| Supabase PostgreSQL | Business data, durable jobs, state transitions, leases and idempotency |
+| Private Supabase Storage | Knowledge originals, proposal sources and generated files |
+| Qdrant + Gemini embeddings | Document retrieval from internal knowledge |
+| DeepSeek + Tavily | Cited content/judgments and public buyer research |
+| JavaScript renderer on Vercel | Native editable PowerPoint objects and independently composed PDF output |
+| Canva | Optional editing and export round trip |
 
-## Local setup
+Business decisions stay in n8n and SQL. The renderer formats validated content; the dashboard displays saved results. The PDF is composed independently and does not establish identical appearance in PowerPoint.
 
-Use Node.js 22.8+ and npm for verification (CI uses Node 22); Poppler (`pdftotext`/`pdftoppm`) and Python 3 are required for PDF checks; Bash and Docker are required for the full database test suite. On Ubuntu, install the PDF tools with `sudo apt-get install poppler-utils python3`. Install dependencies:
+## Current status
+
+**Documentation snapshot: November 4, 2026.** The guide traces actual UI callers and records a read-only n8n inventory plus ten published-graph inspections. Publication, local implementation and successful production execution are reported separately.
+
+| Area | Evidence and remaining limits |
+| --- | --- |
+| Core pipeline | Discovery, research, matching, reads and accepted-generation workflows are published, with dated live results. A fresh complete scan-to-download production trace remains open. |
+| Canva | Current UI wiring and published edit-check branch are confirmed. Imports/syncs are recorded; complete edit/download, revoked-credential and visual-parity acceptance checks remain open. |
+| Tender file upload | The current file picker uses prepared private-upload routes. Workflow 27 was not returned by the visible live inventory, so the hosted upload path is not established. |
+| Template 2.1.0 | Selected in current frontend code, but the inspected published content graph lacks the newer local tender-outline/fields logic. Complete production support is unverified. |
+| Automatic first draft | Implemented with historical eligibility-guard checks; a completed automatic first draft is not established by the reviewed evidence. |
+| Release readiness | Peer review, production access/recovery checks, native presentation QA and complete live-journey evidence remain open. |
+
+See the [complete current-system guide](docs/current-system.md) for exact usage, deployment differences and evidence. Its dated observations are not a continuous production-health guarantee.
+
+### Upload contracts
+
+| Purpose | Accepted input | Maximum |
+| --- | --- | --- |
+| Knowledge library | PDF, DOCX, TXT | 4 MiB |
+| Tender opportunity intake | Text-bearing PDF, DOCX, TXT; prepared direct-upload transport | 10 MiB |
+| Proposal studio RFP | Valid UTF-8 TXT | 256 KiB |
+
+Tender file extraction rejects scanned PDFs with `OCR_REQUIRED`; OCR is not implemented. An upload receipt does not mean indexing or generation has finished.
+
+## Run locally
+
+Use **Node.js 22.8+** and npm; CI uses Node 22. From the repository root:
 
 ```bash
 npm ci --prefix dashboard
 npm ci --prefix renderer
 ```
 
-Configure server-side values using the names in [dashboard integration](docs/live-overview.md) and [renderer setup](renderer/README.md). Never commit their values:
+Configure server-only values in an ignored `dashboard/.env.local`:
 
-- `OLIVESOFT_UPLOAD_TEAM_PASSWORD`
-- `OLIVESOFT_N8N_UPLOAD_URL` ending in `/webhook/olivesoft/v1/knowledge/upload`
-- `OLIVESOFT_N8N_UPLOAD_API_KEY`
-- `OLIVESOFT_N8N_ASYNC_INTAKE=1` for the durable intake/retry routes
+```dotenv
+OLIVESOFT_UPLOAD_TEAM_PASSWORD=
+OLIVESOFT_N8N_UPLOAD_URL=
+OLIVESOFT_N8N_UPLOAD_API_KEY=
+OLIVESOFT_N8N_ASYNC_INTAKE=1
+```
 
-Proposal workspace flags (`OLIVESOFT_N8N_PROPOSAL_FOUNDATION`, `OLIVESOFT_N8N_RFP_INGESTION`, `OLIVESOFT_N8N_PROPOSAL_DELIVERY`, `OLIVESOFT_N8N_PROPOSAL_REVIEW`) enable their corresponding integrations when set to `1`. They do not supply credentials. Then run:
+The upload URL must be HTTPS and end in `/webhook/olivesoft/v1/knowledge/upload`. The server derives the other webhook destinations from its origin. Use published production webhooks, not n8n editor test URLs.
+
+Then start the frontend:
 
 ```bash
 npm run dev --prefix dashboard
 ```
 
-Open `http://localhost:3000`. Creating a local frontend does not provision n8n, databases, provider credentials or private storage. For backend setup, inspect the [workflow inventory](docs/ARCHITECTURE.md#workflow-inventory), rebind credentials by name, and use the API reference's production webhook paths. Workflow exports do not carry their own live IDs and are not deployment proof.
+Open `http://localhost:3000`. This starts the frontend only; n8n, databases, vector storage, provider credentials and private buckets must already be configured.
 
-Database migration 006 assumes the existing base tables; this is not an empty-database bootstrap. Disposable test runners supply minimal base/Auth/Storage fixtures. Follow their explicit dependency order: 006/007, acceptance gate 015, proposal foundation 008 onward, then the later additive migrations. There are two `023_*` files (deadline kind and country discovery); both are required for their respective features. Do not apply a naive lexical sort or run test fixtures on a shared database. [The Part 1 runner](db/tests/run_part1.sh) and [country runner](db/tests/run_country_sources.sh) document their distinct test setups.
+The proposal studio requires `OLIVESOFT_N8N_PROPOSAL_FOUNDATION=1`, `OLIVESOFT_N8N_RFP_INGESTION=1` and `OLIVESOFT_N8N_PROPOSAL_DELIVERY=1`. Review uses `OLIVESOFT_N8N_PROPOSAL_REVIEW=1`; workspace Canva uses `OLIVESOFT_N8N_CANVA=1`. Enable each integration only after its backend dependencies are verified. Flags do not deploy workflows or supply credentials.
 
-## Verification
+Never commit secret values or expose service credentials with a `NEXT_PUBLIC_` prefix. See [configuration and installation](docs/current-system.md#15-installation-and-configuration), [integration bindings](docs/live-overview.md) and [renderer setup](renderer/README.md).
 
-Run unit suites and dashboard type checking from the repository root:
+## Verify changes
+
+For unit/contract suites, dashboard type checking and documentation coverage:
 
 ```bash
 bash scripts/test-all.sh
 ```
 
-Run all disposable-database checks after pulling the test image:
+PDF checks require Python 3 and Poppler (`pdftotext`, `pdftoppm`). On Ubuntu, install them with `sudo apt-get install poppler-utils python3`.
+
+Add disposable PostgreSQL checks with Docker:
 
 ```bash
 docker pull postgres:16-alpine
 bash scripts/test-all.sh --db
 ```
 
-Optional browser checks need Playwright (available to Node, or selected using `PLAYWRIGHT_MODULE`) and an installed Chromium/browser. They build the dashboard and start two local production servers on ports 3107/3108 with synthetic configuration:
+Optional browser checks need Playwright and Chromium. Set `PLAYWRIGHT_MODULE` if Playwright is installed outside the project:
 
 ```bash
 CHROMIUM_PATH=/usr/bin/chromium bash scripts/test-all.sh --db --browser
 ```
 
-Use `--output DIRECTORY` to select a new evidence directory. Existing `results.json` is never overwritten. Defaults go under ignored `.test-evidence/`; commands, statuses, versions, source hashes and sanitized logs are recorded. Requested missing prerequisites are reported as blocked and cause a nonzero exit. Browser UI APIs and external integration services are mocked; these are not production checks. See the [test report](docs/test-report.md) for individual commands, outcomes and limits.
+The harness records source hashes, commands, results and sanitized logs under ignored `.test-evidence/`; `--output DIRECTORY` selects another new directory. Browser APIs and external services use fixtures, so local checks do not establish production health. See [testing and evidence](docs/current-system.md#16-testing-and-evidence) for dated results and limits.
 
-Retrieval benchmark on the final index of 55 documents (20 CVs, 15 projects, 6 stacks, 8 clients, 6 tools), 35 labelled queries and 3 no-match queries, 2026-10-20: hit@1 1.00, hit@5 1.00, MRR 1.00, recall@5 0.83, nDCG@5 0.86. Requirement-to-document matching on 3 labelled tenders (24 requirements): accuracy 83.3%, macro-F1 0.79, unknown rate 4%. Four retrieval configurations were compared (dense top 5 and top 10, balanced, hybrid); the production default stays dense top 5. Re-indexing is proven: counts stay stable, the old version's chunks disappear. See [RAG evaluation](docs/rag-evaluation.md) and `docs/benchmarks/`. These are small, team-written fixtures. No paid benchmark or production workflow is rerun by the local test runner.
+For dashboard edits, run `npm run typecheck --prefix dashboard`. For documentation-only edits, run `git diff --check` and `node scripts/check-docs.mjs`.
 
-The project's broader goals remain in [plan.md](plan.md) and recorded progress in [Truth.md](Truth.md). The demo script is [docs/demo-script.md](docs/demo-script.md); the recorded video is supplied separately by the team. Live rollout evidence is in `docs/test-evidence/2026-10-20/`. No complete correlated production trace (scan to deck in one chain of execution IDs) is claimed.
+### Latest full local run
 
+Run on **November 4, 2026** on `5b58140` with `bash scripts/test-all.sh --db` (browser checks not included).
 
-Production remediation is prepared for review; it does not authorize release. See [recovery and rollout](docs/remediation/recovery-and-rollout.md) for the candidate baseline, private 10 MiB uploads, deployment configuration, verification and unresolved access/recovery/live gates. The architecture plan is [plan.md](plan.md) (lowercase filename).
+| Suite | Result |
+| --- | --- |
+| n8n contracts and workflow graphs | 165/165 passed |
+| Renderer | 22/22 passed |
+| Dashboard server libraries | 46/46 passed |
+| Dashboard type check and documentation check | Passed |
+| Disposable database and integration suites | **10/12 passed** |
+
+Two database suites remain open:
+
+- `run_proposal_content` stops at an outdated assertion that reads the strategist prompt from its earlier static location. The test needs updating, and its later scenarios did not run.
+- `run_recovery` stops at its access assertion. A function recreated by the latest template migration is missing its permission revoke, so a corrective migration is needed.
+
+## Repository
+
+| Path | Contents |
+| --- | --- |
+| `dashboard/` | Next.js application, UI components and authenticated server proxies |
+| `renderer/` | Separate PPTX/PDF formatting service and output checks |
+| `n8n/workflows/` | 29 credential-free workflow exports |
+| `n8n/contracts/`, `n8n/scripts/`, `n8n/templates/` | Validation contracts, workflow generators and versioned templates |
+| `db/` | Candidate baseline, ordered migrations, disposable tests and maintenance SQL |
+| `fixtures/` | Synthetic knowledge and labelled evaluation data |
+| `scripts/`, `.github/workflows/` | Verification tooling and CI |
+| `docs/` | Feature guide, architecture, API contracts, rollout history and evidence |
+| `plan.md`, `Truth.md` | Target architecture and progress/review ledger |
+
+Use [db/migration-manifest.json](db/migration-manifest.json) for full migration filenames and ordering, including both `023_*` files. The reconstructed baseline remains a candidate for review against production. Never run test fixtures or reset volumes on a shared database.
+
+## Documentation
+
+- [Complete system and feature guide](docs/current-system.md): current usage, workflows, data, configuration, troubleshooting and open work.
+- [Documentation index](docs/README.md): all subsystem guides and dated evidence.
+- [Architecture](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md) and [frontend guide](docs/frontend.md).
+- [RAG evaluation](docs/rag-evaluation.md): retrieval, matching, ablations and reindexing evidence on a small synthetic corpus.
+- [Recovery and rollout](docs/remediation/recovery-and-rollout.md): prepared changes, operational dependencies and release gates.
+- [Demo script](docs/demo-script.md) and [submission map](docs/SUBMISSION.md).
+
+Progress is tracked in [Truth.md](Truth.md). Dated implementation notes and successful isolated checks do not close peer-review or release gates.
