@@ -1,4 +1,5 @@
 import { sessionAuthorized } from "@/lib/proposal-session";
+import { createHash } from "node:crypto";
 import { checkZipBounds } from "@/lib/zip-bounds";
 
 export const runtime = "nodejs";
@@ -33,8 +34,11 @@ export async function POST(request: Request) {
   if (!(file instanceof File) || !["cv", "expertise", "project", "client", "tool"].includes(String(kind))) return failure("File and category are required.", 400);
   if (file.size === 0 || file.size > MAX_FILE_BYTES) return failure("File must be between 1 byte and 4 MB.", 413);
 
-  const filename = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 120);
+  const filename = file.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 120);
   const extension = filename.split(".").pop()?.toLowerCase() ?? "";
+  // A name with no ASCII letters or digits would collapse to the same document id for every file; derive a stable one from the original name.
+  const slugBase = filename.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const docIdHeader: Record<string, string> = slugBase ? {} : { "x-olivesoft-doc-id": `doc-${createHash("sha256").update(file.name.normalize("NFC")).digest("hex").slice(0, 12)}` };
   const expectedMime = MIME_BY_EXTENSION[extension];
   if (!expectedMime || file.type !== expectedMime) return failure("Only PDF, DOCX, and TXT files are supported.", 415);
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -55,6 +59,7 @@ export async function POST(request: Request) {
         "content-length": String(bytes.length),
         "x-olivesoft-kind": String(kind),
         "x-olivesoft-filename": filename,
+        ...docIdHeader,
       },
       body: bytes,
       cache: "no-store",
