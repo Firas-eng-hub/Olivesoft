@@ -114,16 +114,21 @@ Step 4. Record any deployment fact that is still unobservable as an owner check 
 
 | Item | State |
 |---|---|
-| Live database exposure (anon key could read/write opportunity objects) | **Closed** and verified live: migration 036 applied. Smoke test of n8n and the dashboard still to be done by the team. |
-| Function `search_path` (24 advisor warnings) | **Closed** live: migration 037. Advisor now shows only INFO "RLS enabled, no policy" (intended). |
-| RFP regex, Find a Tender strip, DOCX expansion | **Fixed** in code and tested; deploy needs the n8n exports for 17, 27, 14, 03 imported. |
-| Tender compliance status, extraction field binding, knowledge doc_id | **Fixed** in code and tested; deploy needs the exports for 19, 14, 12 imported. |
-| Workflow 00 URL/date validation, paid-route budgets, https-only source links, prompt output screening | **Fixed** in code and tested; deploy needs the export for 00 and 19 imported, and a dashboard deploy. |
-| CI action SHA pins | **Prepared**, uncommitted: the push was refused (token lacks the `workflow` scope). |
-| Import the changed exports into live n8n (00, 03, 12, 14, 17, 19, 27) | **Owner action**: n8n was unreachable from the session. |
-| Rotate the n8n `api-key`, split keys per webhook family | **Owner action** (credential change). |
-| Retire legacy workflows 01 and 06 | **Owner action** in n8n (06 is still listed active in `workflow-ids.json`). |
-| Migration 030 (`olivesoft_n8n` role and policies) | **Superseded in effect** by 036 for anon/authenticated; the role does not exist live, so 030 as written must not be applied until the n8n login is identified. |
+| Live database exposure (anon key could read/write opportunity objects) | **Closed** and verified live: migration 036. Job runner (workflow 07, every minute) kept succeeding through it; no failed n8n execution anywhere since. |
+| Function `search_path` (24 advisor warnings) | **Closed** live: migration 037. Advisor shows only INFO "RLS enabled, no policy" (intended). |
+| RFP regex, DOCX body cap (workflows 17, 03) | **Deployed live** by node patches, and in the repo. |
+| Find a Tender strip, extraction field binding (workflow 14) | **Deployed live** by node patches, and in the repo. The live prompt already asks for `relevance_quote`. |
+| Workflow 00 URL/date validation | **Deployed live** and in the repo. |
+| Contact guard and prospect-claim screening (workflow 19) | **Deployed live** (five nodes) and in the repo. |
+| Knowledge upload id and cross-type guard (workflow 12 "Knowledge Upload ... (draft)") | **Deployed live** and in the repo. |
+| Tender-outline "Covered" rule | **In the repo only**: live workflow 19 does not contain the tender outline (template 2.1.0) yet, and its classic rule already requires a citation and a supported judgment. The fix ships with the next import of the repo export. |
+| Dashboard fixes (zip bounds, request budgets, https links, id header) | **Pushed** in PR #48; live after merge and Vercel deploy. |
+| CI action SHA pins | **Prepared**, uncommitted: pushing a workflow file needs the GitHub `workflow` token scope (device-code approval pending). |
+| Rotate the n8n `api-key`, split keys per webhook family | **Owner action**: the key is also in Vercel; rotating one side alone breaks the dashboard. |
+| Legacy workflows wf1_tender_detection, wf2, wf3 (active) | **Left active on purpose**: wf1 is the dashboard fallback when `OLIVESOFT_N8N_ASYNC_INTAKE` is not `1`, and execution history cannot show use. Deactivate after confirming the flag in Vercel. 06 is already inactive live; `workflow-ids.json` is wrong about it. `wf5_api` is in active use (dashboard read API). |
+| Unauthenticated webhooks | n8n audit: **none on any active workflow** (4 inactive legacy test workflows only). "Hardcoded credit card/phone/bearer" findings are the fixed workspace actor constant, by design. |
+| n8n itself (reports 2.43.7, 4 updates behind) | **Owner action**: upgrade. |
+| Migration 030 (`olivesoft_n8n` role and policies) | **Superseded in effect** by 036; the role does not exist live, so 030 as written must not be applied until the n8n login is identified. |
 | Canva download host pin, HAICOP redirect/size options | **Not changed**: unverified against live Canva and the live site. |
 | Qdrant delete filter and version grouping by asset type, unique constraint | **Not changed**: needs a check of existing rows; the registration guard already stops cross-type collisions. |
-| Access to the four opportunity objects before 2026-11-04 | **Not audited**: check the Supabase API logs for anon requests. |
+| Access to the four opportunity objects before 2026-11-04 | **Not auditable**: the log API only returns the last 24 hours (no `/rest/v1` requests in that window). Check the Supabase dashboard's longer retention. |
