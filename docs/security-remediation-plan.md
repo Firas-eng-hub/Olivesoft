@@ -123,7 +123,7 @@ Step 4. Record any deployment fact that is still unobservable as an owner check 
 | Knowledge upload id and cross-type guard (workflow 12 "Knowledge Upload ... (draft)") | **Deployed live** and in the repo. |
 | Tender-outline "Covered" rule | **In the repo only**: live workflow 19 does not contain the tender outline (template 2.1.0) yet, and its classic rule already requires a citation and a supported judgment. The fix ships with the next import of the repo export. |
 | Dashboard fixes (zip bounds, request budgets, https links, id header) | **Pushed** in PR #48; live after merge and Vercel deploy. |
-| CI action SHA pins | **Prepared**, uncommitted: pushing a workflow file needs the GitHub `workflow` token scope (device-code approval pending). |
+| CI action SHA pins | **Done**: `verification.yml` pins checkout, setup-node and upload-artifact (all v4) to commit SHAs; pushed after the GitHub `workflow` token scope was granted. |
 | Rotate the n8n `api-key`, split keys per webhook family | **Owner action**: the key is also in Vercel; rotating one side alone breaks the dashboard. |
 | Legacy workflows wf1_tender_detection, wf2_prospect_research, wf3_rag_matching | **Deactivated live** (2026-11-04) after confirmation that `OLIVESOFT_N8N_ASYNC_INTAKE` is `1` in Vercel production. Reversible by re-activating them in n8n. 06 was already inactive; `workflow-ids.json` is wrong about it. `wf5_api` stays active (dashboard read API). |
 | Unauthenticated webhooks | n8n audit: **none on any active workflow** (4 inactive legacy test workflows only). "Hardcoded credit card/phone/bearer" findings are the fixed workspace actor constant, by design. |
