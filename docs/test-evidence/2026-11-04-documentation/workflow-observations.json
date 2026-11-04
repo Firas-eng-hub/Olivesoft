@@ -1,0 +1,597 @@
+{
+  "observed_at": "2026-11-04T07:46:33.287Z",
+  "scope": "Read-only n8n workflow search and ten published-graph reads. No executions, provider calls, database changes, credential values, or hosted browser checks.",
+  "workflow_search_count": 49,
+  "workflows": [
+    {
+      "id": "HLRFqAAfEMRXhFbw",
+      "name": "00_intake",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-09-29T21:04:35.576Z"
+    },
+    {
+      "id": "qcN9uUV2kKWmfsO7",
+      "name": "02_prospect_research",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T20:19:58.993Z"
+    },
+    {
+      "id": "xQWRueCw6zpLkfCT",
+      "name": "04_rag_search",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T21:57:26.188Z"
+    },
+    {
+      "id": "9RXlfrAqDJlMfke0",
+      "name": "05_requirement_matching",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T21:22:33.270Z"
+    },
+    {
+      "id": "WZmKWIoyOeqKEdbn",
+      "name": "06_proposal_generation",
+      "active": false,
+      "available_in_mcp": true,
+      "updated_at": "2026-09-29T21:28:35.246Z"
+    },
+    {
+      "id": "zmS9cdIWyLRBg3zb",
+      "name": "07_job_runner",
+      "active": true,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T22:27:17.730Z"
+    },
+    {
+      "id": "VP8TbYQVyHunpCTs",
+      "name": "09_actions",
+      "active": true,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:56:19.187Z"
+    },
+    {
+      "id": "3qyIiBfrSWIGE0PD",
+      "name": "10_error_handler",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-09-29T21:06:31.089Z"
+    },
+    {
+      "id": "HEZQc2ELKZTASdGb",
+      "name": "11_rag_evaluation",
+      "active": false,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T21:57:52.190Z"
+    },
+    {
+      "id": "i4S6GuhlVYPwC3yk",
+      "name": "14_opportunity_scan",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T09:38:41.744Z"
+    },
+    {
+      "id": "F9ynrtrOPJ98NskB",
+      "name": "15_opportunity_api",
+      "active": true,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T09:27:41.489Z"
+    },
+    {
+      "id": "SKQnENKBtWWmjPRb",
+      "name": "16_proposal_foundation",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-19T19:14:55.543Z"
+    },
+    {
+      "id": "ZTWLq7L4KEivVa0B",
+      "name": "17_rfp_ingestion",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T21:56:29.907Z"
+    },
+    {
+      "id": "jxvVMDP708OVUP2R",
+      "name": "18_company_research",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-19T19:15:01.646Z"
+    },
+    {
+      "id": "Yg1Afj2FQsICaJ01",
+      "name": "19_proposal_content",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-11-03T16:09:01.176Z"
+    },
+    {
+      "id": "fxxuvstKbaz2TFAY",
+      "name": "20_presentation_design",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-11-03T15:18:30.565Z"
+    },
+    {
+      "id": "NhidllmAI7QRu5fZ",
+      "name": "21_presentation_render",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-15T18:31:27.587Z"
+    },
+    {
+      "id": "THlIjhYIJAdwVSZ8",
+      "name": "22_proposal_delivery",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T22:13:06.160Z"
+    },
+    {
+      "id": "Z9o3eoHvDVpvFq1t",
+      "name": "23_proposal_review",
+      "active": true,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:55:42.969Z"
+    },
+    {
+      "id": "XSTtG2HuhwsrXG1V",
+      "name": "24_accept_and_generate",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T20:05:50.505Z"
+    },
+    {
+      "id": "KcJx8sBYnu7gO0rS",
+      "name": "25_opportunity_pipeline",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T21:57:08.814Z"
+    },
+    {
+      "id": "uXGX8cBcvj6hFAYy",
+      "name": "26_simulated_feed",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T20:09:26.593Z"
+    },
+    {
+      "id": "5WSlRtSK5wFjkBoF",
+      "name": "28_canva",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-11-03T13:34:43.756Z"
+    },
+    {
+      "id": "1nspjntygwd5WWej",
+      "name": "knowledge_ingestion",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T21:58:02.610Z"
+    },
+    {
+      "id": "dvXGNUUukgVpkZgL",
+      "name": "OliveSoft Knowledge Upload to Supabase (draft)",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T21:57:38.899Z"
+    },
+    {
+      "id": "oTzjlV0I1aI5k6NK",
+      "name": "oneoff_ablation_matching_b2-2026-10-20-28526338",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:37:16.223Z"
+    },
+    {
+      "id": "JwM8ApJ2X1wGwoBE",
+      "name": "oneoff_ablation_retrieval_balanced_k5_202610202129",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:29:49.849Z"
+    },
+    {
+      "id": "7Ik6hVlHJuK84Y1I",
+      "name": "oneoff_ablation_retrieval_dense_k10_202610202126",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:26:45.138Z"
+    },
+    {
+      "id": "32mUcgne5WBWjTHB",
+      "name": "oneoff_ablation_retrieval_dense_k5_202610202123",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:23:25.266Z"
+    },
+    {
+      "id": "N6SjbVEcKk8rPG2a",
+      "name": "oneoff_ablation_retrieval_hybrid_k5_202610202133",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:33:17.060Z"
+    },
+    {
+      "id": "Tw1vO9Oai2XjD7ed",
+      "name": "oneoff_B1_matching_benchmark_b1-2026-10-20-8f0aa175",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T20:47:25.921Z"
+    },
+    {
+      "id": "IXS9uExOSObNX1qw",
+      "name": "oneoff_C1_knowledge_upload_202610202106",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:06:20.877Z"
+    },
+    {
+      "id": "XPlSvNaaBmQkU7pJ",
+      "name": "oneoff_C1_knowledge_upload_202610202108",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:08:47.593Z"
+    },
+    {
+      "id": "57uUzXfmPv7tjGxV",
+      "name": "oneoff_C1_knowledge_upload_202610202114",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:14:41.427Z"
+    },
+    {
+      "id": "FZDPdetxYKATm6Sa",
+      "name": "oneoff_C1_knowledge_upload_202610202118",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:18:39.872Z"
+    },
+    {
+      "id": "NIcpRKfvWYLleAzz",
+      "name": "oneoff_C1_reindex_202610202112",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T21:12:56.460Z"
+    },
+    {
+      "id": "lJgFsy0Cs5fAwcI7",
+      "name": "oneoff_probe_codeglobals_202610202217",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T22:17:59.348Z"
+    },
+    {
+      "id": "WGQVBtvVuPgjtD52",
+      "name": "oneoff_probe_contenturl_202610202211",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T22:11:15.390Z"
+    },
+    {
+      "id": "7Ehz3wbDDD6UzAt2",
+      "name": "oneoff_probe_resumeurl_202610202207",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-10-20T22:07:13.700Z"
+    },
+    {
+      "id": "86QlLtck1aXhGt7C",
+      "name": "renderer_smoke",
+      "active": false,
+      "available_in_mcp": true,
+      "updated_at": "2026-09-29T21:27:39.181Z"
+    },
+    {
+      "id": "I3bURz1ImcNBPhqr",
+      "name": "tender_discovery",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-09-28T13:06:03.929Z"
+    },
+    {
+      "id": "hiy8UJ2hy94RQCJo",
+      "name": "wf1_tender_detection",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-19T20:30:20.746Z"
+    },
+    {
+      "id": "yCkgzoyxGkFdWFto",
+      "name": "wf2_prospect_research",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-19T20:30:22.029Z"
+    },
+    {
+      "id": "qAv8g1W1cXdgHiOk",
+      "name": "wf3 — RAG matching (final)",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-09-29T20:33:47.027Z"
+    },
+    {
+      "id": "s3hsG3EMPMUWzBbK",
+      "name": "wf3_rag_matching",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-09-28T11:41:18.308Z"
+    },
+    {
+      "id": "o098JEjabb1bzglq",
+      "name": "wf4_proposal_generation",
+      "active": false,
+      "available_in_mcp": true,
+      "updated_at": "2026-09-26T21:20:08.153Z"
+    },
+    {
+      "id": "0mNs0bVednnezQkb",
+      "name": "wf5_api",
+      "active": false,
+      "available_in_mcp": true,
+      "updated_at": "2026-09-30T13:10:25.027Z"
+    },
+    {
+      "id": "HFwm7nYrcDS4adfZ",
+      "name": "wf5_api",
+      "active": true,
+      "available_in_mcp": true,
+      "updated_at": "2026-10-20T21:56:07.596Z"
+    },
+    {
+      "id": "l1aGiB1lr6J49JTx",
+      "name": "wfrag modifier",
+      "active": false,
+      "available_in_mcp": false,
+      "updated_at": "2026-09-29T20:33:27.194Z"
+    }
+  ],
+  "published_graphs": [
+    {
+      "id": "HLRFqAAfEMRXhFbw",
+      "name": "00_intake",
+      "active": true,
+      "version_id": "0175e299-a31a-4c97-a606-65e778ba7c4a",
+      "active_version_id": "0175e299-a31a-4c97-a606-65e778ba7c4a",
+      "same_as_draft": true,
+      "node_count": 8,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [],
+      "models": [],
+      "credential_names": [
+        "OLIVESOFT_N8N_UPLOAD_API_KEY",
+        "Postgres account"
+      ]
+    },
+    {
+      "id": "qcN9uUV2kKWmfsO7",
+      "name": "02_prospect_research",
+      "active": true,
+      "version_id": "5802b604-9bbd-468c-a432-a23358a70f6b",
+      "active_version_id": "5802b604-9bbd-468c-a432-a23358a70f6b",
+      "same_as_draft": true,
+      "node_count": 15,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [],
+      "models": [
+        {
+          "node": "DeepSeek (agent)",
+          "id": "deepseek-flash"
+        }
+      ],
+      "credential_names": [
+        "Postgres account",
+        "deepseek",
+        "OliveSoft Tavily"
+      ]
+    },
+    {
+      "id": "9RXlfrAqDJlMfke0",
+      "name": "05_requirement_matching",
+      "active": true,
+      "version_id": "99f2c417-9630-4124-bc82-23e462f45674",
+      "active_version_id": "99f2c417-9630-4124-bc82-23e462f45674",
+      "same_as_draft": true,
+      "node_count": 12,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [
+        {
+          "node": "Search each requirement",
+          "id": "xQWRueCw6zpLkfCT"
+        }
+      ],
+      "models": [],
+      "credential_names": [
+        "Postgres account",
+        "OLIVESOFT_N8N_UPLOAD_API_KEY",
+        "deepseek"
+      ]
+    },
+    {
+      "id": "HFwm7nYrcDS4adfZ",
+      "name": "wf5_api",
+      "active": true,
+      "version_id": "bcbeb117-1088-489a-b679-bc376f16bb55",
+      "active_version_id": "bcbeb117-1088-489a-b679-bc376f16bb55",
+      "same_as_draft": true,
+      "node_count": 31,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [],
+      "models": [],
+      "credential_names": [
+        "OLIVESOFT_N8N_UPLOAD_API_KEY",
+        "Postgres account",
+        "OliveSoft Supabase Storage"
+      ]
+    },
+    {
+      "id": "i4S6GuhlVYPwC3yk",
+      "name": "14_opportunity_scan",
+      "active": true,
+      "version_id": "5f0cfb66-45b8-4466-97db-55e005299a78",
+      "active_version_id": "5f0cfb66-45b8-4466-97db-55e005299a78",
+      "same_as_draft": true,
+      "node_count": 21,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [],
+      "models": [],
+      "credential_names": [
+        "Postgres account",
+        "deepseek"
+      ]
+    },
+    {
+      "id": "Yg1Afj2FQsICaJ01",
+      "name": "19_proposal_content",
+      "active": true,
+      "version_id": "678e0cbb-2aa9-476b-8993-e7c189808c4a",
+      "active_version_id": "678e0cbb-2aa9-476b-8993-e7c189808c4a",
+      "same_as_draft": true,
+      "node_count": 38,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [],
+      "models": [
+        {
+          "node": "Proposal strategist model",
+          "id": "deepseek-v4-pro"
+        }
+      ],
+      "credential_names": [
+        "OLIVESOFT_N8N_UPLOAD_API_KEY",
+        "Postgres account",
+        "deepseek"
+      ]
+    },
+    {
+      "id": "fxxuvstKbaz2TFAY",
+      "name": "20_presentation_design",
+      "active": true,
+      "version_id": "3ca9c6f0-1d78-4fd4-86e0-49c5ea71883f",
+      "active_version_id": "3ca9c6f0-1d78-4fd4-86e0-49c5ea71883f",
+      "same_as_draft": true,
+      "node_count": 2,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [],
+      "models": [],
+      "credential_names": []
+    },
+    {
+      "id": "THlIjhYIJAdwVSZ8",
+      "name": "22_proposal_delivery",
+      "active": true,
+      "version_id": "d74b9688-fa3a-416c-aea1-3b5b630da9ee",
+      "active_version_id": "d74b9688-fa3a-416c-aea1-3b5b630da9ee",
+      "same_as_draft": true,
+      "node_count": 40,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [],
+      "models": [],
+      "credential_names": [
+        "OLIVESOFT_N8N_UPLOAD_API_KEY",
+        "Postgres account",
+        "OliveSoft Supabase Storage",
+        "OliveSoft Proposal Renderer"
+      ]
+    },
+    {
+      "id": "XSTtG2HuhwsrXG1V",
+      "name": "24_accept_and_generate",
+      "active": true,
+      "version_id": "5bdfc88a-86da-4c51-8db4-9ce8338c9be1",
+      "active_version_id": "5bdfc88a-86da-4c51-8db4-9ce8338c9be1",
+      "same_as_draft": true,
+      "node_count": 23,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": false
+      },
+      "subworkflow_calls": [
+        {
+          "node": "Ingest offer text",
+          "id": "ZTWLq7L4KEivVa0B"
+        },
+        {
+          "node": "Generate proposal",
+          "id": "THlIjhYIJAdwVSZ8"
+        }
+      ],
+      "models": [],
+      "credential_names": [
+        "Postgres account",
+        "OLIVESOFT_N8N_UPLOAD_API_KEY"
+      ]
+    },
+    {
+      "id": "5WSlRtSK5wFjkBoF",
+      "name": "28_canva",
+      "active": true,
+      "version_id": "dfa495d9-1966-4ce5-abd6-4033a581371d",
+      "active_version_id": "dfa495d9-1966-4ce5-abd6-4033a581371d",
+      "same_as_draft": true,
+      "node_count": 73,
+      "code_markers": {
+        "template_2_1_0": false,
+        "tender_outline": false,
+        "fields_to_complete": false,
+        "canva_check": true
+      },
+      "subworkflow_calls": [],
+      "models": [],
+      "credential_names": [
+        "OLIVESOFT_N8N_UPLOAD_API_KEY",
+        "Postgres account",
+        "OliveSoft Supabase Storage",
+        "canva"
+      ]
+    }
+  ],
+  "limits": [
+    "Search is the connected account's visible inventory, not proof of every workflow on the host.",
+    "Workflow 27 was not returned in this inventory.",
+    "Published metadata and code presence do not prove recent execution success.",
+    "No production database schema/migration inventory or frontend deployment identity was fetched."
+  ]
+}
