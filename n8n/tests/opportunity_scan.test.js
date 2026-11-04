@@ -100,3 +100,11 @@ test('model answers keep only verbatim, capability requirements paired by notice
     requirements: [{ label: 'Secure API integration', quote: 'must build secure API integrations', mandatory: true }] }), pairedItem: { item: 0 } }]));
   assert.deepEqual(swapped[0].json.requirements, []);
 });
+
+test('Find a Tender text stripping stays fast on a long run of "<" without a closing ">"', () => {
+  const release = { tag: ['tender'], tender: { status: 'active', title: 'Cloud platform', description: '<'.repeat(300000), classification: { scheme: 'CPV', id: '72000000' } }, parties: [], buyer: { id: 'b' } };
+  const started = Date.now();
+  run('Map England candidates', { $input: { all: () => [{ json: { releases: [release] } }] } });
+  assert.ok(Date.now() - started < 1500, 'tag stripping must be linear in the input length');
+  assert.doesNotMatch(node('Map England candidates').parameters.jsCode, /replace\(\/<\[\^>\]\*>\/g/);
+});

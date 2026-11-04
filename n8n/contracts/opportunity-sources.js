@@ -20,7 +20,7 @@ function mapBoamp() {
 
 function mapFindTender() {
   const rows = [];
-  const text = value => String(value ?? '').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim();
+  const text = value => String(value ?? '').slice(0,20000).replace(/<[^<>]{0,500}>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim();
   const englishRegion = value => /^(UK|TL)[A-K]/.test(value) || /^(UK|GB|GB-ENG|England)$/i.test(value);
   for (const [i,page] of $input.all().entries()) {
     if (page.json.error) { rows.push({json:{skip:true,source_error:'find_tender'},pairedItem:{item:i}}); continue; }

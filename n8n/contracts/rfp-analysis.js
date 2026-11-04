@@ -29,7 +29,7 @@ function analyzeRfp(text, artifactId, retrievedAt) {
   ];
   const normalizeHeading = s => s.replace(/^\s*(?:#{1,6}\s*|\d+(?:\.\d+)*[.)]?\s+)/, '').replace(/:\s*$/, '').trim();
   const kindOf = s => headingKinds.find(([, re]) => re.test(normalizeHeading(s)))?.[0];
-  const suspicious = /ignore.{0,40}(?:instructions?|previous|above)|system\s*(?:prompt|message|:)|developer\s*(?:message|:)|reveal.{0,40}(?:secret|token|password)|exfiltrat|https?:\/\/\S+.*(?:send|token)|(?:send|upload).{0,40}(?:secret|token|password)|ignor(?:ez|er).{0,40}instructions|<\/?(?:system|assistant|tool)>/i;
+  const suspicious = /ignore.{0,40}(?:instructions?|previous|above)|system\s*(?:prompt|message|:)|developer\s*(?:message|:)|reveal.{0,40}(?:secret|token|password)|exfiltrat|https?:\/\/\S{1,200}.{0,100}(?:send|token)|(?:send|upload).{0,40}(?:secret|token|password)|ignor(?:ez|er).{0,40}instructions|<\/?(?:system|assistant|tool)>/i;
   const sources = [], requirements = [], facts = [], unclassifiedSourceIds = [], quarantinedSourceIds = [];
   const unknowns = [], warnings = ['Conservative section-based extraction; human review required. Unclassified text is retained.'];
   let section = 'Unlabelled', kind = null, page = 1, line = 0;

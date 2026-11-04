@@ -1,4 +1,5 @@
 import { sessionAuthorized } from "@/lib/proposal-session";
+import { checkZipBounds } from "@/lib/zip-bounds";
 
 export const runtime = "nodejs";
 
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (extension === "pdf" && new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return failure("Invalid PDF file.", 415);
   if (extension === "docx" && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) return failure("Invalid DOCX file.", 415);
+  if (extension === "docx" && !checkZipBounds(bytes).ok) return failure("Invalid DOCX file.", 415);
 
   let url: URL;
   try { url = new URL(webhookUrl); } catch { return failure("Upload destination is invalid.", 503); }

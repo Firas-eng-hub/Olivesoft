@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const { load, n8nServer } = require('./dashboard_loader.cjs');
 const files = load('lib/tender-file.ts');
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n', 'latin1');
-const DOCX = Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), Buffer.from('....[Content_Types].xml....word/document.xml....')]);
+const { makeZip } = require('./zip_fixture.cjs');
+const DOCX = makeZip([{ name: '[Content_Types].xml', data: '<Types/>' }, { name: 'word/document.xml', data: '<w:document>Exigences</w:document>' }]);
 const MIME = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt: 'text/plain' };
 
 test('tender file checks: extension, MIME and signature must agree; 10 MB limit', () => {

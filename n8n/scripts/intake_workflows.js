@@ -39,7 +39,9 @@ const items=$input.all();let found;
 for(let i=0;i<items.length&&!found;i++)for(const [key,value] of Object.entries(items[i].binary??{}))
  if(/(^|\\/)word\\/document\\.xml$/i.test(String(value.fileName??key))){found={i,key};break;}
 if(!found)return [{json:{error:'DOCX_WITHOUT_BODY'}}];
-const xml=(await this.helpers.getBinaryDataBuffer(found.i,found.key)).toString('utf8');
+const buf=await this.helpers.getBinaryDataBuffer(found.i,found.key);
+if(buf.length>8000000)return [{json:{error:'DOCX_BODY_TOO_LARGE'}}];
+const xml=buf.toString('utf8');
 const text=xml.replace(/<w:tab\\b[^>]*\\/>/g,'\\t').replace(/<w:br\\b[^>]*\\/>/g,'\\n').replace(/<\\/w:p>/g,'\\n').replace(/<[^>]+>/g,'')
  .replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').trim();
 return [{json:{text,numpages:1}}];`;
