@@ -1,6 +1,6 @@
 # OliveSoft architecture
 
-Source baseline: commit `5a840e0751330cb3f064c9c07411f96de4c9fec9`, inspected on 2026-10-20. This describes the committed implementation. Live IDs and production observations below are historical records, not a fresh deployment audit. Fresh local evidence is in the [test report](test-report.md); transport contracts are in the [API reference](api-reference.md).
+Updated 2026-11-04 against pulled source `9b1ea2e`. Start with the [complete current-system guide](current-system.md) for actual UI usage and deployment distinctions. The [read-only n8n observations](test-evidence/2026-11-04-documentation/workflow-observations.json) record the visible inventory and ten published graph reads. Other production observations below retain their original dates; no fresh business execution or hosted browser check was performed. Transport contracts are in the [API reference](api-reference.md).
 
 ## Components and responsibilities
 
@@ -44,6 +44,7 @@ flowchart TD
   Judgments --> Assess[(opportunity_assessments)]
   Assess -->|Fit strictly above 70%, eligible deadline; or explicit membership| Pipeline[(opportunity_pipeline)]
   Pipeline --> Reads[08 / 25: dashboard reads]
+  Assess -.->|Eligible automatic draft; local runner path| Bridge
   Assess -->|Explicit acceptance through 15| Accept[(opportunity_acceptances)]
   Accept --> Bridge[24: seed proposal; track lead_generations]
   Bridge --> RFP[17: analyze lead-derived offer text]
@@ -59,13 +60,13 @@ flowchart TD
   Index --> Search
 ```
 
-This is an illustrative code-derived flow, not a recorded execution. Workflow 22 embeds the design resolution and calls the renderer directly; it does not call workflows 20 and 21 as separate steps. Workflow 24 calls the RFP/delivery webhooks over HTTP, and 22 calls content 19 over HTTP. Their n8n host is still hardcoded in the exports.
+This is an illustrative code-derived flow, not a recorded execution. Workflow 22 prepares design input and calls the renderer directly, which resolves the versioned design contract; it does not call workflows 20 and 21 as separate steps. Workflow 24 calls 17 and 22 through Execute Workflow nodes in both current source and the published graph read on November 4. Workflow 22 calls content 19 over HTTP and the renderer directly. Public service origins remain configured in exports.
 
-Pipeline membership is distinct from acceptance. Migration 024 includes non-test matched/proposal-ready leads with fit **strictly greater than 70** and no expired deadline, plus explicit manual additions and acceptances. Manual addition below that score is allowed. Membership itself does not generate a draft or accept an opportunity. Automatic initial drafts are not implemented.
+Pipeline membership is distinct from acceptance. Migration 024 includes non-test matched/proposal-ready leads with fit **strictly greater than 70** and no expired deadline, plus explicit manual additions and acceptances. Manual addition below that score is allowed. Membership and acceptance are separate decisions. Migration 027 and runner 07 implement one automatic first draft for an eligible unaccepted lead above 70%; the UI reads its separate draft state. Its guards have historical live evidence, but a completed first automatic draft remains unverified and the current live runner graph is MCP-inaccessible.
 
 ## Workflow inventory
 
-All exports are under [`n8n/workflows`](../n8n/workflows/). Names below omit `.json`. Recorded IDs 00–24 come from the [2026-10-19 map](proposal-generator/workflow-ids.json); 25 comes from the [2026-10-20 pipeline evidence](opportunity-discovery/pipeline-live.json). These identify past deployments; active status/version was not rechecked here.
+All exports are under [`n8n/workflows`](../n8n/workflows/). Names below omit `.json`. Recorded IDs 00–24 come from the [2026-10-19 map](proposal-generator/workflow-ids.json); 25 comes from the [2026-10-20 pipeline evidence](opportunity-discovery/pipeline-live.json). The November 4 connected inventory reports the core workflows active except 06, 11 and 26; workflow 27 was not returned. Current metadata is in the observation file above. Publication does not prove current execution success or equivalence to the local export.
 
 | Export | Trigger | Responsibility and principal persisted data | Recorded live ID |
 | --- | --- | --- | --- |
@@ -76,9 +77,9 @@ All exports are under [`n8n/workflows`](../n8n/workflows/). Names below omit `.j
 | 04_rag_search | Sub-workflow; manual check | Query embedding and dense document retrieval; no support judgment | `xQWRueCw6zpLkfCT` |
 | 05_requirement_matching | Sub-workflow | Requirement judgments/evidence into `matches`, `requirement_judgments` | `9RXlfrAqDJlMfke0` |
 | 06_proposal_generation | Sub-workflow | Legacy bundles in `pipeline_artifact_bundles`, `pipeline_artifacts`; deactivated 2026-10-20, nothing calls it | `WZmKWIoyOeqKEdbn` |
-| 07_job_runner | Every minute | Claim/resume/checkpoint/retry `pipeline_jobs`; calls 02, 05 or legacy 06 | `zmS9cdIWyLRBg3zb` |
+| 07_job_runner | Every minute | Claim/resume/checkpoint/retry `pipeline_jobs`; local graph calls 02, 05 and 24; current live graph inaccessible | `zmS9cdIWyLRBg3zb` |
 | 08_read_api | Six GET webhooks | Leads, jobs, judgments, knowledge inventory and legacy artifacts | `HFwm7nYrcDS4adfZ` |
-| 09_actions | Two POST webhooks | Queue retry or legacy proposal jobs | `VP8TbYQVyHunpCTs` |
+| 09_actions | Four POST webhooks | Queue retry, research refresh, failed-draft retry or retained legacy proposal jobs | `VP8TbYQVyHunpCTs` |
 | 10_error_handler | n8n error trigger | Normalize execution failures into `pipeline_errors` | `3qyIiBfrSWIGE0PD` |
 | 11_rag_evaluation | Manual | Labelled retrieval queries and `rag_evaluation_runs` | `HEZQc2ELKZTASdGb` |
 | 12_knowledge_upload | Binary POST webhook | Store original; register/version `knowledge_documents`; start 03 | `dvXGNUUukgVpkZgL` |
@@ -86,7 +87,7 @@ All exports are under [`n8n/workflows`](../n8n/workflows/). Names below omit `.j
 | 14_opportunity_scan | Daily 06:00 Africa/Tunis | Four official feeds, extraction, review/queue/expire `opportunity_candidates` | `i4S6GuhlVYPwC3yk` |
 | 15_opportunity_api | GET and three POST webhooks | List/review/accept candidates; acceptance starts 24; proposal retry | `F9ynrtrOPJ98NskB` |
 | 16_proposal_foundation | POST webhook | Proposal commands in `proposal_private.proposals`, jobs and command ledger | `SKQnENKBtWWmjPRb` |
-| 17_rfp_ingestion | Binary/text POST webhook | Conservative TXT analysis, private source artifact and RFP ingestion state | `ZTWLq7L4KEivVa0B` |
+| 17_rfp_ingestion | Two POST webhooks; internal caller | Studio TXT analysis, PDF/DOCX/TXT tender extraction and internal offer-text analysis | `ZTWLq7L4KEivVa0B` |
 | 18_company_research | POST webhook | User-confirmed official pages/excerpts into `proposal_private.company_profiles` | `jxvVMDP708OVUP2R` |
 | 19_proposal_content | POST webhook | Cited strategy/writing, validation, `content_runs` and diagnostics | `Yg1Afj2FQsICaJ01` |
 | 20_presentation_design | Sub-workflow | Resolve template tokens/layouts; no standalone persistence | `fxxuvstKbaz2TFAY` |
@@ -95,14 +96,15 @@ All exports are under [`n8n/workflows`](../n8n/workflows/). Names below omit `.j
 | 23_proposal_review | POST webhook | Review/email draft, selective revisions, `content_revisions`; no sending | `Z9o3eoHvDVpvFq1t` |
 | 24_accept_and_generate | Sub-workflow | Accepted lead → seed → RFP → delivery; `lead_generations` | `XSTtG2HuhwsrXG1V` |
 | 25_opportunity_pipeline | GET/POST webhooks | Membership view and `opportunity_pipeline_additions` | `KcJx8sBYnu7gO0rS` |
-| 28_canva | Webhook | Canva round-trip for a ready proposal: imports the private PPTX (OAuth2 credential `canva`), verifies the edit link, exports PPTX+PDF back as a new artifact revision; migration 032 `canva_designs`. Not published yet | — |
 | 26_simulated_feed | Manual | Replays the three fixture tenders through intake as `is_test` leads (hidden, never drafted), for demos and benchmarks; created inactive on 2026-10-20 | `uXGX8cBcvj6hFAYy` |
+| 27_tender_uploads | Two POST webhooks and scheduled cleanup | Prepared private tender upload intents, completion and expired-object cleanup; UI wired, not returned by visible November 4 live inventory | — |
+| 28_canva | Webhook | Ready proposal import/check/sync; private artifact revisions and edit baseline, migrations 032/033; active graph read November 4 | `5WSlRtSK5wFjkBoF` |
 
-Legacy caveats: 01's export differs from its recorded live graph and still calls duplicate research ID `yCkgzoyxGkFdWFto`. The canonical 02/05 IDs above differ from older IDs in historical overview notes. Workflow 07 still routes `proposal` jobs to 06 even though dashboard `/api/actions/generate` returns 410. Workflow 03 retains manual/legacy ingestion branches with differing embedding settings. Do not infer that every export is the active deployment.
+Legacy caveats: 01's export differs from its recorded live graph and still calls duplicate research ID `yCkgzoyxGkFdWFto`. The canonical 02/05 IDs above differ from older IDs in historical overview notes. Current local workflow 07 routes proposal/draft jobs to 24; its live graph could not be read. Dashboard `/api/actions/generate` returns 410. Workflow 03 retains manual/legacy ingestion branches with differing embedding settings. Do not infer that every export is the active deployment.
 
 ## Retrieval, generation, and recovery
 
-The current retrieval workflow uses `gemini-embedding-2`, 768 dimensions, cosine vectors in `olivesoft_knowledge`. The Supabase ingestion path chunks by section (target 1,500 characters, overlap 200), stores document/version/type/source metadata and removes older versions after upsert. Supported families are CV, project and stack (`expertise` in the upload UI). Payload indexes include `asset_type`, `document_id`, `version`, `keywords_norm`, and `source`; keyword indexing does not imply hybrid search is implemented.
+The current retrieval workflow uses `gemini-embedding-2`, 768 dimensions, cosine vectors in `olivesoft_knowledge`. The Supabase ingestion path chunks by section (target 1,500 characters, overlap 200), stores document/version/type/source metadata and removes older versions after upsert. Supported ingestion/upload families are CV, project, stack (`expertise` in the UI), client and tool. Matching primarily judges CV/project/stack evidence; the unfiltered search and proposal context can include the wider corpus. Payload indexes include `asset_type`, `document_id`, `version`, `keywords_norm`, and `source`; keyword indexing does not imply hybrid search is implemented.
 
 Search 04 filters `source=supabase_storage`, optionally filters type, over-fetches `top_k * 3`, deduplicates by document, and returns bounded results/excerpts. It supports three strategies (`dense` default, `balanced`, `hybrid`) and top 5 or 10. There is no similarity threshold: on the 38 labelled queries the lowest labelled top score (0.654) is only 0.011 above the highest no-match score (0.643), too thin to rely on. Workflow 05 assesses every requirement against cv, project and stack evidence and checks quotations; failed/invalid answers become unknown with a reason. Similarity alone is not a fulfillment score. [RAG evaluation](rag-evaluation.md) records the retrieval metrics, the four-configuration comparison and the requirement-matching result (accuracy 83.3% on 24 labelled requirements).
 

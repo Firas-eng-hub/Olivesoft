@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-04",
+  "source_commit": "9b1ea2e1c54d064c58f026fb3f272a21f8e97fd6",
+  "scope": "Documentation only; UI/source wiring inspection, read-only connected n8n metadata. No product suite rerun or live business execution.",
+  "checks": [
+    {
+      "command": "node scripts/check-docs.mjs",
+      "status": "passed",
+      "dashboard_route_files": 25,
+      "dashboard_operations": 32,
+      "n8n_webhook_nodes": 31,
+      "workflow_exports": 29
+    },
+    {
+      "command": "node scripts/migration-manifest.mjs",
+      "status": "passed",
+      "migration_files": 32
+    },
+    {
+      "command": "node scripts/validate-deployment.mjs n8n/deploy/production.json",
+      "status": "passed",
+      "publication_verified": false
+    },
+    {
+      "command": "git diff --check",
+      "status": "passed"
+    },
+    {
+      "check": "Local link and Markdown anchor validation across eight current entry/reference documents",
+      "status": "passed",
+      "local_links_checked": 214
+    },
+    {
+      "check": "New documentation/evidence newline and whitespace checks",
+      "status": "passed"
+    },
+    {
+      "check": "Read-only n8n observation metadata consistency",
+      "status": "passed",
+      "workflow_records": 49,
+      "published_graphs_read": 10
+    }
+  ],
+  "existing_untracked_content_preserved": [
+    ".taste-skill/",
+    "docs/proposal-generator/phase8/"
+  ],
+  "review_and_release_gates": "unchanged; documentation review pending"
+}

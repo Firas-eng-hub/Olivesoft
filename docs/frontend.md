@@ -1,6 +1,6 @@
 # Frontend guide
 
-This document describes the OliveSoft frontend as it exists on the `feat/frontend-rebrand` branch: the public landing page, the team workspace, and the proposal studio. Everything lives in `dashboard/`, a Next.js 16 and React 19 app.
+Updated 2026-11-04 against source `9b1ea2e` after pulling main. See the [current-system guide](current-system.md) for actual feature usage, live workflow differences and evidence limits. This document describes the OliveSoft frontend: the public landing page, the team workspace, and the proposal studio. Everything lives in `dashboard/`, a Next.js 16 and React 19 app.
 
 The frontend only displays persisted results and submits explicit actions. Scoring, matching, research and generation run in n8n (see [ARCHITECTURE.md](ARCHITECTURE.md)). HTTP contracts for every `/api/*` route are in [api-reference.md](api-reference.md). Server environment variables are in [live-overview.md](live-overview.md).
 
@@ -114,7 +114,7 @@ dashboard/
 1. On mount, `Dashboard` calls `GET /api/knowledge/status`. If it answers `configured: true` the lock screen is shown, otherwise the unavailable screen.
 2. The team password is kept in React state only, never in storage. `liveFetch(path, init)` in `Dashboard.tsx` adds it as the `x-olivesoft-upload-password` header to every request.
 3. Unlocking calls `GET /api/overview`, which returns `DashboardData` (`leads`, `jobs`; types in `lib/types.ts`). Opening one lead calls `GET /api/overview?id=…` for full details.
-4. While any job is queued or running, the overview is polled every 5 seconds. A second poll follows proposal generation while the Proposals view is open.
+4. One workspace scheduler refreshes list and selected/captured-lead details every 5 seconds while visible. It deduplicates/fences reads and pauses in hidden tabs. The separate proposal studio has its own visibility-aware generation polling.
 5. Mutations send an `idempotency-key` header, reused per logical action via `intakeKeys` so retries never create duplicates.
 6. Errors surface as toasts (`toast`, `toast-error`, 3.5 second timeout) or inline `form-error` messages.
 
@@ -138,7 +138,7 @@ The server routes check the password (`authorized()` in `lib/n8n-server.ts`) and
 
 ### Shell
 - **`Sidebar`:** wordmark, navigation (`.main-nav`) with an animated active indicator (`layoutId="nav-active"`), pipeline count badge, link to the proposal studio. Below 1050px it becomes an off-canvas drawer with a scrim.
-- **`Topbar`:** breadcrumb, search pill (also `⌘K` / `Ctrl+K`, which opens Pipeline and focuses search), activity bell with a dot while a job runs.
+- **`Topbar`:** breadcrumb, search pill (also `⌘K` / `Ctrl+K`, which opens Pipeline and focuses search), sun/moon theme toggle; Activity remains in the sidebar. Theme is saved under `olivesoft-theme`, applied before first paint and defaults to dark.
 - **Footer:** copyright only.
 
 ### Views
@@ -149,7 +149,7 @@ The server routes check the password (`authorized()` in `lib/n8n-server.ts`) and
 | `pipeline` | `workspace/PipelineView.tsx` | Stage segmented control with counts, search, sort by fit or recent, month and stage filter chips, `LeadTable`. The panel class `.pipeline-list-panel` is a test hook. |
 | `lead` | `workspace/LeadView.tsx` | Hero with stage stepper, four metrics (fit ring), tabs: Overview, Requirements matrix, Evidence library, Research (`ProspectResearchPanel`, refresh via `POST /api/leads/[id]/research`). Accept, Retry intake (`POST /api/actions/retry`). |
 | `knowledge` | `components/Knowledge.tsx` | Upload panel (family tabs, drop zone, queue, `POST /api/knowledge/upload`) and the document library (`GET /api/knowledge/documents`) grouped by family, with search, Newest / A–Z sort, version, date and status. |
-| `proposals` | `workspace/ProposalsView.tsx` | List of proposals and drafts. `LiveProposalPanel` shows the inline PDF preview, a stage rail while generating, PDF and PPTX downloads (`GET /api/leads/[id]/proposal`), and retry. Accept card for matched leads. |
+| `proposals` | `workspace/ProposalsView.tsx` | Flat list grouped by Ready to review, Needs attention, Generating and Awaiting your decision. `LiveProposalPanel` shows inline PDF, generation steps, PDF/PPTX downloads, retry and a before-send rail. The rail conditionally renders saved fields-to-complete/Markdown export and flag-enabled Canva controls. Accept card for matched leads. |
 | `activity` | `workspace/ActivityView.tsx` | Job timeline with live progress and labels from `lib/copy.ts`, plus a job summary card. |
 
 ### Dialogs
@@ -166,7 +166,7 @@ Use these instead of reinventing them:
 
 ## 7. Proposal studio (`/proposals`)
 
-`ProposalWorkspace.tsx` handles sign-in and sign-out, creation with RFP upload (UTF-8 TXT up to 256 KiB), history with paging, status polling every 5 seconds, accept and generate, retry, downloads, and "Prepare a new version". `ProposalReviewPanel.tsx` adds the compliance matrix, the submission email draft and slide revisions.
+`ProposalWorkspace.tsx` handles sign-in and sign-out, creation with RFP upload (UTF-8 TXT up to 256 KiB), history with paging, status polling every 5 seconds, accept and generate, retry, downloads, and "Prepare a new version". `ProposalReviewPanel.tsx` adds the compliance matrix, the submission email draft and slide revisions. The studio is now a flat working screen. Its current default is `olivesoft-corporate@2.1.0`, with 2.0.1 and legacy 1.0.0 options. Selection in the UI does not establish full live backend support; the current-system guide records published content-graph drift. Canva controls are mounted in the main workspace, not this studio.
 
 The markup is semantic HTML, styled by `app/styles/proposals.css` under `.proposal-workspace`. Keep the labels: the browser test `tests/proposal-workspace.browser.cjs` selects them by accessible name.
 
@@ -427,6 +427,6 @@ Use production wording only. Don't show backend names, job IDs, "not configured"
 ## 15. Known gaps
 
 - The landing page has no privacy policy or terms links (no legal text exists yet) and no `og:image`.
-- The interactive landing page passed the build and type checks, but has not been reviewed visually in a browser or profiled on low-end devices.
+- November 3 Truth.md records screenshots of landing/workspace/studio in both themes, a 375px opportunity view and persisted keyboard theme switching. This does not establish full accessibility, motion review, low-end profiling or current hosted deployment QA.
 - The root `AGENTS.md` still says the dashboard runs in a local demo mode without env vars; the app has no demo fallback.
-- The private tender file upload (`lib/tender-upload-client.ts`, `/api/tenders/uploads*`) is documented as prepared, not published; see [api-reference.md](api-reference.md#private-tender-upload-transport-prepared-not-published).
+- The private tender file upload is wired in `lib/tender-upload-client.ts` and `/api/tenders/uploads*`, but workflow 27 was absent from the visible November 4 inventory; see [api-reference.md](api-reference.md#private-tender-upload-transport-ui-wired-publication-not-established).
