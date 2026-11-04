@@ -135,3 +135,16 @@ test('knowledge: names without ASCII letters get distinct stable document ids, A
   assert.equal(sent[2]['x-olivesoft-doc-id'], undefined, 'accents fold to ASCII, so n8n derives the id from the readable name');
   assert.equal(sent[2]['x-olivesoft-filename'], 'Eloise Martin.pdf');
 });
+
+test('paid-call routes answer 429 once a client has used its budget, and each client has its own budget', () => {
+  const { overBudget } = load('lib/request-limit.ts');
+  const from = (ip) => new Request('https://dashboard.example.test/api/x', { headers: { 'x-forwarded-for': ip } });
+  const t0 = 1_000_000;
+  for (let i = 0; i < 3; i++) assert.equal(overBudget(from('1.1.1.1'), 'b', 3, 60_000, t0 + i), null);
+  const blocked = overBudget(from('1.1.1.1'), 'b', 3, 60_000, t0 + 10);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get('retry-after')) >= 1);
+  assert.equal(overBudget(from('2.2.2.2'), 'b', 3, 60_000, t0 + 10), null, 'another client is unaffected');
+  assert.equal(overBudget(from('1.1.1.1'), 'other', 3, 60_000, t0 + 10), null, 'another bucket is unaffected');
+  assert.equal(overBudget(from('1.1.1.1'), 'b', 3, 60_000, t0 + 70_000), null, 'the window slides');
+});

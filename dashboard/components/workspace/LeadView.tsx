@@ -93,7 +93,7 @@ export default function LeadView({ lead, jobs, tab, live, researchQueued, onTab,
       <aside className="detail-side">
         <section className="panel side-panel"><span className="eyebrow">Source details</span><dl>
           <div><dt>Source</dt><dd>{lead.source}</dd></div>
-          {lead.sourceUrl && <div><dt>Original notice</dt><dd><a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer">Open source <ArrowUpRight size={13} /></a></dd></div>}
+          {lead.sourceUrl && /^https:\/\//i.test(lead.sourceUrl) && <div><dt>Original notice</dt><dd><a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer">Open source <ArrowUpRight size={13} /></a></dd></div>}
           {lead.relevanceScore !== undefined && <div><dt>Early relevance</dt><dd>{lead.relevanceScore === null ? "—" : `${lead.relevanceScore}%`}</dd></div>}
           {lead.acceptedAt && <div><dt>Decision</dt><dd>Accepted</dd></div>}
           <div><dt>Detected</dt><dd>{longDate(lead.detectedAt)}</dd></div>
