@@ -1,5 +1,9 @@
 # OliveSoft
 
+**Full documentation:** [current system and every feature](docs/current-system.md) · [documentation index](docs/README.md). Updated 2026-11-04 after pulling `origin/main` (`9b1ea2e`) and checking actual UI callers plus the connected n8n inventory. The guide distinguishes wired features, published workflows, dated live results, prepared work and unresolved checks.
+
+**Current gaps observed:** the file picker calls the prepared private-upload workflow 27, which was not returned by the visible live inventory; published content workflow 19 lacks the newer local template 2.1.0 outline. Do not infer complete production support from the current frontend controls. See the guide for scope and evidence.
+
 OliveSoft finds public tenders, researches buyers, matches requirements against internal CVs/projects/capabilities, and prepares evidence-backed PowerPoint and PDF proposals. A Next.js dashboard displays persisted results; business decisions and orchestration live in n8n and PostgreSQL. The renderer creates editable native PPTX content and PDF files.
 
 For the Phase 2 submission, [docs/SUBMISSION.md](docs/SUBMISSION.md) maps every required item to its file. Start with the [architecture and pipeline diagrams](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md), [frontend guide](docs/frontend.md), and [test report with local evidence](docs/test-report.md). Existing production observations are dated historical records, not a fresh deployment verification.

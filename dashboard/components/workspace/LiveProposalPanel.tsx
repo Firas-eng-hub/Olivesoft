@@ -1,35 +1,47 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Check, Download, FileText, RotateCcw } from "lucide-react";
-import type { Lead } from "@/lib/types";
-import OliveMark from "@/components/brand/OliveMark";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Check, Download, RotateCcw } from "lucide-react";
+import type { Lead, LeadProposal } from "@/lib/types";
 import CanvaActions from "./CanvaActions";
 import FieldsToComplete from "./FieldsToComplete";
-import { proposalStageLabels, proposalStageOrder, proposalStatus, shortDate } from "./shared";
+import { RequirementsTable } from "./ProposalRail";
+import { longDate, proposalStageLabels, proposalStageOrder, proposalStatus, shortDate } from "./shared";
 
-function StageRail({ stage, failed }: { stage: string; failed: boolean }) {
+/** Generation progress as a plain vertical list: what is done, what is running, what is left. */
+function StageList({ stage, failed }: { stage: string; failed: boolean }) {
   const current = Math.max(0, proposalStageOrder.indexOf(stage));
   const steps = proposalStageOrder.slice(0, -1);
-  return <ol className="stage-rail" aria-label="Generation progress">
+  return <ol className="pp-stages" aria-label="Generation progress">
     {steps.map((step, index) => {
       const state = index < current ? "done" : index === current ? (failed ? "failed" : "active") : "todo";
-      return <li key={step} className={state}><span className="stage-rail-dot">{state === "done" ? <Check size={11} /> : null}</span><span className="stage-rail-label">{proposalStageLabels[step]}</span></li>;
+      return <li key={step} data-state={state} aria-current={state === "active" ? "step" : undefined}>
+        <span className="pp-stage-mark">{state === "done" ? <Check size={11} aria-hidden="true" /> : null}</span>{proposalStageLabels[step]}
+      </li>;
     })}
   </ol>;
 }
 
-/** Visible progress for anything that takes more than a moment: spinner, plain words and a moving bar. */
-export function Loader({ title, detail }: { title: string; detail?: string }) {
-  return <div className="loader" role="status" aria-live="polite">
-    <span className="loader-spinner" aria-hidden="true" />
-    <div><strong>{title}</strong>{detail && <small>{detail}</small>}</div>
-    <span className="loader-bar" aria-hidden="true"><i /></span>
-  </div>;
+/** Organisation, tender and status on the left; the files and the one retry on the right. */
+export function FocusHead({ lead, p, draft, onDownload, onRetry }: { lead: Lead; p: LeadProposal | null | undefined; draft?: boolean; onDownload: (kind: "pdf" | "pptx") => void; onRetry?: () => void }) {
+  const tone = p?.state === "ready" ? "green" : p?.state === "failed" ? "red" : p ? "amber" : "muted";
+  const facts = [lead.score !== null ? `Fit ${lead.score}%` : null, lead.deadline ? `Deadline ${longDate(lead.deadline)}` : null, p?.language ? p.language.toUpperCase() : null, p?.updatedAt ? `Updated ${shortDate(p.updatedAt)}` : null].filter(Boolean);
+  return <header className="pp-head2">
+    <div>
+      <h2>{lead.organization}{draft && <span className="draft-badge">Draft</span>}</h2>
+      <p className="pp-tender">{lead.title}</p>
+      <p className="pp-meta"><span className={`dot dot-${tone}`} aria-hidden="true" /><strong>{draft && p ? `Draft · ${proposalStatus(lead, p)}` : proposalStatus(lead, p)}</strong>{facts.length > 0 && <span>{facts.join(" · ")}</span>}</p>
+    </div>
+    <div className="btn-row">
+      {p?.state === "failed" && onRetry && <button type="button" className="pp-primary" onClick={onRetry}><RotateCcw size={15} /> Retry</button>}
+      <button type="button" className="btn btn-ghost btn-sm" disabled={!p?.pdfId} onClick={() => onDownload("pdf")}><Download size={15} /> PDF</button>
+      <button type="button" className="btn btn-ghost btn-sm" disabled={!p?.pptxId} onClick={() => onDownload("pptx")}><Download size={15} /> PPTX</button>
+    </div>
+  </header>;
 }
 
-/** Real generated proposal (accept flow) or automatic draft (fit above 70%): inline PDF preview, downloads, status, retry. */
-export default function LiveProposalPanel({ lead, onDownload, onRetry, variant = "accepted" }: { lead: Lead; onDownload: (kind: "pdf" | "pptx") => void; onRetry: () => void; variant?: "accepted" | "draft" }) {
+/** Real generated proposal (accept flow) or automatic draft (fit above 70%): header, inline PDF preview, and the checks to run before sending. */
+export default function LiveProposalPanel({ lead, onDownload, onRetry, variant = "accepted", children }: { lead: Lead; onDownload: (kind: "pdf" | "pptx") => void; onRetry: () => void; variant?: "accepted" | "draft"; children?: ReactNode }) {
   const p = variant === "draft" ? lead.draft : lead.proposal;
   const draft = variant === "draft";
   const ready = p?.state === "ready";
@@ -46,47 +58,41 @@ export default function LiveProposalPanel({ lead, onDownload, onRetry, variant =
       .catch(() => { if (!controller.signal.aborted) setPreview({ url: null, error: true }); });
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
   }, [lead.id, ready, p?.pdfId, draft, filesVersion]);
-  const kicker = p?.state === "failed" ? "Generation failed" : draft ? "Automatic draft" : "Generating";
-  const loading = ready ? !preview.error : p?.state !== "failed";
-  const loadingTitle = ready ? "Loading the preview…" : draft ? "Preparing the draft…" : "Generating the proposal…";
-  const loadingDetail = ready ? "Fetching the PDF from secure storage. This takes a few seconds." : "This usually takes under a minute. It keeps running if you leave this page.";
-  return <div className="panel proposal-preview">
-    {ready && preview.url
-      ? <iframe className="proposal-pdf" title={`Proposal for ${lead.organization}`} src={preview.url} />
-      : <div className={`preview-slide${!ready && p?.state !== "failed" ? " working" : ""}`}>
-        <div className="preview-top"><OliveMark size={20} /><span>OliveSoft / Proposal</span></div>
-        <div className="preview-body">
-          {loading ? <Loader title={loadingTitle} detail={loadingDetail} /> : <span className="eyebrow">{ready ? "Preview unavailable" : kicker}</span>}
-          <h3>{lead.organization}</h3>
-          <p>{lead.title}</p>
-          {!ready && p && <StageRail stage={p.stage} failed={p.state === "failed"} />}
-          {!ready && !p && <small>{proposalStatus(lead, p)}</small>}
-        </div>
-      </div>}
-    <div className="preview-actions">
-      <div>
-        <strong>{draft ? (ready ? "Automatic draft" : "Draft in progress") : ready ? "Generated proposal" : "Proposal in progress"}{draft && <span className="draft-badge">Draft</span>}</strong>
-        <span>{draft ? "Default guidance, no acceptance yet · " : ""}{proposalStatus(lead, p)}{p?.language ? ` · ${p.language.toUpperCase()}` : ""}{p?.updatedAt ? ` · ${shortDate(p.updatedAt)}` : ""}</span>
+  const failed = p?.state === "failed";
+  return <>
+    <FocusHead lead={lead} p={p} draft={draft} onDownload={onDownload} onRetry={onRetry} />
+    <div className="pp-body">
+      <div className="pp-main">
+        {ready && preview.url
+          ? <iframe className="pp-pdf" title={`Proposal for ${lead.organization}`} src={preview.url} />
+          : ready && !preview.error
+            ? <div className="pp-skeleton" role="status" aria-live="polite"><strong>Loading the preview</strong><span>Fetching the PDF from secure storage. This takes a few seconds.</span></div>
+            : ready
+              ? <div className="pp-card pp-notice" role="alert"><h3>Preview unavailable</h3><p>The PDF could not be loaded here. Download it with the PDF button above.</p></div>
+              : <div className="pp-card pp-progress" role={failed ? "alert" : "status"} aria-live="polite">
+                <h3>{failed ? `Generation stopped while ${(proposalStageLabels[p?.stage ?? ""] ?? "working").toLowerCase()}` : draft ? "Preparing the draft" : "Generating the proposal"}</h3>
+                <p>{failed ? `${p?.error ? `${p.error}. ` : ""}Use Retry to run it again. Files from earlier runs are not changed.` : "This usually takes under a minute. It keeps running if you leave this page."}</p>
+                {p && <StageList stage={p.stage} failed={failed} />}
+              </div>}
       </div>
-      <div className="btn-row">
-        {p?.state === "failed" && <button className="btn btn-ghost btn-sm" onClick={onRetry}><RotateCcw size={15} /> Retry</button>}
-        <button className="btn btn-ghost btn-sm" disabled={!p?.pdfId} onClick={() => onDownload("pdf")}><Download size={15} /> PDF</button>
-        <button className="btn btn-ghost btn-sm" disabled={!p?.pptxId} onClick={() => onDownload("pptx")}><Download size={15} /> PPTX</button>
-      </div>
+      <aside className="pp-rail" aria-label="Before you send">
+        {ready && <FieldsToComplete fields={p?.fieldsToComplete ?? []} organization={lead.organization} />}
+        {children}
+        {ready && <CanvaActions leadId={lead.id} variant={variant} onSynced={reloadFiles} />}
+      </aside>
     </div>
-    {ready && <CanvaActions leadId={lead.id} variant={variant} onSynced={reloadFiles} />}
-    {ready && <FieldsToComplete fields={p?.fieldsToComplete ?? []} organization={lead.organization} />}
-  </div>;
+  </>;
 }
 
-export function ProposalFiles({ lead, onDownload }: { lead: Lead; onDownload: (kind: "pdf" | "pptx") => void }) {
-  return <div className="panel proposal-empty">
-    <span className="empty-icon"><FileText size={24} /></span>
-    <h3>{lead.title}</h3>
-    <p>{lead.artifacts.length ? "Download the saved files to review this proposal." : "No proposal has been generated yet. Accept the opportunity to start generation."}</p>
-    <div className="btn-row">
-      <button className="btn btn-ghost btn-sm" disabled={!lead.artifacts.some((item) => item.kind === "pdf")} onClick={() => onDownload("pdf")}><Download size={15} /> PDF</button>
-      <button className="btn btn-ghost btn-sm" disabled={!lead.artifacts.some((item) => item.kind === "pptx")} onClick={() => onDownload("pptx")}><Download size={15} /> PPTX</button>
+/** An opportunity with no generated proposal: what the decision rests on, and any saved files. */
+export function ProposalFiles({ lead, onDownload, children }: { lead: Lead; onDownload: (kind: "pdf" | "pptx") => void; children?: ReactNode }) {
+  const pdf = lead.artifacts.some((item) => item.kind === "pdf"), pptx = lead.artifacts.some((item) => item.kind === "pptx");
+  const files = { ...({ id: null, state: pdf || pptx ? "ready" : "queued", stage: "", error: null, language: null, pptxId: pptx ? "x" : null, pdfId: pdf ? "x" : null, updatedAt: null } as LeadProposal) };
+  return <>
+    <FocusHead lead={lead} p={pdf || pptx ? files : null} onDownload={onDownload} />
+    <div className="pp-body">
+      <div className="pp-main"><RequirementsTable lead={lead} /></div>
+      <aside className="pp-rail" aria-label="Decision">{children}</aside>
     </div>
-  </div>;
+  </>;
 }
