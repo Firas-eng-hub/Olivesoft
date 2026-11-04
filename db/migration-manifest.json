@@ -41,6 +41,7 @@
     "migrations/034_template_v2_0_1.sql",
     "migrations/035_template_v2_1_0.sql",
     "migrations/036_lockdown_anon_authenticated.sql",
-    "migrations/037_pin_function_search_path.sql"
+    "migrations/037_pin_function_search_path.sql",
+    "migrations/038_knowledge_doc_type_guard.sql"
   ]
 }
