@@ -97,7 +97,7 @@ test('a tender deck follows the 14-section order, with fields instead of draft w
   const matrix = r.slides.filter(s => s.purpose === 'appendix' && !s.layout);
   assert.deepEqual(matrix.flatMap(s => s.requirementIds), ['req-1', 'req-2', 'req-3', 'req-4']);
   const rows = matrix.flatMap(s => Array.from({length: s.body.length / 4}, (_, i) => s.body.slice(i * 4, i * 4 + 4)));
-  assert.deepEqual(rows.map(x => x[3]), ['Conforme', 'Conforme', 'Partiellement conforme', '[STATUT]']);
+  assert.deepEqual(rows.map(x => x[3]), ['Conforme', 'Conforme', '[STATUT]', '[STATUT]']);
   assert.equal(rows[2][2], '[PREUVE – EX-03]');
   assert.equal(rows[3][1], '[RÉPONSE – EX-04]');
   assert.equal(r.slides.find(s => s.purpose === 'risk').body.length / 5, 4);
@@ -162,4 +162,15 @@ test('strategy keeps only cited durations, CV-backed profiles and comparable pro
   assert.equal(st.sections.references.length, 1);
   assert.equal(st.sections.responses[0].proof, null);
   assert.ok(st.warnings.some(w => w === 'RESPONSE_PENDING:req-4'));
+});
+
+test('a tender response is Covered only with a knowledge citation and a supported judgment, whatever the model claims', () => {
+  const c = context(), catalog = agents.agentCatalog(c);
+  const claims = (patch) => JSON.stringify({ ...strategy(), responses: [
+    { requirementId: 'req-1', text: 'Nous construisons l’ingestion et l’entrepôt cloud.', proof: null, compliance: 'full', sourceIds: patch.req1 },
+    { requirementId: 'req-2', text: 'Nous orchestrons les pipelines avec Airflow.', proof: null, compliance: 'full', sourceIds: patch.req2 }] });
+  const status = (patch) => Object.fromEntries(agents.agentStrategy(catalog, claims(patch)).sections.responses.map(r => [r.requirementId, r.status]));
+  assert.equal(status({ req1: [P13], req2: [P13] })['req-1'], 'Covered', 'cited and judged supported stays Covered');
+  assert.equal(status({ req1: ['src-1'], req2: ['src-1'] })['req-1'], 'Requires User Input', 'a full claim with no knowledge citation is not Covered');
+  assert.equal(status({ req1: [], req2: [] })['req-2'], 'Requires User Input');
 });

@@ -84,6 +84,10 @@ const VALIDATE = String.raw`// Pair each model answer with its own notice (paire
 const sources=$('Drop known candidates').all();
 const norm=s=>String(s??'').replace(/\s+/g,' ').trim().toLowerCase();
 const KINDS=['skill','technology','deliverable','certification','staffing','reference','other'];
+const MODAL=/(^|[^a-z])(must|shall|required?|mandatory|minimum|obligatoires?|doivent|doit|exig[ée]e?s?|requis(?:e|es)?|imp[ée]ratif)([^a-z]|$)/i;
+// A label is kept only when it shares a word stem (first 5 letters, 4+ letters long) with its own quote.
+const stems=s=>new Set((norm(s).match(/[a-zà-ÿ]{4,}/g)??[]).map(w=>w.slice(0,5)));
+const related=(label,quote)=>{const q=stems(quote);return [...stems(label)].some(w=>q.has(w));};
 return $input.all().map((item,i)=>{
   const src=sources[item.pairedItem?.item??i]?.json??{};
   let out={};
@@ -95,8 +99,9 @@ return $input.all().map((item,i)=>{
     if(!r||typeof r!=='object')return [];
     const label=String(r.label??'').replace(/\s+/g,' ').trim().slice(0,300),quote=String(r.quote??'').replace(/\s+/g,' ').trim();
     if(label.length<4||quote.length<4||quote.length>500||!body.includes(norm(quote))||seen.has(norm(label)))return [];
+    if(!related(label,quote))return [];
     seen.add(norm(label));
-    return [{label,quote,mandatory:r.mandatory===true,kind:KINDS.includes(r.kind)?r.kind:'other'}];
+    return [{label,quote,mandatory:r.mandatory===true&&MODAL.test(quote),kind:KINDS.includes(r.kind)?r.kind:'other'}];
   }).slice(0,15);
   const org=String(out.organization??'').trim();
   const organization=(src.organization==='Review source'&&org&&body.includes(norm(org))?org:src.organization).slice(0,120);
@@ -105,7 +110,8 @@ return $input.all().map((item,i)=>{
   const deadline=validDate&&(text.includes(date)||src.source==='ted'&&src.deadline===date)?date:null;
   const deadline_kind=deadline?(src.deadline===deadline&&src.deadline_kind?src.deadline_kind:'tender'):null;
   const language=src.language??(/^[a-z]{2}$/.test(String(out.language??''))?out.language:null);
-  const it_relevant=typeof out.it_relevant==='boolean'?out.it_relevant:null;
+  const relQuote=String(out.relevance_quote??'').replace(/\s+/g,' ').trim();
+  const it_relevant=typeof out.it_relevant==='boolean'&&relQuote.length>=4&&relQuote.length<=500&&body.includes(norm(relQuote))?out.it_relevant:null;
   return {json:{...src,organization,deadline,deadline_kind,language,it_relevant,requirements,extraction_evidence:requirements.map(r=>({quote:r.quote,source_url:src.source_url}))},pairedItem:{item:i}};
 });`;
 

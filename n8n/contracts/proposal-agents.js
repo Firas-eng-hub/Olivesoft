@@ -489,7 +489,7 @@ function agentStrategyTender(catalog,v) {
   const r=byId.get(req.id),c=r?claim('responses',{text:r.text,sourceIds:Array.isArray(r.sourceIds)?r.sourceIds:null},false):null;
   const kb=(c?.sourceIds??[]).filter(id=>id.startsWith('kb:'));
   const proof=c&&kb.length?part('responses',r.proof,kb,L.proof):null;
-  const status=!c?'Requires User Input':r.compliance==='partial'?'Partially Covered':'Covered';
+  const status=!c?'Requires User Input':kb.length&&req.oliveSoft?.status==='supported'&&r.compliance!=='partial'?'Covered':kb.length?'Partially Covered':'Requires User Input';
   if(!c)warnings.push('RESPONSE_PENDING:'+req.id);
   return {requirementId:req.id,mandatory:req.mandatory,label:req.text,text:c?.text??null,proof,status,
    sourceIds:[...new Set([...req.sourceIds,...(c?.sourceIds??[])])]};
