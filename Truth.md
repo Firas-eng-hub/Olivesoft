@@ -1,4 +1,4 @@
-# OliveSoft — RFP Intelligence · Project Plan
+# OliveBranch — RFP Intelligence · Project Plan
 
 > 📌 **Single source of truth for progress.** This page is updated via Notion MCP as work lands. Source of content: `plan-n8n.md` (2026-09-23, post-mentor-review).
 **Deadlines:** MVP **Oct 1, 2026** · submission **Oct 19, 2026** · final package **Nov 1, 2026** (Dhiya to confirm against the official brief).

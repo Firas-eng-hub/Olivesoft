@@ -1,14 +1,16 @@
-# OliveSoft
+# OliveBranch
 
 **From public tender to evidence-backed proposal.**
 
-OliveSoft helps bid teams discover IT opportunities, research buyers, match requirements against internal knowledge, and prepare editable PowerPoint and PDF proposals for review.
+OliveBranch helps bid teams discover IT opportunities, research buyers, match requirements against internal knowledge, and prepare editable PowerPoint and PDF proposals for review.
 
 [Open the application](https://olivesoft-lime.vercel.app/) · [Full documentation](docs/current-system.md) · [Documentation index](docs/README.md)
 
 ## Project context
 
-OliveSoft is built by team **Intgrale IT** for the OliveSoft challenge of **CSTAM 3.0** (reference `CSTAM-OliveSoft`: Automated RFP Intelligence and Commercial Proposal Generation System), mentored by Khalil Masmoudi and Bilel Djemel. The final-phase technical report and demonstration video are delivered separately from this repository.
+OliveBranch is a feature for the startup OliveSoft, built by team **Integrale IT** for the OliveSoft challenge of **CSTAM 3.0** (reference `CSTAM-OliveSoft`: Automated RFP Intelligence and Commercial Proposal Generation System), mentored by Khalil Masmoudi and Bilel Djemel. The final-phase technical report and demonstration video are delivered separately from this repository.
+
+**A note on names.** The product is **OliveBranch**. **OliveSoft** is the company it is built for: proposals are written as OliveSoft (bidder, brand template, logo). Technical identifiers created before the rename keep their original names so the live system keeps working: the webhook base `/webhook/olivesoft/v1`, the `OLIVESOFT_*` environment variables, the Qdrant collection `olivesoft_knowledge`, the `olivesoft-*` storage buckets, the n8n credentials named `OliveSoft ...` and the Vercel project names.
 
 ## Explore the application
 

@@ -39,7 +39,7 @@ function Nav() {
   }, [open]);
   return <>
     <motion.nav className="lp-nav" aria-label="Main" initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>
-      <Link href="/" className="lp-nav-brand" aria-current="page" aria-label="OliveSoft home"><Wordmark size={24} tagline={false} /></Link>
+      <Link href="/" className="lp-nav-brand" aria-current="page" aria-label="OliveBranch home"><Wordmark size={24} tagline={false} /></Link>
       <div className="lp-nav-links">{navLinks.map((link) => <a key={link.href} href={link.href} className="title-4">{link.label}</a>)}</div>
       <Link href="/workspace" className="lp-btn lp-btn-primary button-sm lp-nav-cta">Open the workspace</Link>
       <button className={`lp-burger${open ? " open" : ""}`} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="lp-menu" onClick={() => setOpen((value) => !value)}><span /><span /></button>
@@ -89,7 +89,7 @@ function Hero() {
           })}{lineIndex === 0 && <br />}</span>)}
         </h1>
         <motion.p className="body-3 lp-hero-sub" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.7, ease }}>
-          OliveSoft reads public tender sources every morning, scores each notice against your own CVs and references, and drafts an editable proposal once your team says yes.
+          OliveBranch reads public tender sources every morning, scores each notice against your own CVs and references, and drafts an editable proposal once your team says yes.
         </motion.p>
         <motion.div className="lp-hero-actions" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.85, ease }}>
           <MagneticCta href="/workspace">Open the workspace <ArrowRightIcon size={18} weight="bold" /></MagneticCta>
@@ -125,7 +125,7 @@ function TaglineReveal() {
     return () => observer.disconnect();
   }, [reduce]);
   let index = 0;
-  return <section className="lp-section lp-tagline" aria-label="What OliveSoft promises">
+  return <section className="lp-section lp-tagline" aria-label="What OliveBranch promises">
     <h2 ref={ref} className={`heading-2 lp-tagline-text${reduce ? " still" : ""}`}>
       {taglineLines.map((line, lineIndex) => <span key={line} className="tag-line">
         {line.split(" ").map((word) => <span key={`${word}-${index}`} className="tag-word" data-i={index++}>{word} </span>)}
@@ -204,7 +204,7 @@ function Facts() {
 }
 
 const faqs = [
-  { q: "Which tender sources does OliveSoft read?", a: "TED, BOAMP, Find a Tender and HAICOP. The scan runs every morning, and notices without a deadline or usable requirements are held for review with the reason." },
+  { q: "Which tender sources does OliveBranch read?", a: "TED, BOAMP, Find a Tender and HAICOP. The scan runs every morning, and notices without a deadline or usable requirements are held for review with the reason." },
   { q: "How is the fit score calculated?", a: "From the requirement matrix. Each requirement is judged against your documents, and mandatory requirements count double." },
   { q: "What happens to notices below 70%?", a: "They stay in Opportunities with their score. Anyone on the team can add one to the pipeline by hand." },
   { q: "Does it ever invent qualifications?", a: "No. When the evidence is missing the answer is unknown, and slides that depend on missing information say Requires User Input." },
@@ -278,7 +278,7 @@ export default function Landing() {
       <footer className="lp-footer">
         <Wordmark size={20} tagline={false} />
         <nav aria-label="Footer"><Link href="/workspace" className="body-6">Workspace</Link><Link href="/proposals" className="body-6">Proposal studio</Link><a href="#faq" className="body-6">FAQ</a></nav>
-        <span className="caption-5 lp-muted">© {new Date().getFullYear()} OliveSoft</span>
+        <span className="caption-5 lp-muted">© {new Date().getFullYear()} OliveBranch</span>
       </footer>
     </div>
   </MotionConfig>;

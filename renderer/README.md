@@ -1,4 +1,4 @@
-# OliveSoft proposal renderer
+# OliveBranch proposal renderer
 
 This is a separate Vercel project with root directory `renderer/`. It formats the validated proposal payload from n8n as a native, editable PPTX using PptxGenJS and a readable PDF using pdf-lib. It makes no research, matching, pricing, staffing, or tender selection decisions. Google Drive, Google Slides, and Gotenberg are not used because the web apps deploy on Vercel.
 

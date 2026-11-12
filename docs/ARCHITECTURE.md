@@ -1,4 +1,4 @@
-# OliveSoft architecture
+# OliveBranch architecture
 
 Updated 2026-11-04 against pulled source `9b1ea2e`. Start with the [complete current-system guide](current-system.md) for actual UI usage and deployment distinctions. The [read-only n8n observations](test-evidence/2026-11-04-documentation/workflow-observations.json) record the visible inventory and ten published graph reads. Other production observations below retain their original dates; no fresh business execution or hosted browser check was performed. Transport contracts are in the [API reference](api-reference.md).
 

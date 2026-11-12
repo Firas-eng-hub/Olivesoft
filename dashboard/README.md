@@ -1,6 +1,6 @@
-# OliveSoft dashboard
+# OliveBranch dashboard
 
-Next.js dashboard for OliveSoft's internal bid team. All views display persisted live results; no mock records, simulated jobs, local demo cache, sample downloads, or illustrative proposal covers are loaded.
+Next.js dashboard for the OliveSoft internal bid team. All views display persisted live results; no mock records, simulated jobs, local demo cache, sample downloads, or illustrative proposal covers are loaded.
 
 ## Run and deploy
 

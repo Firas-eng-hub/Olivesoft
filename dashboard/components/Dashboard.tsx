@@ -394,7 +394,7 @@ export default function Dashboard() {
           onRetryProposal={(lead) => void retryProposal(lead)} onRetryDraft={(lead) => void retryDraft(lead)} />}
         {view === "activity" && <ActivityView jobs={jobs} leads={allLeads} live={live} onRefresh={() => void refreshLive()} onOpen={(id) => void openLead(id)} />}
       </main>
-      <footer className="main-footer"><span>© {currentYear} OliveSoft</span></footer>
+      <footer className="main-footer"><span>© {currentYear} OliveBranch</span></footer>
     </div>
     {accepting && <AcceptanceDialog key={accepting.id} lead={accepting} available={acceptingAvailable} onClose={() => setAcceptingLeadId(null)} onSave={(guidance) => acceptOpportunity(accepting, guidance)} />}
     {showModal && <NewTenderModal onClose={() => { setShowModal(false); setSelectedDiscovery(null); }} onCreate={createTender} discovery={selectedDiscovery} />}

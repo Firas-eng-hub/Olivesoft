@@ -1,6 +1,6 @@
 # Architecture
 
-OliveSoft finds public IT tenders, researches the buyer, checks each tender requirement against the company's own CVs, project references and stacks, and produces an editable proposal (PPTX and PDF) for a human to review. It never submits a bid or sends email.
+OliveBranch finds public IT tenders, researches the buyer, checks each tender requirement against the company's own CVs, project references and stacks, and produces an editable proposal (PPTX and PDF) for a human to review. It never submits a bid or sends email.
 
 ## The three deployables
 

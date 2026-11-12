@@ -1,8 +1,8 @@
-# OliveSoft: complete system and feature guide
+# OliveBranch: complete system and feature guide
 
 **As of 2026-11-04 · source baseline `9b1ea2e` · latest `origin/main` pulled before writing.**
 
-This is the main guide to what OliveSoft does, what the current app actually uses, how its parts connect, and what remains unverified. It covers the public website, team workspace, proposal studio, workflows, database, retrieval, generation, Canva, configuration, testing and operations. [Truth.md](../Truth.md) remains the progress ledger; this guide explains the current implementation rather than replacing review or release approval.
+This is the main guide to what OliveBranch does, what the current app actually uses, how its parts connect, and what remains unverified. It covers the public website, team workspace, proposal studio, workflows, database, retrieval, generation, Canva, configuration, testing and operations. [Truth.md](../Truth.md) remains the progress ledger; this guide explains the current implementation rather than replacing review or release approval.
 
 ## Contents
 
@@ -29,7 +29,7 @@ This is the main guide to what OliveSoft does, what the current app actually use
 
 ## 1. Current situation
 
-OliveSoft has a connected tender qualification and proposal application. The current source has a public landing page at `/`, the shared team workspace at `/workspace`, and the separate proposal studio at `/proposals`. Business processing lives in n8n and SQL; editable PPTX and independently composed PDF files come from a separate JavaScript renderer. The workspace has **no seeded demo fallback**. The landing page includes labelled illustrative product interactions, which do not create real leads.
+OliveBranch has a connected tender qualification and proposal application. The current source has a public landing page at `/`, the shared team workspace at `/workspace`, and the separate proposal studio at `/proposals`. Business processing lives in n8n and SQL; editable PPTX and independently composed PDF files come from a separate JavaScript renderer. The workspace has **no seeded demo fallback**. The landing page includes labelled illustrative product interactions, which do not create real leads.
 
 ### What was checked for this guide
 
@@ -64,7 +64,7 @@ OliveSoft has a connected tender qualification and proposal application. The cur
 
 ## 2. Product and architecture
 
-OliveSoft helps an internal bid team find IT procurement notices, understand the buyer, compare requirements with internal evidence, decide which opportunities to pursue, and prepare proposals for human review. A fit score measures internal evidence coverage; it is not a prediction of winning or legal compliance.
+OliveBranch helps an internal bid team find IT procurement notices, understand the buyer, compare requirements with internal evidence, decide which opportunities to pursue, and prepare proposals for human review. A fit score measures internal evidence coverage; it is not a prediction of winning or legal compliance.
 
 ```mermaid
 flowchart LR
