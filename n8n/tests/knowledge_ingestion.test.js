@@ -90,3 +90,12 @@ test('revision guard rejects missing registration, workflow graph is credential-
  require('../scripts/export_codex_knowledge').generate();require('../scripts/rag_benchmark').generate();
  assert.deepEqual(files.map(f=>fs.readFileSync(path.join(root,'n8n/workflows',f),'utf8')),before);
 });
+
+test('a different document type or an empty slug can no longer silently supersede another document',()=>{
+ const next=node(upload,'Next version');
+ assert.match(next.parameters.query,/bool_or\(asset_type <> \$2\)/,'a doc_id already used by another asset type yields no version (the insert fails closed)');
+ assert.equal(next.parameters.options.queryReplacement,'={{ $json.doc_id }},={{ $json.asset_type }}');
+ const blank=intake('cv','','100','______.pdf');
+ assert.match(blank.doc_id,/^doc-[0-9a-f]+$/,'a name that slugs to nothing no longer becomes the shared id "doc"');
+ assert.notEqual(blank.doc_id,'doc');
+});

@@ -24,8 +24,8 @@ const groups: Array<{ tone: Tone; title: string }> = [
   { tone: "muted", title: "Awaiting your decision" },
 ];
 
-export default function ProposalsView({ leads, jobs, selected, selectedId, live, password, onSelect, onAccept, onDownload, onDownloadDraft, onDownloadSaved, onRetryProposal, onRetryDraft }: {
-  leads: Lead[]; jobs: Job[]; selected: Lead | undefined; selectedId: string; live: boolean; password: string;
+export default function ProposalsView({ leads, jobs, selected, selectedId, live, onSelect, onAccept, onDownload, onDownloadDraft, onDownloadSaved, onRetryProposal, onRetryDraft }: {
+  leads: Lead[]; jobs: Job[]; selected: Lead | undefined; selectedId: string; live: boolean;
   onSelect: (id: string) => void; onAccept: (id: string) => void;
   onDownload: (lead: Lead, kind: "pdf" | "pptx") => void; onDownloadDraft: (lead: Lead, kind: "pdf" | "pptx") => void; onDownloadSaved: (kind: "pdf" | "pptx") => void;
   onRetryProposal: (lead: Lead) => void; onRetryDraft: (lead: Lead) => void;
@@ -71,9 +71,9 @@ export default function ProposalsView({ leads, jobs, selected, selectedId, live,
       <section className="pp-focus" aria-label="Proposal preview">
         {selected && showFocus
           ? live && (selected.proposal || selected.acceptedAt)
-            ? <LiveProposalPanel key={`${selected.id}-p`} lead={selected} password={password} onDownload={(kind) => onDownload(selected, kind)} onRetry={() => onRetryProposal(selected)}>{rail}</LiveProposalPanel>
+            ? <LiveProposalPanel key={`${selected.id}-p`} lead={selected} onDownload={(kind) => onDownload(selected, kind)} onRetry={() => onRetryProposal(selected)}>{rail}</LiveProposalPanel>
             : live && selected.draft
-              ? <LiveProposalPanel key={`${selected.id}-d`} variant="draft" lead={selected} password={password} onDownload={(kind) => onDownloadDraft(selected, kind)} onRetry={() => onRetryDraft(selected)}>{rail}</LiveProposalPanel>
+              ? <LiveProposalPanel key={`${selected.id}-d`} variant="draft" lead={selected} onDownload={(kind) => onDownloadDraft(selected, kind)} onRetry={() => onRetryDraft(selected)}>{rail}</LiveProposalPanel>
               : <ProposalFiles lead={selected} onDownload={onDownloadSaved}>{rail}</ProposalFiles>
           : <div className="pp-card pp-empty">
             <h2>{items.length ? "Select a proposal" : "No proposals yet"}</h2>

@@ -7,6 +7,8 @@ import type { DiscoveryItem } from "@/components/Discovery";
 export type TenderInput = { title: string; organization: string; summary: string; deadline: string; requirements?: string[]; source?: "manual" | "ted" | "tavily" | "serpapi"; sourceUrl?: string; file?: File | null };
 const tenderFileTypes = ["pdf", "docx", "txt"];
 const tenderFileMax = 10 * 1024 * 1024;
+// Off until workflow 27, migration 031 and Storage CORS for the dashboard origin are live (handover finding O-H1).
+const TENDER_FILE_UPLOAD = false;
 
 /** Keeps Escape and Tab inside an open dialog and restores focus on close. */
 export function useDialogFocus(dialogRef: React.RefObject<HTMLDivElement | null>, onClose: () => void) {
@@ -64,7 +66,7 @@ export default function NewTenderModal({ onClose, onCreate, discovery }: { onClo
         <div>
           <span className="eyebrow">New opportunity</span>
           <h2 id="modal-title">Add an opportunity</h2>
-          <p>{discovery ? "Check the source and correct these fields before submitting." : "Enter the details or attach the tender file."}</p>
+          <p>{discovery ? "Check the source and correct these fields before submitting." : TENDER_FILE_UPLOAD ? "Enter the details or attach the tender file." : "Enter the details from the tender notice."}</p>
           {trimNotes && <p className="field-note">{trimNotes}</p>}
           {discovery && <a className="text-link" href={discovery.url} target="_blank" rel="noopener noreferrer">Open original notice <ArrowUpRight size={15} /></a>}
         </div>
@@ -89,7 +91,7 @@ export default function NewTenderModal({ onClose, onCreate, discovery }: { onClo
           <textarea value={form.summary} onChange={(event) => setForm({ ...form, summary: event.target.value })} onBlur={touch("summary")} placeholder="What is the organization looking to achieve?" rows={3} maxLength={700} required={!file} aria-invalid={touched.summary && invalidSummary} aria-describedby={touched.summary && invalidSummary ? "tender-summary-hint" : undefined} />
           {touched.summary && invalidSummary && <span id="tender-summary-hint" className="field-hint">At least 12 characters</span>}
         </label>
-        {!discovery && <label>Tender file (optional)
+        {TENDER_FILE_UPLOAD && !discovery && <label>Tender file (optional)
           <span className={`file-drop${file ? " has-file" : ""}${invalidFile ? " invalid" : ""}`}>
             <FileUp size={18} />
             <span>{file ? file.name : "Drop or choose a PDF, DOCX or TXT"}</span>

@@ -1,4 +1,5 @@
 import { authorized, n8nConfig, n8nRequest, N8nRequestError } from "@/lib/n8n-server";
+import { overBudget } from "@/lib/request-limit";
 import { randomUUID } from "node:crypto";
 import { checkTenderFile, checkTenderMeta, forwardTenderFile, TENDER_FILE_MAX } from "@/lib/tender-file";
 
@@ -8,6 +9,8 @@ export async function POST(request: Request) {
   const config = n8nConfig();
   if (!config) return Response.json({ error: "Opportunity intake is not configured." }, { status: 503 });
   if (!authorized(request, config.teamPassword)) return Response.json({ error: "Workspace access denied." }, { status: 401 });
+  const limited = overBudget(request, "tenders", 60, 10 * 60 * 1000);
+  if (limited) return limited;
   if (request.headers.get("content-type")?.startsWith("multipart/form-data")) return fileIntake(request, config);
   let body: unknown;
   try { body = await request.json(); } catch { return Response.json({ error: "Invalid request." }, { status: 400 }); }

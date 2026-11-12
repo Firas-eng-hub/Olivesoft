@@ -1,4 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
+import { sessionAuthorized } from "@/lib/proposal-session";
+import { createHash } from "node:crypto";
+import { checkZipBounds } from "@/lib/zip-bounds";
 
 export const runtime = "nodejs";
 
@@ -10,12 +12,6 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   txt: "text/plain",
 };
 
-function safeEqual(actual: string, expected: string) {
-  const a = Buffer.from(actual);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 function failure(message: string, status: number) {
   return Response.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -25,7 +21,7 @@ export async function POST(request: Request) {
   const webhookUrl = process.env.OLIVESOFT_N8N_UPLOAD_URL;
   const apiKey = process.env.OLIVESOFT_N8N_UPLOAD_API_KEY;
   if (!password || !webhookUrl || !apiKey) return failure("Upload integration is not configured.", 503);
-  if (!safeEqual(request.headers.get("x-olivesoft-upload-password") ?? "", password)) return failure("Upload access denied.", 401);
+  if (!sessionAuthorized(request, password)) return failure("Upload access denied.", 401);
 
   const requestSize = Number(request.headers.get("content-length") ?? 0);
   if (requestSize > MAX_REQUEST_BYTES) return failure("File is too large.", 413);
@@ -38,13 +34,17 @@ export async function POST(request: Request) {
   if (!(file instanceof File) || !["cv", "expertise", "project", "client", "tool"].includes(String(kind))) return failure("File and category are required.", 400);
   if (file.size === 0 || file.size > MAX_FILE_BYTES) return failure("File must be between 1 byte and 4 MB.", 413);
 
-  const filename = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 120);
+  const filename = file.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 120);
   const extension = filename.split(".").pop()?.toLowerCase() ?? "";
+  // A name with no ASCII letters or digits would collapse to the same document id for every file; derive a stable one from the original name.
+  const slugBase = filename.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const docIdHeader: Record<string, string> = slugBase ? {} : { "x-olivesoft-doc-id": `doc-${createHash("sha256").update(file.name.normalize("NFC")).digest("hex").slice(0, 12)}` };
   const expectedMime = MIME_BY_EXTENSION[extension];
   if (!expectedMime || file.type !== expectedMime) return failure("Only PDF, DOCX, and TXT files are supported.", 415);
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (extension === "pdf" && new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return failure("Invalid PDF file.", 415);
   if (extension === "docx" && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) return failure("Invalid DOCX file.", 415);
+  if (extension === "docx" && !checkZipBounds(bytes).ok) return failure("Invalid DOCX file.", 415);
 
   let url: URL;
   try { url = new URL(webhookUrl); } catch { return failure("Upload destination is invalid.", 503); }
@@ -59,6 +59,7 @@ export async function POST(request: Request) {
         "content-length": String(bytes.length),
         "x-olivesoft-kind": String(kind),
         "x-olivesoft-filename": filename,
+        ...docIdHeader,
       },
       body: bytes,
       cache: "no-store",

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { sessionAuthorized } from "@/lib/proposal-session";
 
 export function n8nConfig() {
   const uploadUrl = process.env.OLIVESOFT_N8N_UPLOAD_URL;
@@ -11,10 +11,9 @@ export function n8nConfig() {
   return { origin: parsed.origin, apiKey, teamPassword, asyncIntake: process.env.OLIVESOFT_N8N_ASYNC_INTAKE === "1" };
 }
 
+/** Workspace routes accept only the signed session cookie from /api/proposals/session, never the raw team password. */
 export function authorized(request: Request, expected: string) {
-  const actual = Buffer.from(request.headers.get("x-olivesoft-upload-password") ?? "");
-  const target = Buffer.from(expected);
-  return actual.length === target.length && timingSafeEqual(actual, target);
+  return sessionAuthorized(request, expected);
 }
 
 export class N8nRequestError extends Error {

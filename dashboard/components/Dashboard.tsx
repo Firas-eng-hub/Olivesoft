@@ -52,8 +52,14 @@ export default function Dashboard() {
     fetch("/api/knowledge/status", { cache: "no-store" }).then(async (response) => {
       if (!response.ok) throw new Error("Could not verify the live connection.");
       const status = await response.json();
-      if (status.configured === true) setIntegration("locked");
-      else { setIntegration("unavailable"); setAccessError("The workspace is temporarily unavailable. Please try again shortly."); }
+      if (status.configured === true) {
+        // A valid sign-in cookie (12 h) skips the lock screen after a reload.
+        const session = await fetch("/api/proposals/session", { credentials: "same-origin", cache: "no-store" }).then((value) => value.json()).catch(() => null);
+        if (session?.authenticated === true) {
+          try { setData(await liveFetch() as DashboardData); setIntegration("live"); return; } catch { /* fall through to the lock screen */ }
+        }
+        setIntegration("locked");
+      } else { setIntegration("unavailable"); setAccessError("The workspace is temporarily unavailable. Please try again shortly."); }
     }).catch(() => { setIntegration("unavailable"); setAccessError("Could not verify the live connection. Please try again."); });
   }, []);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(timer); }, [toast]);
@@ -101,7 +107,7 @@ export default function Dashboard() {
 
   async function liveFetch(path = "/api/overview", init: RequestInit = {}) {
     if (init.method && init.method !== "GET") readEpoch.current++;
-    const response = await fetch(path, { ...init, headers: { "x-olivesoft-upload-password": workspacePassword, ...init.headers }, cache: "no-store" });
+    const response = await fetch(path, { ...init, credentials: "same-origin", cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw Object.assign(new Error(result.error || "Request failed. Please try again."), { code: result.code });
     return result;
@@ -110,7 +116,15 @@ export default function Dashboard() {
     event.preventDefault();
     if (!workspacePassword || accessBusy) return;
     setAccessBusy(true); setAccessError("");
-    try { const result = await liveFetch(); setData(result as DashboardData); setIntegration("live"); }
+    try {
+      const signIn = await fetch("/api/proposals/session", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: workspacePassword }) });
+      if (!signIn.ok) {
+        const { code } = await signIn.json().catch(() => ({ code: "" }));
+        throw new Error(code === "INVALID_SIGN_IN" ? "The team password is incorrect." : code === "TOO_MANY_ATTEMPTS" ? "Too many attempts. Please try again later." : "Sign-in is currently unavailable. Please try again.");
+      }
+      setWorkspacePassword("");
+      const result = await liveFetch(); setData(result as DashboardData); setIntegration("live");
+    }
     catch (cause) { setAccessError(cause instanceof Error ? cause.message : "Could not open workspace."); }
     finally { setAccessBusy(false); }
   }
@@ -299,7 +313,7 @@ export default function Dashboard() {
   }
   async function downloadProposal(lead: Lead, kind: "pdf" | "pptx", variant: "accepted" | "draft" = "accepted") {
     try {
-      const response = await fetch(`/api/leads/${encodeURIComponent(lead.id)}/proposal?kind=${kind}${variant === "draft" ? "&variant=draft" : ""}`, { headers: { "x-olivesoft-upload-password": workspacePassword }, cache: "no-store" });
+      const response = await fetch(`/api/leads/${encodeURIComponent(lead.id)}/proposal?kind=${kind}${variant === "draft" ? "&variant=draft" : ""}`, { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) throw new Error(`${kind.toUpperCase()} is not ready.`);
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a"); anchor.href = url; anchor.download = `OliveSoft_${variant === "draft" ? "Draft" : "Proposal"}_${lead.organization.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 60)}.${kind}`;
@@ -338,7 +352,7 @@ export default function Dashboard() {
     const artifact = selected?.artifacts.find((item) => item.kind === kind);
     if (!artifact) { setToast({ message: `${kind.toUpperCase()} is not ready.`, tone: "error" }); return; }
     try {
-      const response = await fetch(`/api/artifacts/${encodeURIComponent(artifact.id)}`, { headers: { "x-olivesoft-upload-password": workspacePassword }, cache: "no-store" });
+      const response = await fetch(`/api/artifacts/${encodeURIComponent(artifact.id)}`, { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) throw new Error("File download failed.");
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a"); anchor.href = url; anchor.download = artifact.name;
@@ -365,8 +379,8 @@ export default function Dashboard() {
           trendPeriod={trendPeriod} currentYear={currentYear} trendSeries={trendSeries} trendTotal={trendTotal} trendDelta={trendDelta}
           onPeriod={setTrendPeriod} onRefresh={() => void refreshLive()} onAdd={() => setShowModal(true)} onNavigatePipeline={() => navigate("pipeline")}
           onSortByFit={() => { navigate("pipeline"); setSortByFit(true); }} onStage={openStage} onMonth={openMonth} onOpen={(id) => void openLead(id)} />}
-        {view === "knowledge" && <ViewEnter><Knowledge initialPassword={live ? workspacePassword : ""} /></ViewEnter>}
-        {view === "discover" && <ViewEnter><Discovery password={workspacePassword} onAddToPipeline={addToPipeline} onSelect={(item) => { setSelectedDiscovery(item); setAddAfterReview(false); setShowModal(true); }} onOpen={(id) => void openLead(id)} /></ViewEnter>}
+        {view === "knowledge" && <ViewEnter><Knowledge /></ViewEnter>}
+        {view === "discover" && <ViewEnter><Discovery onAddToPipeline={addToPipeline} onSelect={(item) => { setSelectedDiscovery(item); setAddAfterReview(false); setShowModal(true); }} onOpen={(id) => void openLead(id)} /></ViewEnter>}
         {view === "pipeline" && <PipelineView leads={leads} filtered={filtered} filter={filter} search={search} sortByFit={sortByFit} monthFilter={monthFilter} searchRef={searchInputRef}
           onFilter={setFilter} onSearch={setSearch} onSort={setSortByFit} onClearMonth={() => setMonthFilter(null)}
           onClearAll={() => { setMonthFilter(null); setFilter("all"); setSearch(""); setSortByFit(false); }} onAdd={() => setShowModal(true)} onOpen={(id) => void openLead(id)} />}
@@ -374,7 +388,7 @@ export default function Dashboard() {
         {view === "lead" && selected && <LeadView key={selected.id} lead={selected} jobs={jobs} tab={detailTab} live={live} researchQueued={researchQueued.has(selected.id)}
           onTab={setDetailTab} onBack={() => navigate("pipeline")} onAccept={() => setAcceptingLeadId(selected.id)} onRetry={() => void retryLead(selected)}
           onViewProposal={() => { navigate("proposals"); setSelectedId(selected.id); }} onRefreshResearch={() => void refreshResearch(selected)} />}
-        {view === "proposals" && <ProposalsView leads={leads} jobs={jobs} selected={selected} selectedId={selectedId} live={live} password={workspacePassword}
+        {view === "proposals" && <ProposalsView leads={leads} jobs={jobs} selected={selected} selectedId={selectedId} live={live}
           onSelect={setSelectedId} onAccept={setAcceptingLeadId}
           onDownload={(lead, kind) => void downloadProposal(lead, kind)} onDownloadDraft={(lead, kind) => void downloadProposal(lead, kind, "draft")} onDownloadSaved={(kind) => void downloadSelected(kind)}
           onRetryProposal={(lead) => void retryProposal(lead)} onRetryDraft={(lead) => void retryDraft(lead)} />}

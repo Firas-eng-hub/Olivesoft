@@ -41,7 +41,7 @@ export function FocusHead({ lead, p, draft, onDownload, onRetry }: { lead: Lead;
 }
 
 /** Real generated proposal (accept flow) or automatic draft (fit above 70%): header, inline PDF preview, and the checks to run before sending. */
-export default function LiveProposalPanel({ lead, password, onDownload, onRetry, variant = "accepted", children }: { lead: Lead; password: string; onDownload: (kind: "pdf" | "pptx") => void; onRetry: () => void; variant?: "accepted" | "draft"; children?: ReactNode }) {
+export default function LiveProposalPanel({ lead, onDownload, onRetry, variant = "accepted", children }: { lead: Lead; onDownload: (kind: "pdf" | "pptx") => void; onRetry: () => void; variant?: "accepted" | "draft"; children?: ReactNode }) {
   const p = variant === "draft" ? lead.draft : lead.proposal;
   const draft = variant === "draft";
   const ready = p?.state === "ready";
@@ -53,11 +53,11 @@ export default function LiveProposalPanel({ lead, password, onDownload, onRetry,
     if (!ready) return;
     const controller = new AbortController();
     let url: string | null = null;
-    fetch(`/api/leads/${encodeURIComponent(lead.id)}/proposal?kind=pdf&disposition=inline${draft ? "&variant=draft" : ""}`, { headers: { "x-olivesoft-upload-password": password }, cache: "no-store", signal: controller.signal })
+    fetch(`/api/leads/${encodeURIComponent(lead.id)}/proposal?kind=pdf&disposition=inline${draft ? "&variant=draft" : ""}`, { credentials: "same-origin", cache: "no-store", signal: controller.signal })
       .then(async (response) => { if (!response.ok) throw Error(); url = URL.createObjectURL(await response.blob()); setPreview({ url, error: false }); })
       .catch(() => { if (!controller.signal.aborted) setPreview({ url: null, error: true }); });
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
-  }, [lead.id, ready, p?.pdfId, password, draft, filesVersion]);
+  }, [lead.id, ready, p?.pdfId, draft, filesVersion]);
   const failed = p?.state === "failed";
   return <>
     <FocusHead lead={lead} p={p} draft={draft} onDownload={onDownload} onRetry={onRetry} />
@@ -78,7 +78,7 @@ export default function LiveProposalPanel({ lead, password, onDownload, onRetry,
       <aside className="pp-rail" aria-label="Before you send">
         {ready && <FieldsToComplete fields={p?.fieldsToComplete ?? []} organization={lead.organization} />}
         {children}
-        {ready && <CanvaActions leadId={lead.id} password={password} variant={variant} onSynced={reloadFiles} />}
+        {ready && <CanvaActions leadId={lead.id} variant={variant} onSynced={reloadFiles} />}
       </aside>
     </div>
   </>;

@@ -48,8 +48,7 @@ function assessmentText(item: DiscoveryItem) {
   return item.leadId ? "Assessing profile" : "Awaiting intake";
 }
 
-export default function Discovery({ password, onSelect, onOpen, onAddToPipeline }: {
-  password: string;
+export default function Discovery({ onSelect, onOpen, onAddToPipeline }: {
   onSelect: (item: DiscoveryItem) => void;
   onOpen: (id: string) => void;
   onAddToPipeline: (item: DiscoveryItem) => Promise<boolean>;
@@ -75,8 +74,7 @@ export default function Discovery({ password, onSelect, onOpen, onAddToPipeline 
       setBusy(true); setError("");
       try {
         const response = await fetch("/api/opportunities", {
-          headers: { "x-olivesoft-upload-password": password },
-          cache: "no-store", signal: controller.signal,
+          credentials: "same-origin", cache: "no-store", signal: controller.signal,
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Could not load opportunities.");
@@ -90,7 +88,7 @@ export default function Discovery({ password, onSelect, onOpen, onAddToPipeline 
     }
     void load();
     return () => controller.abort();
-  }, [password, refresh]);
+  }, [refresh]);
 
   const shown = items;
 

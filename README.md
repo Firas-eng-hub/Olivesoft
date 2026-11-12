@@ -194,6 +194,26 @@ Use [db/migration-manifest.json](db/migration-manifest.json) for full migration 
 
 ## Documentation
 
+### Client handover (review of 2026-11-12)
+
+Start here if you are taking over the system:
+
+| Document | For |
+| --- | --- |
+| [Review findings](docs/handover/REVIEW_FINDINGS.md) | Every finding with evidence and severity, must-fix list, known limitations, feature status |
+| [Architecture](docs/handover/ARCHITECTURE.md) | Components, data flow, lead and job lifecycles |
+| [Frontend](docs/handover/FRONTEND.md) | Pages, components, API routes, authentication, environment variables |
+| [n8n workflows](docs/handover/N8N_WORKFLOWS.md) | One section per workflow 00–28, call graph, credential rebinding checklist |
+| [Database](docs/handover/DATABASE.md) | Tables, views, functions, ER diagram, RLS, migration order |
+| [RAG](docs/handover/RAG.md) | Ingestion, embeddings, Qdrant, retrieval, matching, fit score, evaluation |
+| [Discovery and scraping](docs/handover/DISCOVERY_AND_SCRAPING.md) | Sources, schedule, deduplication, limits, legal checks |
+| [Proposal generation](docs/handover/PROPOSAL_GENERATION.md) | Agents, prompts, validation, renderer, storage, current status |
+| [Security](docs/handover/SECURITY.md) | Threat model, controls, gaps, secrets and rotation, GDPR |
+| [Deployment and operations](docs/handover/DEPLOYMENT_AND_OPERATIONS.md) | Fresh install, configuration, deploy, backups, monitoring, troubleshooting, costs |
+| [User guide](docs/handover/USER_GUIDE.md) | Non-technical guide for the bid team |
+
+### Project documentation
+
 - [Complete system and feature guide](docs/current-system.md): current usage, workflows, data, configuration, troubleshooting and open work.
 - [Documentation index](docs/README.md): all subsystem guides and dated evidence.
 - [Architecture](docs/ARCHITECTURE.md), [API reference](docs/api-reference.md) and [frontend guide](docs/frontend.md).

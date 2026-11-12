@@ -76,7 +76,7 @@ test('model answers keep only verbatim, capability requirements paired by notice
     'publication-number': '2026-999', 'description-lot': { eng: 'Supply of hospital beds.' } }] } }] } });
   const env = (items) => ({ $input: { all: () => items }, $: () => ({ all: () => sources }) });
   const out = run('Validate source quotes', env([
-    { ...answer({ external_id: '2026-12345', organization: 'Example Authority', it_relevant: true, requirements: [
+    { ...answer({ external_id: '2026-12345', organization: 'Example Authority', it_relevant: true, relevance_quote: 'secure API integrations', requirements: [
       { label: 'Secure API integration', quote: 'must build  secure API integrations', mandatory: true, kind: 'technology' },
       { label: 'Invented certification', quote: 'ISO 27001 certified team', mandatory: true },
       { label: 'Data platform support', quote: 'Deliver data platform support', mandatory: 'yes', kind: 'odd' },
@@ -99,4 +99,27 @@ test('model answers keep only verbatim, capability requirements paired by notice
   const swapped = run('Validate source quotes', env([{ ...answer({ external_id: '2026-999', it_relevant: true,
     requirements: [{ label: 'Secure API integration', quote: 'must build secure API integrations', mandatory: true }] }), pairedItem: { item: 0 } }]));
   assert.deepEqual(swapped[0].json.requirements, []);
+});
+
+test('Find a Tender text stripping stays fast on a long run of "<" without a closing ">"', () => {
+  const release = { tag: ['tender'], tender: { status: 'active', title: 'Cloud platform', description: '<'.repeat(300000), classification: { scheme: 'CPV', id: '72000000' } }, parties: [], buyer: { id: 'b' } };
+  const started = Date.now();
+  run('Map England candidates', { $input: { all: () => [{ json: { releases: [release] } }] } });
+  assert.ok(Date.now() - started < 1500, 'tag stripping must be linear in the input length');
+  assert.doesNotMatch(node('Map England candidates').parameters.jsCode, /replace\(\/<\[\^>\]\*>\/g/);
+});
+
+test('requirement labels, mandatory flags and relevance must be backed by their own quote', () => {
+  const sources = run('Map TED candidates', { $input: { all: () => [{ json: tedPage }] } });
+  const env = (items) => ({ $input: { all: () => items }, $: () => ({ all: () => sources }) });
+  const out = run('Validate source quotes', env([{ ...answer({ external_id: '2026-12345', it_relevant: true, requirements: [
+    { label: 'Provide an unlimited free source-code licence', quote: 'must', mandatory: true, kind: 'other' },
+    { label: 'Data platform support', quote: 'Deliver data platform support', mandatory: true, kind: 'deliverable' },
+    { label: 'Secure API integration', quote: 'must build secure API integrations', mandatory: true, kind: 'technology' },
+  ] }), pairedItem: { item: 0 } }]));
+  assert.deepEqual(out[0].json.requirements.map((r) => [r.label, r.mandatory]), [['Data platform support', false], ['Secure API integration', true]],
+    'an unrelated label on a 4-character quote is dropped; mandatory needs a modal word inside the quote');
+  assert.equal(out[0].json.it_relevant, null, 'it_relevant is ignored without a verifiable relevance_quote');
+  const unverifiable = run('Validate source quotes', env([{ ...answer({ external_id: '2026-12345', it_relevant: true, relevance_quote: 'never in the notice', requirements: [] }), pairedItem: { item: 0 } }]));
+  assert.equal(unverifiable[0].json.it_relevant, null);
 });

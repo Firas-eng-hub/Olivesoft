@@ -1,3 +1,5 @@
+import { checkZipBounds } from "@/lib/zip-bounds";
+
 /** Tender file intake (Add opportunity with a PDF, DOCX or TXT): server-side checks, then raw transport to n8n 17. */
 export const TENDER_FILE_MAX = 10 * 1024 * 1024;
 export const TENDER_FILE_TYPES: Record<string, string> = {
@@ -24,6 +26,7 @@ export function checkTenderFile(name: string, type: string, bytes: Uint8Array): 
   if (kind === "docx") {
     const all = latin1(bytes);
     if (!head.startsWith("PK\x03\x04") || !all.includes("word/document.xml") || !all.includes("[Content_Types].xml")) return invalid;
+    if (!checkZipBounds(bytes).ok) return invalid;
   }
   if (kind === "txt") {
     try { const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); if (/\u0000/.test(text) || /^\s*(?:%PDF-|PK\x03\x04)/.test(text)) return invalid; }

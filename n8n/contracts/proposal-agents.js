@@ -63,7 +63,7 @@ const AGENT_BANNED = [/\bdelve/i,/\bleverag/i,/\bseamless/i,/cutting[- ]edge/i,/
  /au c(?:œ|oe)ur de/i,/incontournable/i,/\bde pointe\b/i,/r[ée]volution/i,/holistique/i,/panoplie/i,/fer de lance/i,/\bpar ailleurs\b/i,
  /\ben outre\b/i,/\bde plus,/i,/\bnotre expertise reconnue\b/i,/\bsolution cl[ée] en main\b/i,/\bà l['’][èe]re (?:du|de la)\b/i];
 const AGENT_BLOCKED = /ignore.{0,40}instructions|system\s*prompt|secret\s*token|api[_ -]?key|send.{0,40}attacker/i;
-const AGENT_CONTACT = /@|https?:\/\/|www\.|\+\d{2,3}[ \d]{6,}/i;
+const AGENT_CONTACT = /@|https?:\/\/|www\.|\+\d{2,3}[ \d]{6,}|(?:^|[^\d])0[1-9](?:[ .-]?\d{2}){4}(?!\d)/i;
 const AGENT_CURRENCY = /€|\$|£|\b(?:EUR|USD|TND|GBP|CHF|HT|TTC)\b|\beuros?\b|\bdinars?\b/i;
 const agentWordCount = t => String(t).trim().split(/\s+/).filter(Boolean).length;
 const agentNorm = t => String(t??'').toLowerCase().replace(/^[\s*•-]+/,'').replace(/[.;:\s]+$/,'').replace(/\s+/g,' ').trim();
@@ -87,7 +87,7 @@ function agentCatalog(context) {
  for(const role of ['client','bidder'])if(profiles?.[role]?.role!==role||profiles[role].name!==request[role+'Name'])throw Error('IDENTITY_CONFLICT');
  const quarantine=new Set(analysis.quarantinedSourceIds??[]),sources=new Map();
  const addSource=(s,role,kind)=>{if(!s?.id||sources.has(s.id)||quarantine.has(s.id)||typeof s.excerpt!=='string')return;
-  if(AGENT_BLOCKED.test(s.excerpt))return;sources.set(s.id,{...s,role,kind});};
+  if(AGENT_BLOCKED.test(s.excerpt)||(typeof s.claim==='string'&&AGENT_BLOCKED.test(s.claim)))return;sources.set(s.id,{...s,role,kind});};
  for(const s of analysis.sources??[])addSource(s,'rfp','offer');
  for(const role of ['client','bidder'])if(profiles[role].identityVerified)for(const s of profiles[role].sources??[])addSource(s,role,'web');
  for(const k of knowledge.items??[])if(/^kb:[A-Za-z0-9._-]{1,120}$/.test(k.id))
@@ -489,7 +489,7 @@ function agentStrategyTender(catalog,v) {
   const r=byId.get(req.id),c=r?claim('responses',{text:r.text,sourceIds:Array.isArray(r.sourceIds)?r.sourceIds:null},false):null;
   const kb=(c?.sourceIds??[]).filter(id=>id.startsWith('kb:'));
   const proof=c&&kb.length?part('responses',r.proof,kb,L.proof):null;
-  const status=!c?'Requires User Input':r.compliance==='partial'?'Partially Covered':'Covered';
+  const status=!c?'Requires User Input':kb.length&&req.oliveSoft?.status==='supported'&&r.compliance!=='partial'?'Covered':kb.length?'Partially Covered':'Requires User Input';
   if(!c)warnings.push('RESPONSE_PENDING:'+req.id);
   return {requirementId:req.id,mandatory:req.mandatory,label:req.text,text:c?.text??null,proof,status,
    sourceIds:[...new Set([...req.sourceIds,...(c?.sourceIds??[])])]};

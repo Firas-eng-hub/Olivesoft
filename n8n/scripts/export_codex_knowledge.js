@@ -60,6 +60,8 @@ return [{json:{bucket,storage_path:storagePath,doc_id:docId,version,kind:parts[0
    v.parameters.jsCode=v.parameters.jsCode.replace("['cv', 'expertise', 'project']","['cv', 'expertise', 'stack', 'project', 'client', 'tool']")
      .replace(/(?:asset_type: kind === 'expertise' \? 'stack' : kind, )+/g,'')
      .replace("kind, doc_id: docId", "kind, asset_type: kind === 'expertise' ? 'stack' : kind, doc_id: docId");
+   v.parameters.jsCode=v.parameters.jsCode.replace("slug(baseName) || 'doc';","slug(baseName) || ('doc-' + hash53(originalName || fileName));");
+   const nv=node(w,'Next version');nv.parameters.query="SELECT CASE WHEN COALESCE(bool_or(asset_type <> $2), false) THEN NULL ELSE COALESCE(MAX(version), 0) + 1 END AS next_version FROM public.knowledge_documents WHERE doc_id = $1";nv.parameters.options.queryReplacement='={{ $json.doc_id }},={{ $json.asset_type }}';
    node(w,'Register document').parameters.options.queryReplacement=node(w,'Register document').parameters.options.queryReplacement.replace(".json.kind }}", ".json.asset_type }}");
   }
   if(prefix==='04') {
