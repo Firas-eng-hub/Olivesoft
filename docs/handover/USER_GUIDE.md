@@ -1,6 +1,6 @@
 # User guide for the bid team
 
-OliveSoft finds public IT tenders each morning, checks them against your own CVs and project references, and prepares a draft proposal you can edit. **It never sends anything to a buyer.** You decide, edit and submit.
+OliveBranch finds public IT tenders each morning, checks them against your own CVs and project references, and prepares a draft proposal you can edit. **It never sends anything to a buyer.** You decide, edit and submit.
 
 ## Signing in
 
@@ -8,7 +8,7 @@ OliveSoft finds public IT tenders each morning, checks them against your own CVs
 2. Enter the **team password** and click **Open workspace**.
 3. Your session lasts 12 hours. After 10 wrong passwords, wait 15 minutes.
 
-If you see "unavailable", the system is not reachable. Click **Retry**, and if it continues, tell your administrator. OliveSoft never shows sample data in place of real data.
+If you see "unavailable", the system is not reachable. Click **Retry**, and if it continues, tell your administrator. OliveBranch never shows sample data in place of real data.
 
 ## The left menu
 
@@ -31,7 +31,7 @@ Open **Opportunities**. Each card shows the buyer, deadline, source link and, on
 
 - **Fit** is the share of the tender's requirements that your own documents prove. Mandatory requirements count double. It is **not** a chance of winning.
 - **"Review required"** means a mandatory requirement is not proven, even if the fit looks high.
-- **"Needs details"** means the notice was incomplete (missing deadline or requirements). Click it, fill in the missing facts from the official notice, and save. OliveSoft never invents missing requirements.
+- **"Needs details"** means the notice was incomplete (missing deadline or requirements). Click it, fill in the missing facts from the official notice, and save. OliveBranch never invents missing requirements.
 
 ### 2. Look at the evidence
 
@@ -51,9 +51,9 @@ When you decide to bid:
 
 1. Click **Accept**.
 2. Optionally write **comments**, **priorities** (what to stress) and **exclusions** (what to leave out).
-3. Confirm. OliveSoft starts writing the proposal. It takes a few minutes; follow it in **Proposals**.
+3. Confirm. OliveBranch starts writing the proposal. It takes a few minutes; follow it in **Proposals**.
 
-For strong matches, OliveSoft may already have prepared an **automatic draft**. It appears in Proposals under "Awaiting your decision".
+For strong matches, OliveBranch may already have prepared an **automatic draft**. It appears in Proposals under "Awaiting your decision".
 
 ### 5. Review the proposal
 
@@ -61,7 +61,7 @@ In **Proposals**, choose the opportunity:
 
 - **Preview** the PDF in the page.
 - **Download** the PowerPoint (fully editable) and the PDF.
-- **Fields to complete** lists every yellow-highlighted `[ ... ]` placeholder: names, certifications, prices, durations, availability. **You must fill these in.** OliveSoft does not guess them. Click to download the list as a file.
+- **Fields to complete** lists every yellow-highlighted `[ ... ]` placeholder: names, certifications, prices, durations, availability. **You must fill these in.** OliveBranch does not guess them. Click to download the list as a file.
 - If generation failed, click **Retry**. If the screen says it is still running, wait and refresh rather than clicking again.
 
 ### 6. Edit in Canva (if enabled)
@@ -70,7 +70,7 @@ Click **Open in Canva**. Edit the slides. Come back and click **Update from Canv
 
 ### 7. Submit
 
-Check the final files yourself, then submit them through the buyer's portal or by email, **outside OliveSoft**.
+Check the final files yourself, then submit them through the buyer's portal or by email, **outside OliveBranch**.
 
 ## Keeping the knowledge base useful
 

@@ -1,6 +1,6 @@
 # Frontend guide
 
-Updated 2026-11-04 against source `9b1ea2e` after pulling main. See the [current-system guide](current-system.md) for actual feature usage, live workflow differences and evidence limits. This document describes the OliveSoft frontend: the public landing page, the team workspace, and the proposal studio. Everything lives in `dashboard/`, a Next.js 16 and React 19 app.
+Updated 2026-11-04 against source `9b1ea2e` after pulling main. See the [current-system guide](current-system.md) for actual feature usage, live workflow differences and evidence limits. This document describes the OliveBranch frontend: the public landing page, the team workspace, and the proposal studio. Everything lives in `dashboard/`, a Next.js 16 and React 19 app.
 
 The frontend only displays persisted results and submits explicit actions. Scoring, matching, research and generation run in n8n (see [ARCHITECTURE.md](ARCHITECTURE.md)). HTTP contracts for every `/api/*` route are in [api-reference.md](api-reference.md). Server environment variables are in [live-overview.md](live-overview.md).
 

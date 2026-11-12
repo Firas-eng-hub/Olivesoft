@@ -22,7 +22,7 @@ export const viewTitles: Record<View, string> = { overview: "Overview", discover
 export function Sidebar({ view, open, pipelineCount, onNavigate, onClose }: { view: View; open: boolean; pipelineCount: number; onNavigate: (view: View) => void; onClose: () => void }) {
   return <aside className={`sidebar${open ? " sidebar-open" : ""}`}>
     <div className="sidebar-top">
-      <button className="brand" onClick={() => onNavigate("overview")} aria-label="OliveSoft overview"><Wordmark size={30} /></button>
+      <button className="brand" onClick={() => onNavigate("overview")} aria-label="OliveBranch overview"><Wordmark size={30} /></button>
       <button className="mobile-only icon-button" onClick={onClose} aria-label="Close menu"><X size={18} /></button>
     </div>
     <span className="sidebar-label">Workspace</span>
@@ -51,13 +51,13 @@ export function Topbar({ view, title, onMenu, onSearch }: { view: View; title: s
 }
 
 function AccessFrame({ children }: { children: ReactNode }) {
-  return <div className="access-screen"><Aurora intense /><Link className="access-back" href="/"><ArrowLeft size={15} /> OliveSoft home</Link><div className="access-card">{children}</div></div>;
+  return <div className="access-screen"><Aurora intense /><Link className="access-back" href="/"><ArrowLeft size={15} /> OliveBranch home</Link><div className="access-card">{children}</div></div>;
 }
 
 export function LockScreen({ password, error, busy, onPassword, onSubmit }: { password: string; error: string; busy: boolean; onPassword: (value: string) => void; onSubmit: (event: FormEvent) => void }) {
   return <AccessFrame>
     <OliveMark size={54} animate />
-    <span className="eyebrow">OliveSoft workspace</span>
+    <span className="eyebrow">OliveBranch workspace</span>
     <h1>Open the command center.</h1>
     <p>Enter your team password to continue.</p>
     <form onSubmit={onSubmit} className="access-form">
@@ -72,7 +72,7 @@ export function LockScreen({ password, error, busy, onPassword, onSubmit }: { pa
 export function UnavailableScreen({ error }: { error: string }) {
   return <AccessFrame>
     <OliveMark size={48} />
-    <span className="eyebrow">OliveSoft workspace</span>
+    <span className="eyebrow">OliveBranch workspace</span>
     <h1>Live workspace unavailable.</h1>
     <p role="alert">{error}</p>
     <button className="btn btn-primary btn-lg" onClick={() => window.location.reload()}>Try again <RefreshCcw size={16} /></button>

@@ -16,7 +16,7 @@ const display = Outfit({ subsets: ["latin"], variable: "--font-display", display
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap", weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: "OliveSoft — From first signal to winning proposal",
+  title: "OliveBranch — From first signal to winning proposal",
   description: "Opportunity intelligence and proposal delivery: discovery, evidence-based matching, prospect research and generated proposals.",
   icons: { icon: [{ url: "/olivesoft-symbol.svg", type: "image/svg+xml" }] },
 };

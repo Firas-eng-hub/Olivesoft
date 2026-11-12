@@ -1,6 +1,6 @@
 # Discovery and web sources
 
-OliveSoft reads public procurement sources once a day, and calls web search during buyer research. This page lists every outside source, its limits, what happens when it fails, and the legal points the client must check.
+OliveBranch reads public procurement sources once a day, and calls web search during buyer research. This page lists every outside source, its limits, what happens when it fails, and the legal points the client must check.
 
 ## Schedule
 
@@ -54,6 +54,6 @@ These were **not verified** by this review. The client should get them confirmed
 
 1. **HAICOP/TUNEPS** pages are read as HTML. Check the portal's terms and `robots.txt`, and whether automated access is allowed. Keep the request rate as it is (one list page plus one detail page per new notice per day).
 2. **TED** (EU), **BOAMP** (Etalab licence) and **Find a Tender** (Open Government Licence) allow reuse, but require attribution, and in some cases no misrepresentation of the data. The dashboard keeps the source link on each opportunity, which helps with attribution.
-3. **Tavily and SerpApi** terms limit how search results may be stored and shown. OliveSoft stores short excerpts with URLs as research evidence. Confirm that this is allowed.
+3. **Tavily and SerpApi** terms limit how search results may be stored and shown. OliveBranch stores short excerpts with URLs as research evidence. Confirm that this is allowed.
 4. **Personal data in notices** (contact names, emails, phone numbers) is stored in `opportunity_candidates.source_text` and `leads.raw_payload`. Include it in the GDPR register and retention policy.
 5. Proposals must not reuse third-party text beyond short quotes. The renderer keeps source notes on each slide for review.

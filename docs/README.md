@@ -1,4 +1,4 @@
-# OliveSoft documentation
+# OliveBranch documentation
 
 Start with the [complete system and feature guide](current-system.md). It describes the application after pulling latest main (`9b1ea2e`) on **2026-11-04**, checks what the current app actually calls, and separates publication metadata from recorded live success and unfinished work.
 

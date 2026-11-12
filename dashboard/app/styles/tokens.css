@@ -1,4 +1,4 @@
-/* OliveSoft design tokens. The palette comes from the logo gradient: #51E9B8 → #12D9C8 → #13A6DA. */
+/* OliveBranch design tokens. The palette comes from the logo gradient: #51E9B8 → #12D9C8 → #13A6DA. */
 :root {
   color-scheme: dark;
   --mint: light-dark(#0f9a70, #51e9b8);

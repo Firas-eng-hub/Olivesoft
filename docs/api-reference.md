@@ -1,4 +1,4 @@
-# OliveSoft API reference
+# OliveBranch API reference
 
 Updated 2026-11-04 against pulled source `9b1ea2e`. Contracts describe the repository; the [current-system guide](current-system.md) separately identifies actual UI callers and published-state differences. Read-only workflow observations do not establish successful production requests. Sources: [route handlers](../dashboard/app/api/), [transport adapters](../dashboard/lib/), [workflow exports](../n8n/workflows/), [runtime contracts](../n8n/contracts/), and [SQL migrations](../db/migrations/). See [architecture](ARCHITECTURE.md) and [test evidence](test-report.md).
 

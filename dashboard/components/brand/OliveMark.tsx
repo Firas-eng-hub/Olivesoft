@@ -23,5 +23,5 @@ export default function OliveMark({ size = 34, animate = false, breathe = false,
 }
 
 export function Wordmark({ size = 30, animate = false, tagline = true }: { size?: number; animate?: boolean; tagline?: boolean }) {
-  return <span className="wordmark"><OliveMark size={size} animate={animate} /><span className="wordmark-text">Olive<strong>Soft</strong>{tagline && <small>Intelligence</small>}</span></span>;
+  return <span className="wordmark"><OliveMark size={size} animate={animate} /><span className="wordmark-text">Olive<strong>Branch</strong>{tagline && <small>Intelligence</small>}</span></span>;
 }

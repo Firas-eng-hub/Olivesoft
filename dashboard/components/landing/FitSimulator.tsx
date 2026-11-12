@@ -66,7 +66,7 @@ export default function FitSimulator() {
     <div className="lp-section-head">
       <span className="caption-3 lp-eyebrow">Try the scoring</span>
       <h2 id="sim-title" className="heading-3">Click the evidence and watch the fit change</h2>
-      <p className="body-3 lp-muted">This is the rule OliveSoft applies. Mandatory requirements count twice, a partial match counts half, and only a fit above 70% joins the pipeline on its own.</p>
+      <p className="body-3 lp-muted">This is the rule OliveBranch applies. Mandatory requirements count twice, a partial match counts half, and only a fit above 70% joins the pipeline on its own.</p>
     </div>
     <div className="sim-grid">
       <ul className="sim-rows">{rows.map((row, index) => <li key={row.text} className="lp-card sim-row">
