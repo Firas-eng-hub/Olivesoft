@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { animate, motion, MotionConfig, useInView, useReducedMotion, useScroll } from "motion/react";
-import { ArrowRightIcon, BooksIcon, BuildingsIcon, PlusIcon, PresentationChartIcon, QuotesIcon, ShieldCheckIcon, TargetIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, BooksIcon, BuildingsIcon, PlayIcon, PlusIcon, PresentationChartIcon, QuotesIcon, ShieldCheckIcon, TargetIcon } from "@phosphor-icons/react";
 import { Wordmark } from "@/components/brand/OliveMark";
 import SignalField from "./SignalField";
 import MagneticMark from "./MagneticMark";
@@ -11,17 +11,11 @@ import Marquee from "./Marquee";
 import TenderStory from "./TenderStory";
 import FitSimulator from "./FitSimulator";
 import DeckCarousel from "./DeckCarousel";
+import DemoVideo from "./DemoVideo";
+import { Reveal } from "./Reveal";
 import { useMagnetic, useTilt } from "./interaction";
 
 const ease = [0.22, 1, 0.36, 1] as const;
-
-/* ------------------------------------------------------------------ */
-/* Reveal: rise 32px and fade in once, on the base curve.             */
-/* ------------------------------------------------------------------ */
-function Reveal({ children, className, delay = 0, as = "div" }: { children: ReactNode; className?: string; delay?: number; as?: "div" | "section" | "li" }) {
-  const Tag = as === "section" ? motion.section : as === "li" ? motion.li : motion.div;
-  return <Tag className={className} initial={{ opacity: 0, y: 32 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.7, delay, ease }}>{children}</Tag>;
-}
 
 /* ------------------------------------------------------------------ */
 /* Navigation                                                         */
@@ -93,6 +87,7 @@ function Hero() {
         </motion.p>
         <motion.div className="lp-hero-actions" initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.85, ease }}>
           <MagneticCta href="/workspace">Open the workspace <ArrowRightIcon size={18} weight="bold" /></MagneticCta>
+          <a href="#demo" className="lp-link body-5"><PlayIcon size={16} weight="fill" /> Watch the demo</a>
         </motion.div>
         <motion.div className="lp-proof" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 1.1, ease }}>
           <span className="caption-4">Daily scan of</span>
@@ -265,6 +260,7 @@ export default function Landing() {
       <main id="main">
         <Hero />
         <Marquee />
+        <DemoVideo />
         <TenderStory />
         <TaglineReveal />
         <FitSimulator />

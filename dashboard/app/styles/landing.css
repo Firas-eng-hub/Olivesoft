@@ -110,7 +110,7 @@ body:has(.lp) { background: light-dark(#ffffff, #000000); }
   background: linear-gradient(90deg, light-dark(#000000, #ffffff), light-dark(#646464, #9b9b9b)); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .lp-hero-sub { max-width: 680px; color: var(--lp-soft); }
-.lp-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.lp-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
 .lp-proof { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--lp-muted); }
 .lp-proof ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .lp-proof li { padding: 4px 8px; border-radius: 6px; color: var(--lp-soft); background: var(--lp-surface); border: 1px solid var(--lp-line); }
@@ -356,6 +356,10 @@ body:has(.lp) { background: light-dark(#ffffff, #000000); }
 .deck-arrow { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; color: var(--lp-text); cursor: pointer; background: var(--lp-surface-2); border: 1px solid var(--lp-line-2); transition: transform 0.5s var(--lp-curve), border-color 0.3s var(--lp-curve); }
 .deck-arrow:hover { transform: translateY(-2px); border-color: var(--lp-accent); }
 .deck-arrow:active { transform: scale(0.98); }
+
+/* ---------- Demo video ---------- */
+.lp-demo { display: grid; gap: 16px; margin: 0; }
+.lp-demo-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 16px; border: 1px solid var(--lp-line); background: #000000; }
 
 /* ---------- Final CTA with converging field ---------- */
 .lp-final-wrap { position: relative; overflow: hidden; padding: 96px 0; }
