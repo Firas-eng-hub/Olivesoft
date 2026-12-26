@@ -179,15 +179,16 @@ The markup is semantic HTML, styled by `app/styles/proposals.css` under `.propos
 | 1 | Navigation | `Nav` (in `Landing.tsx`) | Floating translucent bar. On mobile: an animated two-line toggle and a full-height menu whose links enter 60 ms apart. |
 | 2 | Hero | `Hero` + `SignalField mode="hero"` + `MagneticMark` | Particle field (cursor repels, click pulses), logo dots dodge the cursor, masked word-by-word headline, magnetic CTA. |
 | 3 | Marquee | `Marquee.tsx` | Endless strip; speed and skew follow scroll velocity; pauses on hover. |
-| 4 | How it works | `TenderStory.tsx` (`id="how"`) | Pinned 500vh story through Detect, Qualify, Research, Accept and Generate. |
-| 5 | Tagline | `TaglineReveal` | Words light up one at a time past a trigger line at 55% of the viewport. |
-| 6 | Try the scoring | `FitSimulator.tsx` (`id="scoring"`) | Click requirements to change the live fit score. |
-| 7 | Benefits | `TiltCard` (`id="benefits"`) | Cards tilt in 3D toward the cursor; the icon layer moves for parallax. |
-| 8 | Proposal deck | `DeckCarousel.tsx` | 3D ring of example slides: drag, swipe, arrow keys or buttons. |
-| 9 | Facts | `Facts` / `Count` | Numbers count up the first time they come into view. |
-| 10 | FAQ | `Faq` (`id="faq"`) | Native `<details>`; the plus icon rotates and the answer fades in. |
-| 11 | Assurance | `Assurance` | "Nothing leaves without your approval". |
-| 12 | Final CTA | `FinalCta` + `SignalField mode="converge"` | Particles assemble into the logo above the closing CTA. |
+| 4 | Demo | `DemoVideo.tsx` (`id="demo"`) | Native video player. The file downloads only when someone presses play. |
+| 5 | How it works | `TenderStory.tsx` (`id="how"`) | Pinned 500vh story through Detect, Qualify, Research, Accept and Generate. |
+| 6 | Tagline | `TaglineReveal` | Words light up one at a time past a trigger line at 55% of the viewport. |
+| 7 | Try the scoring | `FitSimulator.tsx` (`id="scoring"`) | Click requirements to change the live fit score. |
+| 8 | Benefits | `TiltCard` (`id="benefits"`) | Cards tilt in 3D toward the cursor; the icon layer moves for parallax. |
+| 9 | Proposal deck | `DeckCarousel.tsx` | 3D ring of example slides: drag, swipe, arrow keys or buttons. |
+| 10 | Facts | `Facts` / `Count` | Numbers count up the first time they come into view. |
+| 11 | FAQ | `Faq` (`id="faq"`) | Native `<details>`; the plus icon rotates and the answer fades in. |
+| 12 | Assurance | `Assurance` | "Nothing leaves without your approval". |
+| 13 | Final CTA | `FinalCta` + `SignalField mode="converge"` | Particles assemble into the logo above the closing CTA. |
 | — | Footer | in `Landing.tsx` | Workspace, Proposal studio, FAQ links. |
 
 ### Engines and components
