@@ -1,6 +1,6 @@
 # Proposal generator: Phase 0 discovery and architecture decisions
 
-Evidence date: 2026-10-15. Status: discovery complete, awaiting review; Phase 1 is not authorized or implemented. This report follows [plan.md](../../plan.md), [root guidance](../../AGENTS.md), and [dashboard guidance](../../dashboard/AGENTS.md). Initial git status contained only the user-provided, untracked `plan.md`; preserve that file and its later phases.
+Evidence date: 2026-10-15. Status: discovery complete, awaiting review; Phase 1 is not authorized or implemented. This report follows [plan.md](../../plan.md), the root guidance (`AGENTS.md`, since removed), and [dashboard guidance](../../dashboard/AGENTS.md). Initial git status contained only the user-provided, untracked `plan.md`; preserve that file and its later phases.
 
 Subsequent Phase 1 authorization and implementation are recorded in [foundation.md](foundation.md). The discovery snapshot below is retained as history. Phase 1 uses private proposal task tables with the existing queue patterns because legacy team-wide reads and automatic generation make the existing task rows unsuitable for individual private requests. Supabase PostgreSQL remains production; Docker is testing only.
 

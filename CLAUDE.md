@@ -2,15 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-@AGENTS.md
+## Current tree
 
-## Corrections to AGENTS.md (current tree)
-
-- The plan file is `plan.md` (lowercase), not `Plan.md`.
+- The plan file is `plan.md` (lowercase).
 - The dashboard no longer has a demo mode. Without the server env vars, or if the connection check fails, it shows an "unavailable" screen with a retry button. It never falls back to synthetic data or browser storage (`dashboard/tests/live-only.browser.cjs` enforces this).
 - `dashboard/scripts/generate_demo_artifacts.py` no longer exists. `dashboard/scripts/generate_corpus.py` is there.
 - Tests do exist. They use the built-in `node:test` runner and add no framework (see below).
-- More env flags than the three in AGENTS.md gate features one by one: `OLIVESOFT_N8N_ASYNC_INTAKE`, `OLIVESOFT_N8N_PROPOSALS`, `OLIVESOFT_N8N_PROPOSAL_FOUNDATION`, `OLIVESOFT_N8N_RFP_INGESTION`, `OLIVESOFT_N8N_PROPOSAL_DELIVERY`, `OLIVESOFT_N8N_PROPOSAL_REVIEW`, `OLIVESOFT_SUPABASE_URL`, `OLIVESOFT_SUPABASE_ANON_KEY`. `dashboard/.env.example` gives the live check each flag needs before it is enabled.
+- Beyond the three upload variables (`OLIVESOFT_UPLOAD_TEAM_PASSWORD`, `OLIVESOFT_N8N_UPLOAD_URL`, `OLIVESOFT_N8N_UPLOAD_API_KEY`), more env flags gate features one by one: `OLIVESOFT_N8N_ASYNC_INTAKE`, `OLIVESOFT_N8N_PROPOSALS`, `OLIVESOFT_N8N_PROPOSAL_FOUNDATION`, `OLIVESOFT_N8N_RFP_INGESTION`, `OLIVESOFT_N8N_PROPOSAL_DELIVERY`, `OLIVESOFT_N8N_PROPOSAL_REVIEW`, `OLIVESOFT_SUPABASE_URL`, `OLIVESOFT_SUPABASE_ANON_KEY`. `dashboard/.env.example` gives the live check each flag needs before it is enabled.
 
 ## Tests
 

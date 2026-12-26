@@ -429,5 +429,4 @@ Use production wording only. Don't show backend names, job IDs, "not configured"
 
 - The landing page has no privacy policy or terms links (no legal text exists yet) and no `og:image`.
 - November 3 Truth.md records screenshots of landing/workspace/studio in both themes, a 375px opportunity view and persisted keyboard theme switching. This does not establish full accessibility, motion review, low-end profiling or current hosted deployment QA.
-- The root `AGENTS.md` still says the dashboard runs in a local demo mode without env vars; the app has no demo fallback.
 - The private tender file upload is wired in `lib/tender-upload-client.ts` and `/api/tenders/uploads*`, but workflow 27 was absent from the visible November 4 inventory; see [api-reference.md](api-reference.md#private-tender-upload-transport-ui-wired-publication-not-established).
